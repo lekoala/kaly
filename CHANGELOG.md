@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The test suite runs with `zend.assertions=-1` in CI (`composer
+  phpunit:prod`), so the production path stays covered. The diagnostics that
+  depend on assertions are skipped there; the same mistakes are still detected
+  at first resolution.
 - A deterministic public API snapshot is committed at
   `tests/Contract/fixtures/public-api.json`. `composer api:dump` regenerates it
   from `src/` and `composer api:check` (run in CI) fails when a stable symbol

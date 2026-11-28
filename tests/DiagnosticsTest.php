@@ -16,6 +16,7 @@ use Kaly\Tests\Mocks\TestObject2;
 use Kaly\Tests\Support\TempDir;
 use Kaly\Util\Fs;
 use Nyholm\Psr7\ServerRequest;
+use PHPUnit\Framework\Attributes\RequiresSetting;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerAwareInterface;
 use TestModule\Controller\AliasController;
@@ -249,6 +250,7 @@ class DiagnosticsTest extends TestCase
         $this->assertFailsWith($app->boot(...), "'mailer'", "'Billing'", "'Shop'", 'rebind()');
     }
 
+    #[RequiresSetting('zend.assertions', '1')]
     public function testABindingToAMissingClassFailsAtBootWithAssertions(): void
     {
         $app = $this->app(['Shop' => '$di->bind(Psr\Log\LoggerAwareInterface::class, "App\Missing\Logger");']);
@@ -260,6 +262,7 @@ class DiagnosticsTest extends TestCase
 
     // #region First resolution
 
+    #[RequiresSetting('zend.assertions', '1')]
     public function testABindingToAMissingClassFailsAtFirstResolutionWithoutAssertions(): void
     {
         $app = $this->app(['Shop' => '$di->bind(Psr\Log\LoggerAwareInterface::class, "App\Missing\Logger");']);

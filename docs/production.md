@@ -40,6 +40,14 @@ which every request would otherwise include. `--classmap-authoritative` answers
 every class from the generated classmap without touching the filesystem: declare
 the modules under `autoload.psr-4` so their classes are part of it.
 
+## Assertions
+
+Run production with `zend.assertions=-1`. Kaly uses assertions for early
+diagnostics that must cost nothing on the request path; a mistake they would have
+caught at boot is still reported at first resolution. The test suite runs with
+assertions disabled in CI (`composer phpunit:prod`) so that the production path
+stays covered.
+
 ## Opcache
 
 ```ini

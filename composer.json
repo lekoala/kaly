@@ -94,6 +94,7 @@
             "@api:check"
         ],
         "phpunit": "@php -d zend.assertions=1 vendor/bin/phpunit",
+        "phpunit:prod": "@php -d zend.assertions=-1 vendor/bin/phpunit",
         "phpunit:only": "@php -d zend.assertions=1 vendor/bin/phpunit --group only",
         "phpunit:coverage": "@php -d zend.assertions=1 vendor/bin/phpunit --coverage-text --coverage-clover=coverage.xml",
         "infection": "@php -d zend.assertions=1 vendor/bin/infection --threads=max",
