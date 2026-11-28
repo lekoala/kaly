@@ -158,11 +158,27 @@ class RouteCollectionTest extends TestCase
         // The declaration is still the mutable DSL object...
         $definition->path = '/after';
         $definition->name = 'changed';
+        $definition->methods = ['POST'];
+        $definition->middlewares = [\stdClass::class];
+        $definition->defaults = ['page' => 2];
+        $definition->requirements = ['id' => '\d+'];
+        $definition->priority = 99;
 
         // ...but the table kept its own copy
-        $this->assertSame('/before', $collection->entries()[0]['definition']->path);
+        $entry = $collection->entries()[0];
+        $this->assertSame('/before', $entry['definition']->path);
+        $this->assertSame(['GET'], $entry['definition']->methods);
+        $this->assertSame([], $entry['definition']->middlewares);
+        $this->assertSame([], $entry['definition']->defaults);
+        $this->assertSame([], $entry['definition']->requirements);
+        $this->assertSame(0, $entry['definition']->priority);
         $this->assertNotNull($collection->byName('test'));
         $this->assertNull($collection->byName('changed'));
+        $inspection = $collection->toArray()[0];
+        $this->assertSame('/before', $inspection['path']);
+        $this->assertSame(['GET'], $inspection['methods']);
+        $this->assertSame([], $inspection['middlewares']);
+        $this->assertSame(0, $inspection['priority']);
     }
 
     public function testByNameReturnsACopyThatCannotMutateTheTable(): void
