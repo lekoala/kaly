@@ -91,7 +91,7 @@ an interface listed in the inventory with this rule in mind.
 | PSR-7 messages | `psr/http-message` 2 |
 | PSR-3 logger | `psr/log` 1, 2 and 3 |
 | Twig, through `TwigRenderer` | 3 |
-| Latte, through `LatteRenderer` | 3 |
+| Latte, through `LatteRenderer` | 3.1 |
 | Symfony Translation, through `SymfonyTranslator` | 7 |
 | `lekoala/kaly-contracts` (task and view interfaces) | 1 (view since 1.1) |
 

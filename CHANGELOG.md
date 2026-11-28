@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 - 2026-11-28
 
+- **Breaking (dependency upgrade):** Kaly requires `lekoala/kaly-di` `^0.6`.
+- **Breaking (dependency upgrade):** `Kaly\View\Adapter\LatteRenderer` requires
+  `latte/latte` `^3.1`. The adapter cannot be loaded with Latte 3.0, whose
+  `Latte\Loader` still declares the deprecated `isExpired()`, so Kaly declares a
+  conflict with `latte/latte` below 3.1.
 - `App::errorHandling(false)` lets a host runtime or another framework keep
   ownership of PHP's global error handling. Kaly then leaves
   `error_reporting`, `display_errors`, `display_startup_errors` and the
@@ -34,6 +39,9 @@
   versions of kaly-di after 0.5 and how to reset a service's configuration
   during replacement. See `UPGRADE.md` for the removal of kaly-di's
   provenance labels and `sourceFor()`.
+- The public API snapshot generator resolves `self` and `parent` against the
+  declaring class, so the committed snapshot is identical on PHP 8.3, 8.4, 8.5
+  and 8.6. CI runs the suite on each of those versions.
 
 ## 0.9.0 - 2026-11-18
 

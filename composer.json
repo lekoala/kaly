@@ -34,6 +34,7 @@
         "symfony/polyfill-php84": "^1.30"
     },
     "conflict": {
+        "latte/latte": "<3.1",
         "lekoala/kaly-tpl": "<0.4"
     },
     "require-dev": {
@@ -54,7 +55,7 @@
         "bakame/tokei": "Local times, durations and circular time intervals",
         "brick/date-time": "First-class local dates, times and date-time value objects",
         "ext-intl": "Better slug transliteration in Kaly\\Util\\Str::slug",
-        "latte/latte": "Recommended template language, through Kaly\\View\\Adapter\\LatteRenderer",
+        "latte/latte": "Recommended template language, through Kaly\\View\\Adapter\\LatteRenderer (requires ^3.1)",
         "kriswallsmith/buzz": "Small PSR-18 HTTP client, through the http-client recipe",
         "lekoala/kaly-forms": "Server-rendered HTML forms with progressive enhancement, through the kaly-forms recipe",
         "lekoala/kaly-tpl": "Lightweight native PHP templates, through Kaly\\View\\Adapter\\KalyTplRenderer (requires ^0.4)",

@@ -4,7 +4,7 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
-## Unreleased
+## 0.10: internal kernel and immutable locales
 
 ### Kernel is internal plumbing
 
@@ -33,6 +33,21 @@ A malformed entry, or two spellings of the same locale after normalization
 (`fr-BE` and `fr_BE`), now raises `InvalidArgumentException` when the locales are
 configured. Previously such an entry could reach the router and the resolver
 with different readings.
+
+### Latte 3.1
+
+`Kaly\View\Adapter\LatteNamespacedLoader` implements `Latte\Loader` as declared
+in Latte 3.1, where `isExpired()` was removed. Kaly conflicts with
+`latte/latte` below 3.1: an application using `LatteRenderer` upgrades Latte
+before Kaly.
+
+```bash
+composer require latte/latte:^3.1
+```
+
+Kaly also requires `lekoala/kaly-di` `^0.6`; see
+[kaly-di releases after 0.5](#kaly-di-releases-after-05) for the kaly-di
+migration.
 
 ## 0.9: view contracts come from kaly-contracts 1.1
 
