@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `App::errorHandling(false)` lets a host runtime or another framework keep
+  ownership of PHP's global error handling. Kaly then leaves
+  `error_reporting`, `display_errors`, `display_startup_errors` and the
+  installed handler untouched during boot and shutdown. The default is
+  unchanged.
 - **Breaking (contract):** `Kaly\Core\Kernel` and `App::kernel()` are internal.
   The kernel is the fixed request cycle built by `boot()`, not an extension
   point; applications use `handle()` or `run()`. This closes the accidental

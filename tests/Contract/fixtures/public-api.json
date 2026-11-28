@@ -247,6 +247,7 @@
             "create": "public static function create(string $dir, bool $loadEnv = true): Kaly\\Core\\App",
             "debug": "public function debug(bool $debug = true): Kaly\\Core\\App",
             "default": "public static function default(string $dir, bool $loadEnv = true): Kaly\\Core\\App",
+            "errorHandling": "public function errorHandling(bool $enabled = true): Kaly\\Core\\App",
             "getLocales": "public function getLocales(): array // @return list<string>",
             "handle": "public function handle(Psr\\Http\\Message\\ServerRequestInterface $request): Psr\\Http\\Message\\ResponseInterface",
             "isBooted": "public function isBooted(): bool",

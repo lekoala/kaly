@@ -119,6 +119,7 @@ final class App implements RequestHandlerInterface
     private bool $debug = false;
     private bool $profiling = false;
     private bool $serverTiming = false;
+    private bool $manageErrorHandling = true;
     /**
      * @var list<string>
      */
@@ -216,6 +217,22 @@ final class App implements RequestHandlerInterface
     public function isDebug(): bool
     {
         return $this->debug;
+    }
+
+    /**
+     * Decide whether Kaly owns PHP's global error handling.
+     *
+     * By default boot() installs a process-wide error handler and adjusts
+     * error_reporting/display_errors, and shutdown() restores the previous
+     * values. Disable it when an external runtime or another framework
+     * already owns those globals: Kaly then leaves them untouched. The
+     * default is unchanged.
+     */
+    public function errorHandling(bool $enabled = true): self
+    {
+        $this->assertNotBooted('PHP error handling');
+        $this->manageErrorHandling = $enabled;
+        return $this;
     }
 
     /** Enable native request-stage measurements, with optional final HTTP export. */
@@ -365,7 +382,9 @@ final class App implements RequestHandlerInterface
         $this->booting = true;
 
         try {
-            ErrorHandler::configureDefaults($this->debug);
+            if ($this->manageErrorHandling) {
+                ErrorHandler::configureDefaults($this->debug);
+            }
 
             if ($this->debug) {
                 $this->paths->ensureAll();
@@ -449,7 +468,9 @@ final class App implements RequestHandlerInterface
 
     public function shutdown(): void
     {
-        ErrorHandler::restoreDefaults();
+        if ($this->manageErrorHandling) {
+            ErrorHandler::restoreDefaults();
+        }
     }
 
     // #endregion

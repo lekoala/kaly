@@ -75,6 +75,30 @@ one request -> one context -> the whole cycle -> one response
 See [Runtime](runtime.md) for the rules this relies on: Kaly is an HTTP
 framework, not an execution runtime.
 
+## PHP error handling
+
+By default, `boot()` owns PHP's global error handling: it sets
+`error_reporting(E_ALL)`, adjusts `display_errors` and
+`display_startup_errors`, and installs a handler that turns warnings and
+notices into exceptions. `shutdown()` restores the previous values.
+
+A host runtime or another framework that already owns those globals can opt out:
+
+```php
+$app = App::create($root)->errorHandling(false);
+```
+
+Kaly then leaves `error_reporting`, `display_errors`,
+`display_startup_errors` and the installed handler untouched, during boot and
+at shutdown. This is the right choice when several applications share one
+process or when a worker runtime installs its own handler: one owner per
+process. The default stays unchanged.
+
+If a boot fails, an app that opted out leaves the host handler in place; an app
+that owns the handler keeps it until `shutdown()`, so `App::run()` can still
+render the failure. A runtime that owns error handling should call `handle()`
+and let the exception reach its own handler instead of relying on `run()`.
+
 ## Workers
 
 Since the boot happens only once, a worker (FrankenPHP, RoadRunner) has a minimal
