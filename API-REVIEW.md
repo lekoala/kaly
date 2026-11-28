@@ -216,37 +216,40 @@ applicatif est `CookiePolicy`/`Cookies`.
 
 ### `Core\App`
 
-| Membre | Proposition | Usage / remarque |
+`kernel()` est déjà `@internal` depuis la résolution de la fuite
+`Kernel`/`Hooks` et n'apparaît plus dans le snapshot.
+
+| Membre | Proposition | Usages principaux |
 |---|---|---|
-| constantes `ENV_*`, `DEBUG_LOGGER`, `IGNORE_DOT_ENV` | API | configuration documentée |
-| `create()`, `default()`, `__construct()` | API | point d'entrée |
-| `boot()`, `handle()`, `run()`, `shutdown()` | API | cycle de vie documenté |
-| `debug()`, `isDebug()`, `profiling()`, `locales()`, `getLocales()`, `routing()` | API | configuration |
-| `configure()`, `onBoot()`, `onError()`, `onTerminate()` | API | hooks documentés |
-| `middleware()` | API | registre documenté |
-| `errorHandling()` | API | nouveau point d'entrée documenté |
-| `paths()` | API | utilisé dans les recettes |
-| `container()` | API | escape hatch documenté ; type `Container` conservé par arbitrage |
-| `isBooted()` | API (à confirmer) | query de cycle de vie, utilisée par `Preload` et les tests |
-| `modules()` | Internal | lecture interne, un seul test |
-| `composerInfo()` | Internal | utilisé uniquement par `App` |
+| constantes `ENV_*`, `DEBUG_LOGGER`, `IGNORE_DOT_ENV` | API | `src/` et guides de configuration |
+| `create()`, `default()`, `__construct()` | API | tous les points d'entrée, `demos/`, `docs/` |
+| `boot()`, `handle()`, `run()`, `shutdown()` | API | `docs/app.md`, `docs/testing.md`, `demos/app/public/index.php` |
+| `debug()`, `isDebug()`, `profiling()`, `locales()`, `getLocales()`, `routing()` | API | configuration documentée, tests d'intégration |
+| `configure()`, `onBoot()`, `onError()`, `onTerminate()` | API | `docs/app.md`, tests de cycle |
+| `middleware()` | API | `docs/app.md`, `docs/assets.md`, `docs/routing.md` |
+| `errorHandling()` | API | `docs/app.md`, `tests/ErrorHandlerOptOutTest.php` |
+| `paths()` | API | recettes (`docs/logging.md`, `docs/recipes/*`) |
+| `container()` | API | `docs/application-composition.md`, recettes console/cron |
+| `isBooted()` | API (à confirmer) | `src/Core/Preload.php`, `tests/AppTest.php` |
+| `modules()` | Internal | `src/Core/App.php`, `tests/AppTest.php` uniquement |
+| `composerInfo()` | Internal | `src/Core/App.php` uniquement |
 
 ### `Core\Module`
 
-| Membre | Proposition |
-|---|---|
-| `mount()`, `claim()`, `routes()`, `resolver()`, `localized()`, `priority()`, `namespace()`, `middleware()`, `whenAllLoaded()`, `withoutConventionRouting()`, `definitions()` | API : DSL de `config.php` |
-| `id()`, `name()` | API (à confirmer) : identité utile dans les diagnostics et les conditions de configuration |
-| `__construct()`, `fromConfig()`, `findModulesInDir()`, `loadConfig()`, `freeze()`, `isFrozen()`, `autoloadFiles()` | Internal : lifecycle |
-| `dir()`, `srcDir()`, `assetsDir()`, `templatesDir()`, `configPath()`, `hasAssets()`, `hasTemplates()`, `hasConventionRouting()`, `isLocalized()`, `getMount()`, `getNamespace()`, `getPriority()`, `claims()`, `resolvers()`, `middlewares()`, `getWhenAllLoaded()` | Internal : modèle de lecture consommé par `App`/`Router` |
+| Membre | Proposition | Usages principaux |
+|---|---|---|
+| `mount()`, `claim()`, `routes()`, `resolver()`, `localized()`, `priority()`, `namespace()`, `middleware()`, `whenAllLoaded()`, `withoutConventionRouting()`, `definitions()` | API : DSL de `config.php` | `docs/modules.md`, `docs/routing.md`, tous les `config.php` de `tests/` et `demos/` |
+| `id()`, `name()` | API (à confirmer) : identité utile dans les diagnostics et les conditions de configuration | `src/Core/App.php`, `src/Router/Router.php`, tests de diagnostic |
+| `__construct()`, `fromConfig()`, `findModulesInDir()`, `loadConfig()`, `freeze()`, `isFrozen()`, `autoloadFiles()` | Internal : lifecycle | `src/Core/App.php` ; `tests/ModuleTest.php`, `tests/ModuleConventionTest.php` |
+| `dir()`, `srcDir()`, `assetsDir()`, `templatesDir()`, `configPath()`, `hasAssets()`, `hasTemplates()`, `hasConventionRouting()`, `isLocalized()`, `getMount()`, `getNamespace()`, `getPriority()`, `claims()`, `resolvers()`, `middlewares()`, `getWhenAllLoaded()` | Internal : modèle de lecture consommé par `App`/`Router` | `src/Core/App.php`, `src/Router/Router.php`, `src/Asset/*` ; aucun guide ne les présente |
 
 ### `Core\Middleware\Registry`
 
-| Membre | Proposition |
-|---|---|
-| `incoming()`, `routed()`, `outgoing()` | API : configuration documentée |
-| `add()`, `band()`, `lock()`, `toArray()` | Internal : plumbing des runners |
-| `clear()`, `has()` | Examine : configuration/introspection, aucun guide dédié |
+| Membre | Proposition | Usages principaux |
+|---|---|---|
+| `incoming()`, `routed()`, `outgoing()` | API : configuration documentée | `docs/app.md`, `docs/assets.md`, `docs/routing.md` |
+| `add()`, `band()`, `lock()`, `toArray()` | Internal : plumbing des runners | `src/Core/App.php`, `src/Core/Middleware/Runner.php`, `src/Core/Middleware/OutgoingRunner.php` |
+| `clear()`, `has()` | Examine : configuration/introspection, aucun guide dédié | `src/Auth/SessionAuthentication.php`, `tests/RegistryTest.php`, `tests/SessionTest.php` |
 
 ### `Core\HttpContext`
 
@@ -259,11 +262,11 @@ constituent le contrat de lecture d'une requête.
 
 ### `Router\RouteDefinition`
 
-| Membre | Proposition |
-|---|---|
-| constructeur, propriétés publiques | API : modèle de déclaration |
-| `name()`, `where()`, `wheres()`, `middleware()`, `default()`, `defaults()`, `priority()` | API : DSL de déclaration |
-| `paths()`, `pathFor()` | Internal : introspection du resolver |
+| Membre | Proposition | Usages principaux |
+|---|---|---|
+| constructeur, propriétés publiques | API : modèle de déclaration | `config.php`, `Routes::addDefinition()`, tests de diagnostic |
+| `name()`, `where()`, `wheres()`, `middleware()`, `default()`, `defaults()`, `priority()` | API : DSL de déclaration | `docs/routing.md`, `docs/modules.md`, `tests/RoutesTest.php` |
+| `paths()`, `pathFor()` | Internal : introspection du resolver | `src/Router/TableResolver.php`, `src/Router/RouteCollection.php` |
 
 ## Snapshot : points traités
 
