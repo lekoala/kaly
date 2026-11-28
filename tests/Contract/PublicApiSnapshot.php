@@ -1,0 +1,519 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kaly\Tests\Contract;
+
+use BackedEnum;
+use JsonException;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use ReflectionClass;
+use ReflectionClassConstant;
+use ReflectionEnum;
+use ReflectionMethod;
+use ReflectionParameter;
+use ReflectionProperty;
+use RuntimeException;
+use SplFileInfo;
+use UnitEnum;
+
+/**
+ * The shape of the promised public API, extracted from src/.
+ *
+ * This is a development tool, not an API analysis library: it records the
+ * symbols an application can rely on, so that a signature change is visible in
+ * a diff and in CI. Behavior is covered by the contract tests, not here.
+ *
+ * Only stable symbols are recorded. An `@internal` class or member is plumbing
+ * and may change in any release; an experimental symbol is excluded too (see
+ * EXPERIMENTAL). Protected members of a final class are not reachable by a
+ * subclass, so only public members are recorded there.
+ *
+ * Signatures are strings on purpose: one line per symbol reads well in a diff,
+ * and nothing consumes the snapshot beyond comparing it.
+ */
+final class PublicApiSnapshot
+{
+    /**
+     * Explicitly experimental symbols, never part of the promise. Keep in sync
+     * with docs/versioning.md.
+     *
+     * @var array<class-string, true>
+     */
+    private const EXPERIMENTAL = [
+        \Kaly\Core\Preload::class => true,
+    ];
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    public static function collect(string $srcDir): array
+    {
+        $symbols = [];
+        foreach (self::declaredNames($srcDir) as $name) {
+            if (!class_exists($name) && !interface_exists($name) && !trait_exists($name) && !enum_exists($name)) {
+                throw new RuntimeException("Declared symbol '{$name}' cannot be loaded");
+            }
+            $class = enum_exists($name) ? new ReflectionEnum($name) : new ReflectionClass($name);
+            if (self::isExcluded($class)) {
+                continue;
+            }
+            $symbols[$name] = self::describe($class);
+        }
+        ksort($symbols);
+        return $symbols;
+    }
+
+    /**
+     * @throws JsonException
+     */
+    public static function json(string $srcDir): string
+    {
+        return (
+            json_encode(self::collect($srcDir), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+            . "\n"
+        );
+    }
+
+    /**
+     * @param ReflectionClass<object> $class
+     * @return array<string, mixed>
+     */
+    private static function describe(ReflectionClass $class): array
+    {
+        $description = [
+            'kind' => self::kind($class),
+        ];
+
+        $modifiers = [];
+        if ($class->isAbstract() && !$class->isInterface()) {
+            $modifiers[] = 'abstract';
+        }
+        if ($class->isFinal() && !$class->isEnum()) {
+            $modifiers[] = 'final';
+        }
+        if ($class->isReadOnly()) {
+            $modifiers[] = 'readonly';
+        }
+        if ($modifiers !== []) {
+            $description['modifiers'] = $modifiers;
+        }
+
+        if ($class->isInterface()) {
+            $description['extends'] = self::sortedNames($class->getInterfaceNames());
+        } else {
+            $parent = $class->getParentClass();
+            if ($parent !== false) {
+                $description['extends'] = $parent->getName();
+            }
+            $interfaces = self::sortedNames($class->getInterfaceNames());
+            if ($class->isEnum()) {
+                // Implicit for every enum, the 'backed' field carries the difference
+                $interfaces = array_values(array_diff($interfaces, [UnitEnum::class, BackedEnum::class]));
+            }
+            if ($interfaces !== []) {
+                $description['implements'] = $interfaces;
+            }
+            $traits = self::sortedNames($class->getTraitNames());
+            if ($traits !== []) {
+                $description['traits'] = $traits;
+            }
+        }
+
+        if ($class instanceof ReflectionEnum) {
+            if ($class->isBacked()) {
+                $description['backed'] = (string) $class->getBackingType();
+            }
+            $cases = [];
+            foreach ($class->getCases() as $case) {
+                $signature = 'case ' . $case->getName();
+                if ($case instanceof \ReflectionEnumBackedCase) {
+                    $signature .= ' = ' . self::value($case->getBackingValue());
+                }
+                $cases[$case->getName()] = $signature;
+            }
+            if ($cases !== []) {
+                $description['cases'] = $cases;
+            }
+        }
+
+        $constants = self::constants($class);
+        if ($constants !== []) {
+            $description['constants'] = $constants;
+        }
+
+        $properties = self::properties($class);
+        if ($properties !== []) {
+            $description['properties'] = $properties;
+        }
+
+        $methods = self::methods($class);
+        if ($methods !== []) {
+            $description['methods'] = $methods;
+        }
+
+        return $description;
+    }
+
+    /**
+     * @param ReflectionClass<object> $class
+     */
+    private static function kind(ReflectionClass $class): string
+    {
+        if ($class->isInterface()) {
+            return 'interface';
+        }
+        if ($class->isTrait()) {
+            return 'trait';
+        }
+        if ($class->isEnum()) {
+            return 'enum';
+        }
+        return 'class';
+    }
+
+    /**
+     * @param ReflectionClass<object> $class
+     * @return array<string, string>
+     */
+    private static function constants(ReflectionClass $class): array
+    {
+        $constants = [];
+        foreach ($class->getReflectionConstants() as $constant) {
+            if ($constant->isEnumCase() || !self::declares($class, $constant)) {
+                continue;
+            }
+            if (!self::isRecorded($class, $constant)) {
+                continue;
+            }
+            $constants[$constant->getName()] = self::constantSignature($constant);
+        }
+        ksort($constants);
+        return $constants;
+    }
+
+    /**
+     * @param ReflectionClass<object> $class
+     * @return array<string, string>
+     */
+    private static function properties(ReflectionClass $class): array
+    {
+        $properties = [];
+        foreach ($class->getProperties() as $property) {
+            if (!self::declares($class, $property)) {
+                continue;
+            }
+            // Implicit on every enum, 'backed' and 'cases' carry the contract
+            if ($class->isEnum() && $property->getName() === 'name') {
+                continue;
+            }
+            if (!self::isRecorded($class, $property)) {
+                continue;
+            }
+            $properties[$property->getName()] = self::propertySignature($property);
+        }
+        ksort($properties);
+        return $properties;
+    }
+
+    /**
+     * @param ReflectionClass<object> $class
+     * @return array<string, string>
+     */
+    private static function methods(ReflectionClass $class): array
+    {
+        $methods = [];
+        foreach ($class->getMethods() as $method) {
+            if (!self::declares($class, $method)) {
+                continue;
+            }
+            // Implicit on every enum, the cases themselves carry the contract
+            if ($class->isEnum() && in_array($method->getName(), ['cases', 'from', 'tryFrom'], true)) {
+                continue;
+            }
+            if (!self::isRecorded($class, $method)) {
+                continue;
+            }
+            $methods[$method->getName()] = self::methodSignature($method);
+        }
+        ksort($methods);
+        return $methods;
+    }
+
+    /**
+     * @param ReflectionClass<object> $class
+     */
+    private static function declares(ReflectionClass $class, ReflectionClassConstant|ReflectionProperty|ReflectionMethod $member): bool
+    {
+        return $member->getDeclaringClass()->getName() === $class->getName();
+    }
+
+    /**
+     * Public members always belong to the surface. A protected member is part
+     * of the contract only when a subclass can reach it, which excludes final
+     * classes and enums.
+     */
+    /**
+     * @param ReflectionClass<object> $class
+     */
+    private static function isRecorded(ReflectionClass $class, ReflectionClassConstant|ReflectionProperty|ReflectionMethod $member): bool
+    {
+        if (self::hasTag($member->getDocComment(), '@internal')) {
+            return false;
+        }
+        if ($member->isPublic()) {
+            return true;
+        }
+        return $member->isProtected() && !$class->isFinal() && !$class->isEnum() && !$class->isInterface();
+    }
+
+    private static function constantSignature(ReflectionClassConstant $constant): string
+    {
+        $parts = [];
+        if ($constant->isFinal()) {
+            $parts[] = 'final';
+        }
+        $parts[] = self::visibility($constant);
+        $signature = implode(' ', $parts) . ' const ';
+        $type = $constant->getType();
+        if ($type !== null) {
+            $signature .= (string) $type . ' ';
+        }
+        return $signature . $constant->getName() . ' = ' . self::value($constant->getValue());
+    }
+
+    private static function propertySignature(ReflectionProperty $property): string
+    {
+        $parts = [self::visibility($property)];
+        if ($property->isStatic()) {
+            $parts[] = 'static';
+        }
+        if ($property->isReadOnly()) {
+            $parts[] = 'readonly';
+        }
+        $signature = implode(' ', $parts) . ' ';
+        $type = $property->getType();
+        if ($type !== null) {
+            $signature .= (string) $type . ' ';
+        }
+        $signature .= '$' . $property->getName();
+        if ($property->hasDefaultValue()) {
+            $signature .= ' = ' . self::value($property->getDefaultValue());
+        }
+        return $signature;
+    }
+
+    private static function methodSignature(ReflectionMethod $method): string
+    {
+        $parts = [];
+        if ($method->isAbstract()) {
+            $parts[] = 'abstract';
+        }
+        if ($method->isFinal()) {
+            $parts[] = 'final';
+        }
+        $parts[] = self::visibility($method);
+        if ($method->isStatic()) {
+            $parts[] = 'static';
+        }
+        $parameters = [];
+        foreach ($method->getParameters() as $parameter) {
+            $parameters[] = self::parameterSignature($parameter);
+        }
+        $signature =
+            implode(' ', $parts)
+            . ' function '
+            . ($method->returnsReference() ? '&' : '')
+            . $method->getName()
+            . '('
+            . implode(', ', $parameters)
+            . ')';
+        $return = $method->getReturnType();
+        if ($return !== null) {
+            $signature .= ': ' . (string) $return;
+        }
+        return $signature;
+    }
+
+    private static function parameterSignature(ReflectionParameter $parameter): string
+    {
+        $signature = '';
+        $type = $parameter->getType();
+        if ($type !== null) {
+            $signature .= (string) $type . ' ';
+        }
+        if ($parameter->isPassedByReference()) {
+            $signature .= '&';
+        }
+        if ($parameter->isVariadic()) {
+            $signature .= '...';
+        }
+        $signature .= '$' . $parameter->getName();
+        if ($parameter->isDefaultValueAvailable()) {
+            $signature .= ' = ' . self::defaultValue($parameter);
+        }
+        return $signature;
+    }
+
+    private static function defaultValue(ReflectionParameter $parameter): string
+    {
+        if ($parameter->isDefaultValueConstant()) {
+            return (string) $parameter->getDefaultValueConstantName();
+        }
+        return self::value($parameter->getDefaultValue());
+    }
+
+    private static function value(mixed $value): string
+    {
+        if ($value === null) {
+            return 'null';
+        }
+        if (is_bool($value)) {
+            return $value ? 'true' : 'false';
+        }
+        if (is_int($value) || is_float($value) || is_string($value)) {
+            return var_export($value, true);
+        }
+        if ($value instanceof UnitEnum) {
+            return $value::class . '::' . $value->name;
+        }
+        if (is_array($value)) {
+            $parts = [];
+            $list = array_is_list($value);
+            foreach ($value as $key => $item) {
+                $parts[] = ($list ? '' : self::value($key) . ' => ') . self::value($item);
+            }
+            return '[' . implode(', ', $parts) . ']';
+        }
+        return get_debug_type($value);
+    }
+
+    private static function visibility(ReflectionClassConstant|ReflectionProperty|ReflectionMethod $member): string
+    {
+        if ($member->isPublic()) {
+            return 'public';
+        }
+        if ($member->isProtected()) {
+            return 'protected';
+        }
+        return 'private';
+    }
+
+    /**
+     * @param ReflectionClass<object> $class
+     */
+    private static function isExcluded(ReflectionClass $class): bool
+    {
+        if (isset(self::EXPERIMENTAL[$class->getName()])) {
+            return true;
+        }
+        return self::hasTag($class->getDocComment(), '@internal') || self::hasTag($class->getDocComment(), '@experimental');
+    }
+
+    private static function hasTag(string|false $docComment, string $tag): bool
+    {
+        return is_string($docComment) && preg_match('/' . preg_quote($tag, '/') . '\b/', $docComment) === 1;
+    }
+
+    /**
+     * @param array<class-string> $names
+     * @return list<class-string>
+     */
+    private static function sortedNames(array $names): array
+    {
+        sort($names);
+        return $names;
+    }
+
+    /**
+     * Symbol names declared under src/. Declarations are read from the tokens so
+     * that a file holding functions only (eg: Debug/functions.php) is skipped.
+     *
+     * @return list<string>
+     */
+    private static function declaredNames(string $srcDir): array
+    {
+        $files = [];
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($srcDir)) as $file) {
+            if ($file instanceof SplFileInfo && $file->isFile() && $file->getExtension() === 'php') {
+                $files[] = $file->getPathname();
+            }
+        }
+        sort($files);
+
+        $names = [];
+        foreach ($files as $file) {
+            $contents = file_get_contents($file);
+            if ($contents === false) {
+                throw new RuntimeException("Cannot read '{$file}'");
+            }
+            foreach (self::namesInFile($contents) as $name) {
+                $names[$name] = $name;
+            }
+        }
+        ksort($names);
+        return array_values($names);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function namesInFile(string $contents): array
+    {
+        /** @var array<int, array{0:int,1:string,2:int}|string> $tokens */
+        $tokens = token_get_all($contents);
+        $namespace = '';
+        $names = [];
+        $count = count($tokens);
+        for ($i = 0; $i < $count; $i++) {
+            $token = $tokens[$i];
+            if (!is_array($token)) {
+                continue;
+            }
+            if ($token[0] === T_NAMESPACE) {
+                $namespace = '';
+                for ($j = $i + 1; $j < $count; $j++) {
+                    $part = $tokens[$j];
+                    if (is_string($part) && ($part === ';' || $part === '{')) {
+                        break;
+                    }
+                    if (is_array($part) && ($part[0] === T_STRING || $part[0] === T_NAME_QUALIFIED || $part[0] === T_NS_SEPARATOR)) {
+                        $namespace .= $part[1];
+                    }
+                }
+                continue;
+            }
+            if (!in_array($token[0], [T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM], true)) {
+                continue;
+            }
+            // `Foo::class` and anonymous classes declare nothing
+            $previous = self::adjacentToken($tokens, $i, -1);
+            if ($token[0] === T_CLASS && is_array($previous) && ($previous[0] === T_DOUBLE_COLON || $previous[0] === T_NEW)) {
+                continue;
+            }
+            $next = self::adjacentToken($tokens, $i, 1);
+            if (is_array($next) && $next[0] === T_STRING) {
+                $names[] = ltrim($namespace . '\\' . $next[1], '\\');
+            }
+        }
+        return $names;
+    }
+
+    /**
+     * @param array<int, array{0:int,1:string,2:int}|string> $tokens
+     * @return array{0:int,1:string,2:int}|string|null
+     */
+    private static function adjacentToken(array $tokens, int $index, int $direction): array|string|null
+    {
+        $count = count($tokens);
+        for ($i = $index + $direction; $i >= 0 && $i < $count; $i += $direction) {
+            $token = $tokens[$i];
+            if (is_array($token) && in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+            return $token;
+        }
+        return null;
+    }
+}

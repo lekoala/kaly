@@ -61,6 +61,10 @@ jobs:
         if: success() || failure()
         run: composer phpstan
 
+      - name: Public API snapshot
+        if: success() || failure()
+        run: composer api:check
+
   test:
     name: PHPUnit PHP ${{ matrix.php }}
     needs: lint

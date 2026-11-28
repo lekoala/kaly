@@ -45,6 +45,26 @@ The witness application confirms, it does not promote: if it touches an
 to promise the symbol. The 1.0 surface is extracted from these three sources,
 then reviewed. See the [inventory](#inventory-v0) for the current state.
 
+## Public API snapshot
+
+The shape of the promised surface is committed in
+`tests/Contract/fixtures/public-api.json`. `composer api:dump` regenerates it
+from `src/`; `composer api:check` compares the source with the committed file
+without writing it, and CI runs the check. The snapshot records stable symbols
+only: `@internal` classes and members and the experimental symbols listed above
+are excluded. It captures class kind and modifiers, inheritance and interfaces,
+public members (and protected members of classes that can be extended), constant
+values, enum cases, parameter names and order, types and nullability, default
+values, and by-reference or variadic parameters. It does not capture method
+bodies, private members or PHPDoc generics.
+
+A snapshot diff is a contract review, not a rejection. Adding a class is minor;
+removing a symbol, renaming a public parameter or adding a required method to an
+implementable interface is major. The snapshot protects the shape, not the
+behavior: the [behavioral stability](#behavioral-stability) below remains covered
+by tests.
+
+
 ## Interfaces implemented by applications
 
 Adding a required method to a public interface breaks every implementation.

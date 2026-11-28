@@ -90,7 +90,8 @@
             "@phpstan",
             "@mago:lint",
             "@mago:guard",
-            "@format:check"
+            "@format:check",
+            "@api:check"
         ],
         "phpunit": "@php -d zend.assertions=1 vendor/bin/phpunit",
         "phpunit:only": "@php -d zend.assertions=1 vendor/bin/phpunit --group only",
@@ -108,6 +109,8 @@
         "format:check": "mago fmt --check",
         "fmt": "@mago:format",
         "bench": "@php benchmarks/boot.php",
+        "api:dump": "@php tools/public-api.php --dump",
+        "api:check": "@php tools/public-api.php",
         "docs": [
             "Composer\\Config::disableProcessTimeout",
             "bundle exec --gemfile=docs/Gemfile jekyll serve --source docs --livereload"

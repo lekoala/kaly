@@ -1,0 +1,2289 @@
+{
+    "Kaly\\Asset\\AssetPublisher": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\Asset\\AssetSources $sources, string $publicDir, ?string $version = null)",
+            "assertValidVersion": "public static function assertValidVersion(string $version): void",
+            "contentHash": "public function contentHash(): string",
+            "prune": "public function prune(int $keep = 3): int",
+            "publish": "public function publish(?string $version = null): string"
+        }
+    },
+    "Kaly\\Asset\\AssetSources": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "__construct": "public function __construct(array $sources = [])",
+            "all": "public function all(): array",
+            "get": "public function get(string $namespace): string",
+            "has": "public function has(string $namespace): bool"
+        }
+    },
+    "Kaly\\Asset\\AssetView": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\Asset\\AssetsInterface $assets)",
+            "__invoke": "public function __invoke(string $asset): string"
+        }
+    },
+    "Kaly\\Asset\\Assets": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\Asset\\AssetsInterface"
+        ],
+        "constants": {
+            "DEV_PREFIX": "public const DEV_PREFIX = '/_assets/'",
+            "ENV_VERSION": "public const ENV_VERSION = 'APP_ASSETS_VERSION'",
+            "VERSION_FILE": "public const VERSION_FILE = '.version'"
+        },
+        "methods": {
+            "__construct": "public function __construct(Kaly\\Asset\\AssetSources $sources, string $publicDir, bool $dev = false, ?string $version = null, string $baseUrl = '')",
+            "assertValidPath": "public static function assertValidPath(string $path, string $original = ''): void",
+            "resolveVersion": "public function resolveVersion(): string",
+            "split": "public static function split(string $asset): array",
+            "url": "public function url(string $asset): string"
+        }
+    },
+    "Kaly\\Asset\\AssetsInterface": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "url": "abstract public function url(string $asset): string"
+        }
+    },
+    "Kaly\\Asset\\Middleware\\AssetServer": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Psr\\Http\\Server\\MiddlewareInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\Asset\\AssetSources $sources, Kaly\\Http\\FileResponseFactory $files)",
+            "process": "public function process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Asset\\NullAssets": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\Asset\\AssetsInterface"
+        ],
+        "methods": {
+            "url": "public function url(string $asset): string"
+        }
+    },
+    "Kaly\\Auth\\AuthView": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\Auth\\Authentication $auth)",
+            "allows": "public function allows(BackedEnum|string $permission): bool",
+            "isAuthenticated": "public function isAuthenticated(): bool",
+            "principal": "public function principal(): ?object"
+        }
+    },
+    "Kaly\\Auth\\Authentication": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "__construct": "public function __construct()",
+            "allows": "public function allows(BackedEnum|string $permission): bool",
+            "authenticate": "public function authenticate(object $principal, iterable $permissions = []): void",
+            "clear": "public function clear(): void",
+            "isAuthenticated": "public function isAuthenticated(): bool",
+            "permissions": "public function permissions(): Kaly\\Auth\\PermissionSet",
+            "principal": "public function principal(): object",
+            "principalAs": "public function principalAs(string $class): object"
+        }
+    },
+    "Kaly\\Auth\\Middleware\\BasicAccessMiddleware": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "implements": [
+            "Psr\\Http\\Server\\MiddlewareInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $username, string $password, string $realm = 'Staging')",
+            "process": "public function process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Auth\\PasswordHasher": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string|int $algorithm = Kaly\\Auth\\PASSWORD_DEFAULT, array $options = [])",
+            "hash": "public function hash(string $password): string",
+            "needsRehash": "public function needsRehash(string $hash): bool",
+            "verify": "public function verify(string $password, string $hash): bool"
+        }
+    },
+    "Kaly\\Auth\\PermissionSet": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "implements": [
+            "IteratorAggregate",
+            "Traversable"
+        ],
+        "methods": {
+            "__construct": "public function __construct(iterable $permissions = [])",
+            "all": "public function all(BackedEnum|string ...$permissions): bool",
+            "allows": "public function allows(BackedEnum|string $permission): bool",
+            "any": "public function any(BackedEnum|string ...$permissions): bool",
+            "getIterator": "public function getIterator(): Traversable"
+        }
+    },
+    "Kaly\\Auth\\SessionAuthentication": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $key = '_auth')",
+            "identifier": "public function identifier(Kaly\\Http\\Session\\SessionInterface $session): ?string",
+            "login": "public function login(Kaly\\Http\\Session\\SessionInterface $session, Kaly\\Auth\\Authentication $auth, string $identifier, object $principal, iterable $permissions = []): void",
+            "logout": "public function logout(Kaly\\Http\\Session\\SessionInterface $session, Kaly\\Auth\\Authentication $auth): void"
+        }
+    },
+    "Kaly\\Clock\\FrozenClock": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Psr\\Clock\\ClockInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(DateTimeImmutable $now)",
+            "modify": "public function modify(string $modifier): void",
+            "now": "public function now(): DateTimeImmutable",
+            "setTo": "public function setTo(DateTimeImmutable $now): void"
+        }
+    },
+    "Kaly\\Clock\\SystemClock": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Psr\\Clock\\ClockInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(DateTimeZone|string|null $timezone = null)",
+            "freeze": "public function freeze(): Kaly\\Clock\\FrozenClock",
+            "now": "public function now(): DateTimeImmutable"
+        }
+    },
+    "Kaly\\Core\\AbstractController": {
+        "kind": "class",
+        "modifiers": [
+            "abstract"
+        ],
+        "properties": {
+            "request": "protected Psr\\Http\\Message\\ServerRequestInterface $request"
+        },
+        "methods": {
+            "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request)",
+            "ctx": "protected function ctx(): Kaly\\Core\\HttpContext",
+            "redirectToRoute": "protected function redirectToRoute(string $name, array $params = [], int $code = 303): never"
+        }
+    },
+    "Kaly\\Core\\App": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Psr\\Http\\Server\\RequestHandlerInterface"
+        ],
+        "constants": {
+            "DEBUG_LOGGER": "public const DEBUG_LOGGER = 'debugLogger'",
+            "ENV_DEBUG": "public const ENV_DEBUG = 'APP_DEBUG'",
+            "ENV_IDE_PLACEHOLDER": "public const ENV_IDE_PLACEHOLDER = 'DUMP_IDE_PLACEHOLDER'",
+            "ENV_LOCALES": "public const ENV_LOCALES = 'APP_LOCALES'",
+            "ENV_SECRET": "public const ENV_SECRET = 'APP_SECRET'",
+            "ENV_TIMEZONE": "public const ENV_TIMEZONE = 'APP_TIMEZONE'",
+            "IGNORE_DOT_ENV": "public const IGNORE_DOT_ENV = 'IGNORE_DOT_ENV'"
+        },
+        "methods": {
+            "__construct": "public function __construct(string $dir, bool $loadEnv = true)",
+            "boot": "public function boot(): Kaly\\Core\\App",
+            "composerInfo": "public function composerInfo(): array",
+            "configure": "public function configure(Closure $configure): Kaly\\Core\\App",
+            "container": "public function container(): Kaly\\Di\\Container",
+            "create": "public static function create(string $dir, bool $loadEnv = true): Kaly\\Core\\App",
+            "debug": "public function debug(bool $debug = true): Kaly\\Core\\App",
+            "default": "public static function default(string $dir, bool $loadEnv = true): Kaly\\Core\\App",
+            "getLocales": "public function getLocales(): array",
+            "handle": "public function handle(Psr\\Http\\Message\\ServerRequestInterface $request): Psr\\Http\\Message\\ResponseInterface",
+            "isBooted": "public function isBooted(): bool",
+            "isDebug": "public function isDebug(): bool",
+            "kernel": "public function kernel(): Kaly\\Core\\Kernel",
+            "locales": "public function locales(array $locales): Kaly\\Core\\App",
+            "middleware": "public function middleware(): Kaly\\Core\\Middleware\\Registry",
+            "modules": "public function modules(): array",
+            "onBoot": "public function onBoot(Closure $hook): Kaly\\Core\\App",
+            "onError": "public function onError(Closure $hook): Kaly\\Core\\App",
+            "onTerminate": "public function onTerminate(Closure $hook): Kaly\\Core\\App",
+            "paths": "public function paths(): Kaly\\Core\\Paths",
+            "profiling": "public function profiling(bool $enabled = true, bool $serverTiming = false): Kaly\\Core\\App",
+            "routing": "public function routing(Kaly\\Router\\TrailingSlash $trailingSlash = Kaly\\Router\\TrailingSlash::Preserve, bool $localePrefixes = false): Kaly\\Core\\App",
+            "run": "public function run(?Psr\\Http\\Message\\ServerRequestInterface $request = null): void",
+            "shutdown": "public function shutdown(): void"
+        }
+    },
+    "Kaly\\Core\\DebugPage": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\Http\\DebugPageInterface"
+        ],
+        "methods": {
+            "html": "public function html(Throwable $exception, ?Psr\\Http\\Message\\ServerRequestInterface $request = null, int $status = 500): string",
+            "text": "public function text(Throwable $exception): string"
+        }
+    },
+    "Kaly\\Core\\ErrorHandler": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "configureDefaults": "public static function configureDefaults(?bool $debug = null): void",
+            "generateError": "public static function generateError(Throwable $ex, ?Psr\\Log\\LoggerInterface $logger = null): string",
+            "handle": "public static function handle(Closure $closure): void",
+            "isDebug": "public static function isDebug(): bool",
+            "restoreDefaults": "public static function restoreDefaults(): void",
+            "setServerErrorCode": "public static function setServerErrorCode(int $code = 500): void"
+        }
+    },
+    "Kaly\\Core\\ErrorViewInterface": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "view": "abstract public function view(Throwable $exception, Kaly\\Core\\HttpContext $ctx, int $status): ?Kaly\\View\\View"
+        }
+    },
+    "Kaly\\Core\\HttpContext": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "constants": {
+            "ATTRIBUTE": "public const ATTRIBUTE = 'Kaly\\\\Core\\\\HttpContext'"
+        },
+        "methods": {
+            "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request, ?Kaly\\Http\\Session\\SessionProviderInterface $sessionProvider = null, ?Kaly\\Http\\Cookie\\CookiePolicy $cookiePolicy = null, ?Kaly\\Debug\\Profile $profile = null, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
+            "auth": "public function auth(): Kaly\\Auth\\Authentication",
+            "bind": "public function bind(Psr\\Http\\Message\\ServerRequestInterface $request): Psr\\Http\\Message\\ServerRequestInterface",
+            "callbackErrors": "public function callbackErrors(): array",
+            "clientIp": "public function clientIp(): string",
+            "cookies": "public function cookies(): Kaly\\Http\\Cookie\\Cookies",
+            "csp": "public function csp(): Kaly\\Http\\Csp\\Csp",
+            "from": "public static function from(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Core\\HttpContext",
+            "hasLocale": "public function hasLocale(): bool",
+            "hasMiddleware": "public function hasMiddleware(string $class): bool",
+            "hasResponse": "public function hasResponse(): bool",
+            "hasRoute": "public function hasRoute(): bool",
+            "locale": "public function locale(): string",
+            "middlewares": "public function middlewares(): array",
+            "profile": "public function profile(): ?Kaly\\Debug\\Profile",
+            "request": "public function request(): Psr\\Http\\Message\\ServerRequestInterface",
+            "requestId": "public function requestId(): string",
+            "response": "public function response(): Psr\\Http\\Message\\ResponseInterface",
+            "route": "public function route(): Kaly\\Router\\Route",
+            "session": "public function session(): Kaly\\Http\\Session\\SessionInterface",
+            "tryFrom": "public static function tryFrom(Psr\\Http\\Message\\ServerRequestInterface $request): ?Kaly\\Core\\HttpContext",
+            "url": "public function url(string $name, array $params = []): string",
+            "urlFor": "public function urlFor(array|string $handler, array $params = []): string",
+            "useLocale": "public function useLocale(string $locale): void",
+            "useSession": "public function useSession(Kaly\\Http\\Session\\SessionInterface $session): void"
+        }
+    },
+    "Kaly\\Core\\Kernel": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Psr\\Http\\Server\\RequestHandlerInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Psr\\Http\\Server\\RequestHandlerInterface $handler, Kaly\\Http\\ExceptionHandlerInterface $exceptionHandler, Psr\\Http\\Message\\StreamFactoryInterface $streams, Kaly\\Core\\Hooks $hooks = Kaly\\Core\\Hooks, ?Kaly\\Core\\Middleware\\OutgoingRunner $outgoing = null, ?Kaly\\Http\\Session\\SessionProviderInterface $sessionProvider = null, ?Kaly\\Http\\Cookie\\CookiePolicy $cookiePolicy = null, bool $profiling = false, bool $serverTiming = false, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
+            "handle": "public function handle(Psr\\Http\\Message\\ServerRequestInterface $request): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Core\\LocalizedExceptionHandler": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\Http\\ExceptionHandlerInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\Http\\ExceptionHandler $handler, Kaly\\I18n\\TranslatorInterface $translator, Kaly\\I18n\\LocaleResolver $localeResolver = Kaly\\I18n\\LocaleResolver)",
+            "toResponse": "public function toResponse(Throwable $exception, ?Psr\\Http\\Message\\ServerRequestInterface $request = null): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Core\\Middleware\\Band": {
+        "kind": "enum",
+        "backed": "string",
+        "cases": {
+            "Incoming": "case Incoming = 'incoming'",
+            "Routed": "case Routed = 'routed'",
+            "Outgoing": "case Outgoing = 'outgoing'"
+        },
+        "properties": {
+            "value": "public readonly string $value"
+        }
+    },
+    "Kaly\\Core\\Middleware\\CsrfMiddleware": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "implements": [
+            "Psr\\Http\\Server\\MiddlewareInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\Http\\Csrf\\Csrf $csrf)",
+            "process": "public function process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Core\\Middleware\\OutgoingInterface": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "process": "abstract public function process(Psr\\Http\\Message\\ResponseInterface $response, Kaly\\Core\\HttpContext $ctx): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Core\\Middleware\\OutgoingRunner": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "__construct": "public function __construct(?Psr\\Container\\ContainerInterface $container = null, ?Kaly\\Core\\Middleware\\Registry $registry = null, ?Closure $report = null)",
+            "process": "public function process(Psr\\Http\\Message\\ResponseInterface $response, Kaly\\Core\\HttpContext $ctx, bool $recovering = false): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Core\\Middleware\\Registry": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "add": "public function add(Kaly\\Core\\Middleware\\Band $band, Psr\\Http\\Server\\MiddlewareInterface|Kaly\\Core\\Middleware\\OutgoingInterface|string $middleware, int $priority = 0, ?Closure $when = null, bool $always = false): Kaly\\Core\\Middleware\\Registry",
+            "band": "public function band(Kaly\\Core\\Middleware\\Band $band): array",
+            "clear": "public function clear(?Kaly\\Core\\Middleware\\Band $band = null): Kaly\\Core\\Middleware\\Registry",
+            "has": "public function has(string $middlewareClass, ?Kaly\\Core\\Middleware\\Band $band = null): bool",
+            "incoming": "public function incoming(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Registry",
+            "lock": "public function lock(): void",
+            "outgoing": "public function outgoing(Kaly\\Core\\Middleware\\OutgoingInterface|Closure|string $middleware, int $priority = 0, ?Closure $when = null, bool $always = false): Kaly\\Core\\Middleware\\Registry",
+            "routed": "public function routed(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Registry",
+            "toArray": "public function toArray(): array"
+        }
+    },
+    "Kaly\\Core\\Middleware\\RequestIdHeader": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "implements": [
+            "Kaly\\Core\\Middleware\\OutgoingInterface"
+        ],
+        "constants": {
+            "HEADER": "public const HEADER = 'X-Request-Id'"
+        },
+        "methods": {
+            "process": "public function process(Psr\\Http\\Message\\ResponseInterface $response, Kaly\\Core\\HttpContext $ctx): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Core\\Middleware\\RouteLocale": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "implements": [
+            "Psr\\Http\\Server\\MiddlewareInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\I18n\\LocaleResolver $resolver, string $param = 'locale')",
+            "process": "public function process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Core\\Middleware\\Runner": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Psr\\Http\\Server\\RequestHandlerInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Psr\\Http\\Server\\RequestHandlerInterface|Psr\\Http\\Server\\MiddlewareInterface|callable|string $requestHandler, ?Psr\\Container\\ContainerInterface $container = null, ?Kaly\\Core\\Middleware\\Registry $registry = null, Kaly\\Core\\Middleware\\Band $band = Kaly\\Core\\Middleware\\Band::Incoming)",
+            "add": "public function add(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Runner",
+            "handle": "public function handle(Psr\\Http\\Message\\ServerRequestInterface $request): Psr\\Http\\Message\\ResponseInterface",
+            "has": "public function has(string $middlewareClass): bool"
+        }
+    },
+    "Kaly\\Core\\Module": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\Router\\RouteScope"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $dir)",
+            "assetsDir": "public function assetsDir(): string",
+            "autoloadFiles": "public function autoloadFiles(): void",
+            "claim": "public function claim(array|string $prefix, Closure $routes): Kaly\\Core\\Module",
+            "claims": "public function claims(): array",
+            "configPath": "public function configPath(): string",
+            "definitions": "public function definitions(): Kaly\\Di\\Definitions",
+            "dir": "public function dir(): string",
+            "findModulesInDir": "public static function findModulesInDir(string $dir): array",
+            "freeze": "public function freeze(): void",
+            "fromConfig": "public static function fromConfig(string $file): Kaly\\Core\\Module",
+            "getMount": "public function getMount(): array",
+            "getNamespace": "public function getNamespace(): string",
+            "getPriority": "public function getPriority(): ?int",
+            "getWhenAllLoaded": "public function getWhenAllLoaded(): array",
+            "hasAssets": "public function hasAssets(): bool",
+            "hasConventionRouting": "public function hasConventionRouting(): bool",
+            "hasTemplates": "public function hasTemplates(): bool",
+            "id": "public function id(): string",
+            "isFrozen": "public function isFrozen(): bool",
+            "isLocalized": "public function isLocalized(): bool",
+            "loadConfig": "public function loadConfig(): void",
+            "localized": "public function localized(bool $localized = true): Kaly\\Core\\Module",
+            "middleware": "public function middleware(string ...$middlewares): Kaly\\Core\\Module",
+            "middlewares": "public function middlewares(): array",
+            "mount": "public function mount(array|string $segment): Kaly\\Core\\Module",
+            "name": "public function name(): string",
+            "namespace": "public function namespace(string $namespace): Kaly\\Core\\Module",
+            "priority": "public function priority(int $priority): Kaly\\Core\\Module",
+            "resolver": "public function resolver(Kaly\\Router\\ResolverInterface|string $resolver, int $priority = 0): Kaly\\Core\\Module",
+            "resolvers": "public function resolvers(): array",
+            "routes": "public function routes(Closure $routes): Kaly\\Core\\Module",
+            "srcDir": "public function srcDir(): string",
+            "templatesDir": "public function templatesDir(): string",
+            "whenAllLoaded": "public function whenAllLoaded(Closure $callback): Kaly\\Core\\Module",
+            "withoutConventionRouting": "public function withoutConventionRouting(): Kaly\\Core\\Module"
+        }
+    },
+    "Kaly\\Core\\Paths": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "constants": {
+            "MODULES": "public const MODULES = 'modules'",
+            "PUBLIC": "public const PUBLIC = 'public'",
+            "RESOURCES": "public const RESOURCES = 'resources'",
+            "TEMP": "public const TEMP = 'temp'"
+        },
+        "properties": {
+            "base": "public readonly string $base"
+        },
+        "methods": {
+            "__construct": "public function __construct(string $base)",
+            "assets": "public function assets(): string",
+            "ensureAll": "public function ensureAll(): void",
+            "logs": "public function logs(): string",
+            "modules": "public function modules(): string",
+            "publicDir": "public function publicDir(): string",
+            "resources": "public function resources(): string",
+            "temp": "public function temp(): string",
+            "tempFor": "public function tempFor(object|string $name): string"
+        }
+    },
+    "Kaly\\Core\\RenderEnvironment": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "properties": {
+            "asset": "public readonly Kaly\\Asset\\AssetView $asset",
+            "auth": "public readonly Kaly\\Auth\\AuthView $auth",
+            "csp": "public readonly Kaly\\Http\\Csp\\Csp $csp",
+            "csrf": "public readonly Kaly\\Http\\Csrf\\CsrfView $csrf",
+            "i18n": "public readonly Kaly\\I18n\\LocalizedTranslator $i18n",
+            "url": "public readonly Kaly\\Router\\UrlView $url"
+        },
+        "methods": {
+            "__construct": "public function __construct(Kaly\\I18n\\LocalizedTranslator $i18n, Kaly\\Router\\UrlView $url, Kaly\\Asset\\AssetView $asset, Kaly\\Auth\\AuthView $auth, Kaly\\Http\\Csrf\\CsrfView $csrf, Kaly\\Http\\Csp\\Csp $csp)",
+            "variables": "public function variables(): array"
+        }
+    },
+    "Kaly\\Core\\RequestDispatcher": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Psr\\Http\\Server\\RequestHandlerInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\Di\\Injector $injector, Kaly\\Core\\ViewResponder $views, Psr\\Http\\Message\\ResponseFactoryInterface $responseFactory, Psr\\Http\\Message\\StreamFactoryInterface $streamFactory, ?Kaly\\Http\\Input\\InputMapperInterface $inputMapper = null)",
+            "handle": "public function handle(Psr\\Http\\Message\\ServerRequestInterface $request): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Core\\ViewResponder": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\I18n\\TranslatorInterface $translator, Psr\\Http\\Message\\ResponseFactoryInterface $responseFactory, Psr\\Http\\Message\\StreamFactoryInterface $streamFactory, Kaly\\Router\\RouterInterface $router, ?Kaly\\View\\RendererInterface $renderer = null, ?Kaly\\Asset\\AssetsInterface $assets = null, ?Kaly\\Http\\Csrf\\Csrf $csrf = null, Kaly\\I18n\\LocaleResolver $localeResolver = Kaly\\I18n\\LocaleResolver)",
+            "respond": "public function respond(Kaly\\View\\View $view, Kaly\\Core\\HttpContext $ctx): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Core\\ViolationMessageResolver": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\I18n\\LocalizedTranslator $translator)",
+            "resolve": "public function resolve(Kaly\\Validation\\Violation $violation): string"
+        }
+    },
+    "Kaly\\Crypto\\Hmac": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "properties": {
+            "purpose": "public readonly string $purpose"
+        },
+        "methods": {
+            "__clone": "public function __clone(): void",
+            "__construct": "public function __construct(Kaly\\Crypto\\Secret $secret, string $purpose)",
+            "__serialize": "public function __serialize(): array",
+            "__unserialize": "public function __unserialize(array $data): void",
+            "sign": "public function sign(string $message): string",
+            "verify": "public function verify(string $message, string $signature): bool"
+        }
+    },
+    "Kaly\\Crypto\\Secret": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "constants": {
+            "MIN_BYTES": "public const MIN_BYTES = 32"
+        },
+        "methods": {
+            "__clone": "public function __clone(): void",
+            "__construct": "public function __construct(string $bytes)",
+            "__debugInfo": "public function __debugInfo(): array",
+            "__serialize": "public function __serialize(): array",
+            "__unserialize": "public function __unserialize(array $data): void",
+            "deriveKey": "public function deriveKey(string $purpose, int $length = 32): string",
+            "fromBase64Url": "public static function fromBase64Url(string $encoded): Kaly\\Crypto\\Secret",
+            "generate": "public static function generate(): string"
+        }
+    },
+    "Kaly\\Debug\\OpcacheStatus": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "__construct": "public function __construct(bool $loaded, ?array $status, ?array $configuration)",
+            "current": "public static function current(): Kaly\\Debug\\OpcacheStatus",
+            "metrics": "public function metrics(): array",
+            "problems": "public function problems(): array"
+        }
+    },
+    "Kaly\\Debug\\Profile": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "metrics": "public function metrics(): array",
+            "record": "public function record(string $name, int|float $nanoseconds): void"
+        }
+    },
+    "Kaly\\Debug\\ServerTiming": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "apply": "public static function apply(Psr\\Http\\Message\\ResponseInterface $response, Kaly\\Debug\\Profile $profile): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Ex": {
+        "kind": "class",
+        "extends": "Exception",
+        "implements": [
+            "Stringable",
+            "Throwable"
+        ]
+    },
+    "Kaly\\Http\\Accept": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "accepts": "public function accepts(string $type, string $subtype = '*'): bool",
+            "explicitQualityFor": "public function explicitQualityFor(string $type, string $subtype = '*'): float",
+            "fromRequest": "public static function fromRequest(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Http\\Accept",
+            "negotiate": "public function negotiate(array $priorityList): ?string",
+            "parse": "public static function parse(string $header): Kaly\\Http\\Accept",
+            "prefersJson": "public static function prefersJson(Psr\\Http\\Message\\ServerRequestInterface $request): bool",
+            "qualityFor": "public function qualityFor(string $type, string $subtype = '*'): float",
+            "toArray": "public function toArray(): array"
+        }
+    },
+    "Kaly\\Http\\AcceptLanguage": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "best": "public function best(?array $allowed = null): ?string",
+            "fromRequest": "public static function fromRequest(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Http\\AcceptLanguage",
+            "parse": "public static function parse(string $header): Kaly\\Http\\AcceptLanguage",
+            "qualityFor": "public function qualityFor(string $language): float"
+        }
+    },
+    "Kaly\\Http\\Authorization": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $scheme, string $credentials)",
+            "basic": "public function basic(): ?array",
+            "bearer": "public function bearer(): ?string",
+            "credentials": "public function credentials(): string",
+            "from": "public static function from(Psr\\Http\\Message\\ServerRequestInterface $request): ?Kaly\\Http\\Authorization",
+            "scheme": "public function scheme(): string"
+        }
+    },
+    "Kaly\\Http\\ConditionalRequest": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Psr\\Clock\\ClockInterface $clock)",
+            "isNotModified": "public function isNotModified(Psr\\Http\\Message\\RequestInterface $request, ?string $etag = null, ?DateTimeInterface $lastModified = null): bool"
+        }
+    },
+    "Kaly\\Http\\ContentType": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "constants": {
+            "CSS": "public const CSS = 'text/css'",
+            "CSV": "public const CSV = 'text/csv'",
+            "FORM": "public const FORM = 'multipart/form-data'",
+            "GIF": "public const GIF = 'image/gif'",
+            "HTML": "public const HTML = 'text/html'",
+            "JPEG": "public const JPEG = 'image/jpeg'",
+            "JS": "public const JS = 'application/javascript'",
+            "JSON": "public const JSON = 'application/json'",
+            "PDF": "public const PDF = 'application/pdf'",
+            "PLAIN": "public const PLAIN = 'text/plain'",
+            "STREAM": "public const STREAM = 'application/octet-stream'",
+            "SVG": "public const SVG = 'image/svg+xml'",
+            "WOFF": "public const WOFF = 'font/woff'",
+            "WOFF2": "public const WOFF2 = 'font/woff2'",
+            "XML": "public const XML = 'application/xml'"
+        },
+        "methods": {
+            "forFile": "public static function forFile(string $filename): string"
+        }
+    },
+    "Kaly\\Http\\Cookie\\CookiePolicy": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "constants": {
+            "SAMESITE_MODES": "public const SAMESITE_MODES = ['None', 'Lax', 'Strict']"
+        },
+        "properties": {
+            "domain": "public readonly ?string $domain",
+            "httpOnly": "public readonly ?bool $httpOnly",
+            "lifetime": "public readonly ?int $lifetime",
+            "partitioned": "public readonly ?bool $partitioned",
+            "path": "public readonly ?string $path",
+            "sameSite": "public readonly ?string $sameSite",
+            "secure": "public readonly ?bool $secure"
+        },
+        "methods": {
+            "__construct": "public function __construct(?int $lifetime = null, ?string $path = null, ?string $domain = null, ?bool $secure = null, ?bool $httpOnly = null, ?string $sameSite = null, ?bool $partitioned = null)",
+            "baseline": "public static function baseline(): Kaly\\Http\\Cookie\\CookiePolicy",
+            "toArray": "public function toArray(): array",
+            "with": "public function with(?int $lifetime = null, ?string $path = null, ?string $domain = null, ?bool $secure = null, ?bool $httpOnly = null, ?string $sameSite = null, ?bool $partitioned = null): Kaly\\Http\\Cookie\\CookiePolicy"
+        }
+    },
+    "Kaly\\Http\\Cookie\\Cookies": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "JsonSerializable"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request, Kaly\\Http\\Cookie\\CookiePolicy $policy, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
+            "addToResponse": "public function addToResponse(Psr\\Http\\Message\\ResponseInterface $response): Psr\\Http\\Message\\ResponseInterface",
+            "all": "public function all(): array",
+            "clear": "public function clear(): void",
+            "get": "public function get(string $key, ?string $default = null): ?string",
+            "getChanges": "public function getChanges(): array",
+            "getParams": "public function getParams(string $k): ?array",
+            "has": "public function has(string $key): bool",
+            "hasChanged": "public function hasChanged(): bool",
+            "isEmpty": "public function isEmpty(): bool",
+            "jsonSerialize": "public function jsonSerialize(): object",
+            "remove": "public function remove(string $key): void",
+            "set": "public function set(string $key, mixed $value): void",
+            "setParams": "public function setParams(string $k, array $params = []): void",
+            "setWithParams": "public function setWithParams(string $k, string $v, array $params = []): void"
+        }
+    },
+    "Kaly\\Http\\Cookie\\SetCookieHeader": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "build": "public static function build(string $name, string $value, array $params, bool $expire = false, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock): string",
+            "normalizeSameSite": "public static function normalizeSameSite(mixed $value): ?string"
+        }
+    },
+    "Kaly\\Http\\Csp\\Csp": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "nonce": "public function nonce(): string"
+        }
+    },
+    "Kaly\\Http\\Csrf\\Csrf": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "constants": {
+            "FIELD": "public const FIELD = '_csrf'",
+            "HEADER": "public const HEADER = 'X-CSRF-Token'",
+            "SESSION_KEY": "public const SESSION_KEY = '_csrf'"
+        },
+        "methods": {
+            "clear": "public function clear(Kaly\\Http\\Session\\SessionInterface $session): void",
+            "refresh": "public function refresh(Kaly\\Http\\Session\\SessionInterface $session): string",
+            "token": "public function token(Kaly\\Http\\Session\\SessionInterface $session): string",
+            "validate": "public function validate(Kaly\\Http\\Session\\SessionInterface $session, string $token): bool"
+        }
+    },
+    "Kaly\\Http\\Csrf\\CsrfView": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\Http\\Csrf\\Csrf $csrf, Kaly\\Http\\Session\\SessionInterface|Closure $session)",
+            "fieldName": "public function fieldName(): string",
+            "headerName": "public function headerName(): string",
+            "token": "public function token(): string"
+        }
+    },
+    "Kaly\\Http\\DebugPageInterface": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "html": "abstract public function html(Throwable $exception, ?Psr\\Http\\Message\\ServerRequestInterface $request = null, int $status = 500): string"
+        }
+    },
+    "Kaly\\Http\\ErrorPageInterface": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "html": "abstract public function html(Throwable $exception, Psr\\Http\\Message\\ServerRequestInterface $request, int $status): ?string"
+        }
+    },
+    "Kaly\\Http\\ExceptionHandler": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\Http\\ExceptionHandlerInterface"
+        ],
+        "constants": {
+            "PROBLEM_JSON": "public const PROBLEM_JSON = 'application/problem+json'"
+        },
+        "methods": {
+            "__construct": "public function __construct(Psr\\Http\\Message\\ResponseFactoryInterface $responseFactory, Psr\\Http\\Message\\StreamFactoryInterface $streamFactory, ?Psr\\Log\\LoggerInterface $logger = null, bool $debug = false, ?Kaly\\Http\\DebugPageInterface $debugPage = null, ?Kaly\\Http\\ErrorPageInterface $errorPage = null)",
+            "toResponse": "public function toResponse(Throwable $exception, ?Psr\\Http\\Message\\ServerRequestInterface $request = null, ?string $publicBody = null, ?Kaly\\Validation\\ValidationResult $validation = null): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Http\\ExceptionHandlerInterface": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "toResponse": "abstract public function toResponse(Throwable $exception, ?Psr\\Http\\Message\\ServerRequestInterface $request = null): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Http\\Exception\\BadRequestException": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "extends": "Kaly\\Http\\Exception\\HttpException",
+        "implements": [
+            "Kaly\\Http\\Exception\\HttpExceptionInterface",
+            "Stringable",
+            "Throwable"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $message = 'Bad request')"
+        }
+    },
+    "Kaly\\Http\\Exception\\ForbiddenException": {
+        "kind": "class",
+        "extends": "Kaly\\Http\\Exception\\HttpException",
+        "implements": [
+            "Kaly\\Http\\Exception\\HttpExceptionInterface",
+            "Stringable",
+            "Throwable"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $message = '', ?Throwable $previous = null)",
+            "getResponseBody": "public function getResponseBody(): string"
+        }
+    },
+    "Kaly\\Http\\Exception\\HttpException": {
+        "kind": "class",
+        "modifiers": [
+            "abstract"
+        ],
+        "extends": "Kaly\\Ex",
+        "implements": [
+            "Kaly\\Http\\Exception\\HttpExceptionInterface",
+            "Stringable",
+            "Throwable"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $message, int $status, array $headers = [], ?Throwable $previous = null)",
+            "getResponseBody": "public function getResponseBody(): string",
+            "getResponseHeaders": "public function getResponseHeaders(): array",
+            "status": "public function status(): int"
+        }
+    },
+    "Kaly\\Http\\Exception\\HttpExceptionInterface": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "getResponseBody": "abstract public function getResponseBody(): string",
+            "getResponseHeaders": "abstract public function getResponseHeaders(): array",
+            "status": "abstract public function status(): int"
+        }
+    },
+    "Kaly\\Http\\Exception\\InvalidCsrfTokenException": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "extends": "Kaly\\Http\\Exception\\ForbiddenException",
+        "implements": [
+            "Kaly\\Http\\Exception\\HttpExceptionInterface",
+            "Stringable",
+            "Throwable"
+        ]
+    },
+    "Kaly\\Http\\Exception\\InvalidMethodOverrideException": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "extends": "Kaly\\Http\\Exception\\HttpException",
+        "implements": [
+            "Kaly\\Http\\Exception\\HttpExceptionInterface",
+            "Stringable",
+            "Throwable"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $message = '', ?Throwable $previous = null)",
+            "getResponseBody": "public function getResponseBody(): string"
+        }
+    },
+    "Kaly\\Http\\Exception\\MethodNotAllowedException": {
+        "kind": "class",
+        "extends": "Kaly\\Http\\Exception\\HttpException",
+        "implements": [
+            "Kaly\\Http\\Exception\\HttpExceptionInterface",
+            "Stringable",
+            "Throwable"
+        ],
+        "properties": {
+            "allowedMethods": "protected array $allowedMethods"
+        },
+        "methods": {
+            "__construct": "public function __construct(array $allowedMethods = [], string $message = '', ?Throwable $previous = null)",
+            "getAllowedMethods": "public function getAllowedMethods(): array",
+            "getResponseBody": "public function getResponseBody(): string"
+        }
+    },
+    "Kaly\\Http\\Exception\\NotFoundException": {
+        "kind": "class",
+        "extends": "Kaly\\Http\\Exception\\HttpException",
+        "implements": [
+            "Kaly\\Http\\Exception\\HttpExceptionInterface",
+            "Stringable",
+            "Throwable"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $message = '', ?Throwable $previous = null)",
+            "getResponseBody": "public function getResponseBody(): string"
+        }
+    },
+    "Kaly\\Http\\Exception\\RedirectException": {
+        "kind": "class",
+        "extends": "Kaly\\Http\\Exception\\HttpException",
+        "implements": [
+            "Kaly\\Http\\Exception\\HttpExceptionInterface",
+            "Stringable",
+            "Throwable"
+        ],
+        "constants": {
+            "FOUND_REDIRECT": "public const FOUND_REDIRECT = 302",
+            "MOVED_PERMANENTLY_REDIRECT": "public const MOVED_PERMANENTLY_REDIRECT = 301",
+            "OTHER_REDIRECT": "public const OTHER_REDIRECT = 303",
+            "PERMANENT_REDIRECT": "public const PERMANENT_REDIRECT = 308",
+            "REDIRECT_CODES": "public const REDIRECT_CODES = [301, 302, 303, 307, 308]",
+            "TEMPORARY_REDIRECT": "public const TEMPORARY_REDIRECT = 307"
+        },
+        "properties": {
+            "url": "protected string $url"
+        },
+        "methods": {
+            "__construct": "public function __construct($url, int $code = 307, ?Throwable $previous = null)",
+            "getUrl": "public function getUrl(): string"
+        }
+    },
+    "Kaly\\Http\\Exception\\TooManyRequestsException": {
+        "kind": "class",
+        "extends": "Kaly\\Http\\Exception\\HttpException",
+        "implements": [
+            "Kaly\\Http\\Exception\\HttpExceptionInterface",
+            "Stringable",
+            "Throwable"
+        ],
+        "methods": {
+            "__construct": "public function __construct(DateTimeInterface|int|null $retryAfter = null, string $message = '', ?Throwable $previous = null)",
+            "getResponseBody": "public function getResponseBody(): string"
+        }
+    },
+    "Kaly\\Http\\Exception\\UnauthorizedException": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "extends": "Kaly\\Http\\Exception\\HttpException",
+        "implements": [
+            "Kaly\\Http\\Exception\\HttpExceptionInterface",
+            "Stringable",
+            "Throwable"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $challenge, string $message = 'Unauthorized')",
+            "getResponseBody": "public function getResponseBody(): string"
+        }
+    },
+    "Kaly\\Http\\FileResponseFactory": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Psr\\Http\\Message\\ResponseFactoryInterface $responses, Psr\\Http\\Message\\StreamFactoryInterface $streams)",
+            "create": "public function create(string $filename, ?string $downloadName = null, bool $attachment = false, string $method = 'GET'): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Http\\HttpPath": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "segments": "public static function segments(string $path): array"
+        }
+    },
+    "Kaly\\Http\\Input\\InputException": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "extends": "Kaly\\Http\\Input\\ValidationResultException",
+        "implements": [
+            "Kaly\\Http\\Exception\\HttpExceptionInterface",
+            "Kaly\\Validation\\HasValidationResult",
+            "Stringable",
+            "Throwable"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\Validation\\ValidationResult $validation, ?Throwable $previous = null)"
+        }
+    },
+    "Kaly\\Http\\Input\\InputMapper": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\Http\\Input\\InputMapperInterface"
+        ],
+        "methods": {
+            "map": "public function map(Psr\\Http\\Message\\ServerRequestInterface $request, string $class): Kaly\\Http\\Input\\RequestInput",
+            "mapResult": "public function mapResult(Psr\\Http\\Message\\ServerRequestInterface $request, string $class): Kaly\\Http\\Input\\InputResult"
+        }
+    },
+    "Kaly\\Http\\Input\\InputMapperInterface": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "map": "abstract public function map(Psr\\Http\\Message\\ServerRequestInterface $request, string $class): Kaly\\Http\\Input\\RequestInput",
+            "mapResult": "abstract public function mapResult(Psr\\Http\\Message\\ServerRequestInterface $request, string $class): Kaly\\Http\\Input\\InputResult"
+        }
+    },
+    "Kaly\\Http\\Input\\InputResult": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "methods": {
+            "__construct": "public function __construct(array $values, ?Kaly\\Http\\Input\\RequestInput $input, Kaly\\Validation\\ValidationResult $validation)",
+            "input": "public function input(): ?Kaly\\Http\\Input\\RequestInput",
+            "isValid": "public function isValid(): bool",
+            "require": "public function require(): Kaly\\Http\\Input\\RequestInput",
+            "status": "public function status(): ?int",
+            "validation": "public function validation(): Kaly\\Validation\\ValidationResult",
+            "values": "public function values(): array"
+        }
+    },
+    "Kaly\\Http\\Input\\RequestInput": {
+        "kind": "interface",
+        "extends": []
+    },
+    "Kaly\\Http\\Input\\ValidatableInput": {
+        "kind": "interface",
+        "extends": [
+            "Kaly\\Http\\Input\\RequestInput"
+        ],
+        "methods": {
+            "validate": "abstract public function validate(Kaly\\Validation\\Validator $validator): void"
+        }
+    },
+    "Kaly\\Http\\Input\\ValidationException": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "extends": "Kaly\\Http\\Input\\ValidationResultException",
+        "implements": [
+            "Kaly\\Http\\Exception\\HttpExceptionInterface",
+            "Kaly\\Validation\\HasValidationResult",
+            "Stringable",
+            "Throwable"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\Validation\\ValidationResult $validation, ?Throwable $previous = null)"
+        }
+    },
+    "Kaly\\Http\\JsonResult": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "properties": {
+            "data": "public readonly array $data",
+            "headers": "public readonly array $headers",
+            "status": "public readonly int $status"
+        },
+        "methods": {
+            "__construct": "public function __construct(array $data = [], int $status = 200, array $headers = [])",
+            "of": "public static function of(array $data, int $status = 200, array $headers = []): Kaly\\Http\\JsonResult"
+        }
+    },
+    "Kaly\\Http\\MediaType": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Stringable"
+        ],
+        "properties": {
+            "params": "public readonly array $params",
+            "subtype": "public readonly string $subtype",
+            "type": "public readonly string $type"
+        },
+        "methods": {
+            "__toString": "public function __toString(): string",
+            "accepts": "public function accepts(string $type, string $subtype): bool",
+            "isEmpty": "public function isEmpty(): bool",
+            "isWildcard": "public function isWildcard(): bool",
+            "normalizeName": "public static function normalizeName(?string $value): string",
+            "parse": "public static function parse(?string $header): ?Kaly\\Http\\MediaType",
+            "specificity": "public function specificity(): int",
+            "splitOn": "public static function splitOn(string $header, string $delimiter): array"
+        }
+    },
+    "Kaly\\Http\\Method": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "constants": {
+            "ALL": "public const ALL = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']",
+            "DELETE": "public const DELETE = 'DELETE'",
+            "GET": "public const GET = 'GET'",
+            "HEAD": "public const HEAD = 'HEAD'",
+            "OPTIONS": "public const OPTIONS = 'OPTIONS'",
+            "PATCH": "public const PATCH = 'PATCH'",
+            "POST": "public const POST = 'POST'",
+            "PUT": "public const PUT = 'PUT'",
+            "TRACE": "public const TRACE = 'TRACE'"
+        },
+        "methods": {
+            "isIdempotent": "public static function isIdempotent(string $method): bool",
+            "isSafe": "public static function isSafe(string $method): bool",
+            "normalize": "public static function normalize(string $method): string",
+            "normalizeList": "public static function normalizeList(iterable $methods): array"
+        }
+    },
+    "Kaly\\Http\\Middleware\\FileServer": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Psr\\Http\\Server\\MiddlewareInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $publicDir, Kaly\\Http\\FileResponseFactory $files)",
+            "process": "public function process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Http\\Middleware\\MethodOverrideMiddleware": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "implements": [
+            "Psr\\Http\\Server\\MiddlewareInterface"
+        ],
+        "methods": {
+            "process": "public function process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Http\\Middleware\\PreventSensitivePathAccess": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Psr\\Http\\Server\\MiddlewareInterface"
+        ],
+        "methods": {
+            "process": "public function process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Http\\Middleware\\TrustedProxy": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "implements": [
+            "Psr\\Http\\Server\\MiddlewareInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(array $proxies)",
+            "process": "public function process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Http\\Psr17Discovery": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "constants": {
+            "INTERFACES": "public const INTERFACES = ['Psr\\\\Http\\\\Message\\\\RequestFactoryInterface', 'Psr\\\\Http\\\\Message\\\\ResponseFactoryInterface', 'Psr\\\\Http\\\\Message\\\\ServerRequestFactoryInterface', 'Psr\\\\Http\\\\Message\\\\StreamFactoryInterface', 'Psr\\\\Http\\\\Message\\\\UploadedFileFactoryInterface', 'Psr\\\\Http\\\\Message\\\\UriFactoryInterface']"
+        },
+        "methods": {
+            "find": "public static function find(): array"
+        }
+    },
+    "Kaly\\Http\\PublicFilePolicy": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "constants": {
+            "FORBIDDEN_EXTENSIONS": "public const FORBIDDEN_EXTENSIONS = ['php', 'phtml', 'phar', 'php3', 'php4', 'php5', 'php7', 'php8', 'pht', 'inc', 'cgi', 'pl']"
+        },
+        "methods": {
+            "isForbiddenExtension": "public static function isForbiddenExtension(string $extension): bool"
+        }
+    },
+    "Kaly\\Http\\RequestUtils": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "constants": {
+            "CLIENT_IP_ATTRIBUTE": "public const CLIENT_IP_ATTRIBUTE = 'kaly.client_ip'"
+        },
+        "methods": {
+            "getContentCharset": "public static function getContentCharset(Psr\\Http\\Message\\ServerRequestInterface $request): ?string",
+            "getContentLength": "public static function getContentLength(Psr\\Http\\Message\\ServerRequestInterface $request): ?int",
+            "getContentType": "public static function getContentType(Psr\\Http\\Message\\ServerRequestInterface $request): ?string",
+            "getCookieParam": "public static function getCookieParam(Psr\\Http\\Message\\ServerRequestInterface $request, string $key, mixed $default = null)",
+            "getIp": "public static function getIp(Psr\\Http\\Message\\ServerRequestInterface $request): string",
+            "getMediaType": "public static function getMediaType(Psr\\Http\\Message\\ServerRequestInterface $request): ?string",
+            "getMediaTypeParams": "public static function getMediaTypeParams(Psr\\Http\\Message\\ServerRequestInterface $request): array",
+            "getParsedBodyParam": "public static function getParsedBodyParam(Psr\\Http\\Message\\ServerRequestInterface $request, string $key, mixed $default = null)",
+            "getPath": "public static function getPath(Psr\\Http\\Message\\ServerRequestInterface $request): string",
+            "getPreferredContentType": "public static function getPreferredContentType(Psr\\Http\\Message\\ServerRequestInterface $request, array $priorityList = []): string",
+            "getPreferredLanguage": "public static function getPreferredLanguage(Psr\\Http\\Message\\ServerRequestInterface $request, ?array $allowed = null): ?string",
+            "getQueryParam": "public static function getQueryParam(Psr\\Http\\Message\\ServerRequestInterface $request, string $key, mixed $default = null)",
+            "getRequestParam": "public static function getRequestParam(Psr\\Http\\Message\\ServerRequestInterface $request, string $key, mixed $default = null)",
+            "getServerParam": "public static function getServerParam(Psr\\Http\\Message\\ServerRequestInterface $request, string $key, ?string $default = null): ?string",
+            "isDelete": "public static function isDelete(Psr\\Http\\Message\\ServerRequestInterface $request): bool",
+            "isGet": "public static function isGet(Psr\\Http\\Message\\ServerRequestInterface $request): bool",
+            "isHead": "public static function isHead(Psr\\Http\\Message\\ServerRequestInterface $request): bool",
+            "isMethod": "public static function isMethod(Psr\\Http\\Message\\ServerRequestInterface $request, string $method): bool",
+            "isOptions": "public static function isOptions(Psr\\Http\\Message\\ServerRequestInterface $request): bool",
+            "isPatch": "public static function isPatch(Psr\\Http\\Message\\ServerRequestInterface $request): bool",
+            "isPost": "public static function isPost(Psr\\Http\\Message\\ServerRequestInterface $request): bool",
+            "isPut": "public static function isPut(Psr\\Http\\Message\\ServerRequestInterface $request): bool",
+            "isXhr": "public static function isXhr(Psr\\Http\\Message\\ServerRequestInterface $request): bool",
+            "parseAcceptHeader": "public static function parseAcceptHeader(Psr\\Http\\Message\\ServerRequestInterface $request): array"
+        }
+    },
+    "Kaly\\Http\\ResponseEmitter": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\Http\\ResponseEmitterInterface"
+        ],
+        "constants": {
+            "DEFAULT_BUFFER_LENGTH": "public const DEFAULT_BUFFER_LENGTH = 8192",
+            "EMPTY_RESPONSES": "public const EMPTY_RESPONSES = [100, 101, 102, 204, 205, 304]"
+        },
+        "methods": {
+            "__construct": "public function __construct(?int $bufferLength = null)",
+            "emit": "public function emit(Psr\\Http\\Message\\ResponseInterface $response): bool"
+        }
+    },
+    "Kaly\\Http\\ResponseEmitterInterface": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "emit": "abstract public function emit(Psr\\Http\\Message\\ResponseInterface $response): bool"
+        }
+    },
+    "Kaly\\Http\\SensitivePathPolicy": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "isSensitive": "public static function isSensitive(string $uriPath): bool"
+        }
+    },
+    "Kaly\\Http\\ServerRequestFromGlobals": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestFactoryInterface $requests, Psr\\Http\\Message\\UriFactoryInterface $uris, Psr\\Http\\Message\\UploadedFileFactoryInterface $files, Psr\\Http\\Message\\StreamFactoryInterface $streams)",
+            "create": "public function create(?array $server = null, ?array $query = null, ?array $post = null, ?array $cookies = null, ?array $files = null, string $body = 'php://input'): Psr\\Http\\Message\\ServerRequestInterface"
+        }
+    },
+    "Kaly\\Http\\Session\\ArraySession": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\Http\\Session\\CookieSessionInterface",
+            "Kaly\\Http\\Session\\SessionInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null)",
+            "all": "public function all(): array",
+            "clear": "public function clear(): void",
+            "close": "public function close(): bool",
+            "destroy": "public function destroy(): void",
+            "discard": "public function discard(): void",
+            "get": "public function get(string $key, mixed $default = null): mixed",
+            "getCookieParams": "public function getCookieParams(): array",
+            "getId": "public function getId(): ?string",
+            "getName": "public function getName(): string",
+            "has": "public function has(string $key): bool",
+            "isActive": "public function isActive(): bool",
+            "isDestroyed": "public function isDestroyed(): bool",
+            "pull": "public function pull(string $key, mixed $default = null): mixed",
+            "regenerateId": "public function regenerateId(): void",
+            "remove": "public function remove(string $key): void",
+            "set": "public function set(string $key, mixed $value): void",
+            "setId": "public function setId(string $sessionId): void"
+        }
+    },
+    "Kaly\\Http\\Session\\ArraySessionProvider": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\Http\\Session\\SessionProviderInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
+            "commit": "public function commit(Kaly\\Http\\Session\\SessionInterface $session, Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Message\\ResponseInterface $response): Psr\\Http\\Message\\ResponseInterface",
+            "create": "public function create(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Http\\Session\\SessionInterface"
+        }
+    },
+    "Kaly\\Http\\Session\\CookieSessionInterface": {
+        "kind": "interface",
+        "extends": [
+            "Kaly\\Http\\Session\\SessionInterface"
+        ],
+        "methods": {
+            "close": "abstract public function close(): bool",
+            "getCookieParams": "abstract public function getCookieParams(): array",
+            "getId": "abstract public function getId(): ?string",
+            "getName": "abstract public function getName(): string",
+            "isDestroyed": "abstract public function isDestroyed(): bool",
+            "setId": "abstract public function setId(string $id): void"
+        }
+    },
+    "Kaly\\Http\\Session\\NativePhpSession": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\Http\\Session\\CookieSessionInterface",
+            "Kaly\\Http\\Session\\SessionInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null)",
+            "all": "public function all(): array",
+            "clear": "public function clear(): void",
+            "close": "public function close(): bool",
+            "destroy": "public function destroy(): void",
+            "discard": "public function discard(): void",
+            "get": "public function get(string $key, mixed $default = null): mixed",
+            "getCookieParams": "public function getCookieParams(): array",
+            "getId": "public function getId(): ?string",
+            "getName": "public function getName(): string",
+            "has": "public function has(string $key): bool",
+            "isActive": "public function isActive(): bool",
+            "isDestroyed": "public function isDestroyed(): bool",
+            "pull": "public function pull(string $key, mixed $default = null): mixed",
+            "regenerateId": "public function regenerateId(): void",
+            "remove": "public function remove(string $key): void",
+            "set": "public function set(string $key, mixed $value): void",
+            "setId": "public function setId(string $sessionId): void"
+        }
+    },
+    "Kaly\\Http\\Session\\NativePhpSessionProvider": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\Http\\Session\\SessionProviderInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
+            "commit": "public function commit(Kaly\\Http\\Session\\SessionInterface $session, Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Message\\ResponseInterface $response): Psr\\Http\\Message\\ResponseInterface",
+            "create": "public function create(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Http\\Session\\SessionInterface"
+        }
+    },
+    "Kaly\\Http\\Session\\SessionCookie": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "commit": "public static function commit(Kaly\\Http\\Session\\CookieSessionInterface $session, Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Message\\ResponseInterface $response, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock): Psr\\Http\\Message\\ResponseInterface",
+            "deriveOptions": "public static function deriveOptions(array $options, Kaly\\Http\\Cookie\\CookiePolicy $policy, Psr\\Http\\Message\\ServerRequestInterface $request): array",
+            "idFromRequest": "public static function idFromRequest(Psr\\Http\\Message\\ServerRequestInterface $request, string $name): ?string"
+        }
+    },
+    "Kaly\\Http\\Session\\SessionInterface": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "all": "abstract public function all(): array",
+            "clear": "abstract public function clear(): void",
+            "destroy": "abstract public function destroy(): void",
+            "get": "abstract public function get(string $key, mixed $default = null): mixed",
+            "has": "abstract public function has(string $key): bool",
+            "pull": "abstract public function pull(string $key, mixed $default = null): mixed",
+            "regenerateId": "abstract public function regenerateId(): void",
+            "remove": "abstract public function remove(string $key): void",
+            "set": "abstract public function set(string $key, mixed $value): void"
+        }
+    },
+    "Kaly\\Http\\Session\\SessionProviderInterface": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "commit": "abstract public function commit(Kaly\\Http\\Session\\SessionInterface $session, Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Message\\ResponseInterface $response): Psr\\Http\\Message\\ResponseInterface",
+            "create": "abstract public function create(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Http\\Session\\SessionInterface"
+        }
+    },
+    "Kaly\\I18n\\Adapter\\SymfonyTranslator": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\I18n\\TranslatorInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Symfony\\Contracts\\Translation\\TranslatorInterface $translator)",
+            "translate": "public function translate(string $message, array $parameters = [], ?string $domain = null, ?string $locale = null): string"
+        }
+    },
+    "Kaly\\I18n\\Locale": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "constants": {
+            "COUNTRY": "public const COUNTRY = 'country'",
+            "LANGUAGE": "public const LANGUAGE = 'language'",
+            "PRIVATE": "public const PRIVATE = 'private'",
+            "SCRIPT": "public const SCRIPT = 'script'"
+        },
+        "methods": {
+            "isValid": "public static function isValid(string $locale): bool",
+            "language": "public static function language(string $locale): string",
+            "normalize": "public static function normalize(string $locale): string",
+            "parse": "public static function parse(string $locale): array"
+        }
+    },
+    "Kaly\\I18n\\LocaleResolver": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "constants": {
+            "ATTR_LOCALE_REQUEST": "public const ATTR_LOCALE_REQUEST = 'locale'"
+        },
+        "methods": {
+            "__construct": "public function __construct(string $defaultLocale = 'en', array $allowedLocales = [])",
+            "getAllowedLocales": "public function getAllowedLocales(): array",
+            "getDefaultLocale": "public function getDefaultLocale(): string",
+            "resolve": "public function resolve(Psr\\Http\\Message\\ServerRequestInterface $request, ?string $routeLocale = null): string"
+        }
+    },
+    "Kaly\\I18n\\LocalizedTranslator": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\I18n\\TranslatorInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\I18n\\TranslatorInterface $translator, string $locale)",
+            "locale": "public function locale(): string",
+            "resolve": "public function resolve(Kaly\\I18n\\TranslationKey|Kaly\\I18n\\Translatable|string $value): string",
+            "translate": "public function translate(string $message, array $parameters = [], ?string $domain = null, ?string $locale = null): string",
+            "withLocale": "public function withLocale(string $locale): Kaly\\I18n\\LocalizedTranslator"
+        }
+    },
+    "Kaly\\I18n\\Translatable": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "translate": "abstract public function translate(Kaly\\I18n\\LocalizedTranslator $i18n): string"
+        }
+    },
+    "Kaly\\I18n\\TranslationKey": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "domain": "abstract public function domain(): ?string",
+            "id": "abstract public function id(): string"
+        }
+    },
+    "Kaly\\I18n\\Translator": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\I18n\\TranslatorInterface"
+        ],
+        "constants": {
+            "DEFAULT_DOMAIN": "public const DEFAULT_DOMAIN = 'messages'"
+        },
+        "methods": {
+            "__construct": "public function __construct(string $defaultLocale = 'en')",
+            "addPath": "public function addPath(string $path): Kaly\\I18n\\Translator",
+            "addToCatalog": "public function addToCatalog(string $name, string $locale, array $strings): Kaly\\I18n\\Translator",
+            "getDefaultLocale": "public function getDefaultLocale(): string",
+            "getPaths": "public function getPaths(): array",
+            "setDefaultLocale": "public function setDefaultLocale(string $defaultLocale): Kaly\\I18n\\Translator",
+            "setPaths": "public function setPaths(array $paths): Kaly\\I18n\\Translator",
+            "translate": "public function translate(string $message, array $parameters = [], ?string $domain = null, ?string $locale = null): string"
+        }
+    },
+    "Kaly\\I18n\\TranslatorInterface": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "translate": "abstract public function translate(string $message, array $parameters = [], ?string $domain = null, ?string $locale = null): string"
+        }
+    },
+    "Kaly\\Log\\FileLogger": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "extends": "Psr\\Log\\AbstractLogger",
+        "implements": [
+            "Psr\\Log\\LoggerInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $destination, string $level = Psr\\Log\\LogLevel::DEBUG, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
+            "log": "public function log($level, Stringable|string $message, array $context = []): void"
+        }
+    },
+    "Kaly\\Router\\ActionSignature": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "assertSatisfiable": "public static function assertSatisfiable(ReflectionMethod $method, string $route, array $placeholders, array $defaults, ?string $inputClass): void",
+            "coerce": "public static function coerce(string $type, string $value): array|string|int|float|bool",
+            "hasClassType": "public static function hasClassType(ReflectionParameter $param): bool",
+            "inputClassOf": "public static function inputClassOf(ReflectionParameter $param): ?string",
+            "inputOf": "public static function inputOf(array $actionParams, string $action, string $class): ?string",
+            "isAdmissible": "public static function isAdmissible(ReflectionMethod $method): bool"
+        }
+    },
+    "Kaly\\Router\\RedirectUris": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "ensureTrailingSlash": "public static function ensureTrailingSlash(Psr\\Http\\Message\\ServerRequestInterface $request, Kaly\\Router\\TrailingSlash $policy): void",
+            "replaceSegment": "public static function replaceSegment(Psr\\Http\\Message\\ServerRequestInterface $request, string $remove, string $replace = '', Kaly\\Router\\TrailingSlash $trailingSlash = Kaly\\Router\\TrailingSlash::Preserve, int $segmentOffset = 0): Psr\\Http\\Message\\UriInterface",
+            "toPath": "public static function toPath(Psr\\Http\\Message\\ServerRequestInterface $request, string $path, Kaly\\Router\\TrailingSlash $policy): Psr\\Http\\Message\\UriInterface"
+        }
+    },
+    "Kaly\\Router\\ResolverInterface": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "resolve": "abstract public function resolve(Kaly\\Router\\RouteRequest $request): ?Kaly\\Router\\Route"
+        }
+    },
+    "Kaly\\Router\\RestActionNaming": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "methodSuffix": "public static function methodSuffix(string $method): string",
+            "stripVerbSuffix": "public static function stripVerbSuffix(string $action): string",
+            "verbSuffix": "public static function verbSuffix(string $action): ?string"
+        }
+    },
+    "Kaly\\Router\\Route": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "properties": {
+            "action": "public readonly string $action",
+            "bindings": "public readonly array $bindings",
+            "controller": "public readonly string $controller",
+            "inputClass": "public readonly ?string $inputClass",
+            "locale": "public readonly ?string $locale",
+            "localeExplicit": "public readonly bool $localeExplicit",
+            "middlewares": "public readonly array $middlewares",
+            "module": "public readonly ?string $module",
+            "name": "public readonly ?string $name",
+            "params": "public readonly array $params"
+        },
+        "methods": {
+            "__construct": "public function __construct(string $controller, string $action = Kaly\\Router\\RouterInterface::FALLBACK_ACTION, array $params = [], array $bindings = [], ?string $name = null, array $middlewares = [], ?string $inputClass = null, ?string $locale = null, ?string $module = null, bool $localeExplicit = true)",
+            "moduleOf": "public static function moduleOf(string $controller): ?string",
+            "withMiddlewares": "public function withMiddlewares(array $middlewares): Kaly\\Router\\Route"
+        }
+    },
+    "Kaly\\Router\\RouteDefinition": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "properties": {
+            "action": "public string $action",
+            "controller": "public string $controller",
+            "defaults": "public array $defaults",
+            "methods": "public array $methods",
+            "middlewares": "public array $middlewares",
+            "name": "public ?string $name",
+            "path": "public array|string $path",
+            "priority": "public int $priority",
+            "requirements": "public array $requirements"
+        },
+        "methods": {
+            "__construct": "public function __construct(array|string $path, string $controller, string $action = Kaly\\Router\\RouterInterface::FALLBACK_ACTION, array $methods = ['GET'], ?string $name = null, array $requirements = [], array $defaults = [], array $middlewares = [], int $priority = 0)",
+            "default": "public function default(string $param, mixed $value): Kaly\\Router\\RouteDefinition",
+            "defaults": "public function defaults(array $defaults): Kaly\\Router\\RouteDefinition",
+            "middleware": "public function middleware(string ...$middlewares): Kaly\\Router\\RouteDefinition",
+            "name": "public function name(string $name): Kaly\\Router\\RouteDefinition",
+            "pathFor": "public function pathFor(?string $locale): string",
+            "paths": "public function paths(): array",
+            "priority": "public function priority(int $priority): Kaly\\Router\\RouteDefinition",
+            "where": "public function where(string $param, string $regex): Kaly\\Router\\RouteDefinition",
+            "wheres": "public function wheres(array $requirements): Kaly\\Router\\RouteDefinition"
+        }
+    },
+    "Kaly\\Router\\RouteGenerationException": {
+        "kind": "class",
+        "extends": "Kaly\\Ex",
+        "implements": [
+            "Stringable",
+            "Throwable"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $message, ?Throwable $previous = null)"
+        }
+    },
+    "Kaly\\Router\\RouteNotFoundException": {
+        "kind": "class",
+        "extends": "Kaly\\Http\\Exception\\NotFoundException",
+        "implements": [
+            "Kaly\\Http\\Exception\\HttpExceptionInterface",
+            "Stringable",
+            "Throwable"
+        ]
+    },
+    "Kaly\\Router\\RoutePath": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "decode": "public static function decode(string $segment): string",
+            "encode": "public static function encode(string $value, string $context): string",
+            "join": "public static function join(string ...$parts): string",
+            "segments": "public static function segments(string $path): array",
+            "withTrailingSlash": "public static function withTrailingSlash(string $path): string",
+            "withoutTrailingSlash": "public static function withoutTrailingSlash(string $path): string"
+        }
+    },
+    "Kaly\\Router\\RouteRequest": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "properties": {
+            "locale": "public readonly ?string $locale",
+            "localeExplicit": "public readonly bool $localeExplicit",
+            "module": "public readonly string $module",
+            "ownedActions": "public readonly array $ownedActions",
+            "prefix": "public readonly string $prefix",
+            "request": "public readonly Psr\\Http\\Message\\ServerRequestInterface $request",
+            "segments": "public readonly array $segments"
+        },
+        "methods": {
+            "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request, array $segments, string $prefix, string $module, ?string $locale = null, array $ownedActions = [], bool $localeExplicit = false)",
+            "method": "public function method(): string",
+            "path": "public function path(): string",
+            "route": "public function route(string $controller, string $action = Kaly\\Router\\RouterInterface::FALLBACK_ACTION, array $params = [], array $bindings = [], ?string $name = null, array $middlewares = [], ?string $inputClass = null): Kaly\\Router\\Route",
+            "withLocale": "public function withLocale(?string $locale, bool $localeExplicit = true): Kaly\\Router\\RouteRequest",
+            "withOwnedActions": "public function withOwnedActions(array $ownedActions): Kaly\\Router\\RouteRequest"
+        }
+    },
+    "Kaly\\Router\\RouteScope": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "claims": "abstract public function claims(): array",
+            "getMount": "abstract public function getMount(): array",
+            "getNamespace": "abstract public function getNamespace(): string",
+            "hasConventionRouting": "abstract public function hasConventionRouting(): bool",
+            "id": "abstract public function id(): string",
+            "isLocalized": "abstract public function isLocalized(): bool",
+            "middlewares": "abstract public function middlewares(): array",
+            "resolvers": "abstract public function resolvers(): array"
+        }
+    },
+    "Kaly\\Router\\Router": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\Router\\RouterInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(array $modules, ?Psr\\Container\\ContainerInterface $container = null, array $locales = [], Kaly\\Router\\TrailingSlash $trailingSlash = Kaly\\Router\\TrailingSlash::Preserve, bool $localePrefixes = false)",
+            "getDefaultModule": "public function getDefaultModule(): ?string",
+            "getLocales": "public function getLocales(): array",
+            "getMounts": "public function getMounts(): array",
+            "match": "public function match(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Router\\Route",
+            "url": "public function url(string $name, array $params = [], ?string $locale = null): string",
+            "urlFor": "public function urlFor(array|string $handler, array $params = [], ?string $locale = null): string"
+        }
+    },
+    "Kaly\\Router\\RouterInterface": {
+        "kind": "interface",
+        "extends": [],
+        "constants": {
+            "FALLBACK_ACTION": "public const FALLBACK_ACTION = '__invoke'"
+        },
+        "methods": {
+            "match": "abstract public function match(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Router\\Route",
+            "url": "abstract public function url(string $name, array $params = [], ?string $locale = null): string",
+            "urlFor": "abstract public function urlFor(array|string $handler, array $params = [], ?string $locale = null): string"
+        }
+    },
+    "Kaly\\Router\\Routes": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $prefix = '', array $middlewares = [])",
+            "addDefinition": "public function addDefinition(Kaly\\Router\\RouteDefinition $definition): void",
+            "definitions": "public function definitions(): array",
+            "delete": "public function delete(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition",
+            "get": "public function get(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition",
+            "group": "public function group(callable|string $prefixOrCallback, ?callable $callback = null): void",
+            "map": "public function map(array $methods, array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition",
+            "mergeMiddlewares": "public static function mergeMiddlewares(array ...$lists): array",
+            "middleware": "public function middleware(string ...$middlewares): Kaly\\Router\\Routes",
+            "normalizeHandler": "public static function normalizeHandler(array|string $handler): array",
+            "normalizeMiddlewares": "public static function normalizeMiddlewares(array $middlewares, string $declaredOn): array",
+            "patch": "public function patch(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition",
+            "post": "public function post(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition",
+            "prefix": "public function prefix(string $prefix): Kaly\\Router\\Routes",
+            "put": "public function put(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition"
+        }
+    },
+    "Kaly\\Router\\TrailingSlash": {
+        "kind": "enum",
+        "cases": {
+            "Add": "case Add",
+            "Remove": "case Remove",
+            "Preserve": "case Preserve"
+        }
+    },
+    "Kaly\\Router\\UrlView": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\Router\\RouterInterface $router, string $locale)",
+            "__invoke": "public function __invoke(string $name, array $params = []): string"
+        }
+    },
+    "Kaly\\Task\\DirectTaskDispatcher": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "implements": [
+            "Kaly\\Task\\TaskDispatcher"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\Di\\Injector $injector)",
+            "dispatch": "public function dispatch(object $task): void"
+        }
+    },
+    "Kaly\\Test\\MemorySessionProvider": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\Http\\Session\\SessionProviderInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
+            "commit": "public function commit(Kaly\\Http\\Session\\SessionInterface $session, Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Message\\ResponseInterface $response): Psr\\Http\\Message\\ResponseInterface",
+            "create": "public function create(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Http\\Session\\SessionInterface"
+        }
+    },
+    "Kaly\\Test\\RecordingTaskDispatcher": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\Task\\ScheduledTaskDispatcher",
+            "Kaly\\Task\\TaskDispatcher"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
+            "dispatch": "public function dispatch(object $task, ?DateTimeImmutable $notBefore = null): void",
+            "runAll": "public function runAll(Kaly\\Di\\Injector $injector): void",
+            "tasks": "public function tasks(): array"
+        }
+    },
+    "Kaly\\Test\\TestClient": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "clearCookies": "public function clearCookies(): void",
+            "cookies": "public function cookies(): array",
+            "delete": "public function delete(string $uri, array $options = []): Kaly\\Test\\TestResponse",
+            "followRedirect": "public function followRedirect(): Kaly\\Test\\TestResponse",
+            "for": "public static function for(Kaly\\Core\\App $app): Kaly\\Test\\TestClient",
+            "get": "public function get(string $uri, array $options = []): Kaly\\Test\\TestResponse",
+            "patch": "public function patch(string $uri, array $options = []): Kaly\\Test\\TestResponse",
+            "post": "public function post(string $uri, array $options = []): Kaly\\Test\\TestResponse",
+            "put": "public function put(string $uri, array $options = []): Kaly\\Test\\TestResponse",
+            "request": "public function request(string $method, string $uri, array $options = []): Kaly\\Test\\TestResponse"
+        }
+    },
+    "Kaly\\Test\\TestResponse": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Psr\\Http\\Message\\ResponseInterface $response)",
+            "assertBody": "public function assertBody(string $body): static",
+            "assertHeader": "public function assertHeader(string $name, string $value): static",
+            "assertJson": "public function assertJson(array $expected): static",
+            "assertLocation": "public function assertLocation(string $url): static",
+            "assertStatus": "public function assertStatus(int $status): static",
+            "response": "public function response(): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Util\\Args": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "flag": "public function flag(string $name): bool",
+            "parse": "public static function parse(array $argv, array $flags = [], array $values = []): Kaly\\Util\\Args",
+            "positional": "public function positional(int $index): string",
+            "positionals": "public function positionals(): array",
+            "value": "public function value(string $name): ?string"
+        }
+    },
+    "Kaly\\Util\\Arr": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "filterList": "public static function filterList(array $list, callable $predicate): array",
+            "mapAssoc": "public static function mapAssoc(callable $callback, array $array): array",
+            "mergeDistinct": "public static function mergeDistinct(array $arr1, array $arr2, bool $deep = true): array",
+            "splitList": "public static function splitList(string $value, string $separator = ','): array"
+        }
+    },
+    "Kaly\\Util\\Assert": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "allInstanceOf": "public static function allInstanceOf(mixed $value, string $class, ?string $message = null): array",
+            "array": "public static function array(mixed $value, ?string $message = null): array",
+            "boolean": "public static function boolean(mixed $value, ?string $message = null): bool",
+            "contains": "public static function contains(mixed $value, string $needle, ?string $message = null): string",
+            "greaterThan": "public static function greaterThan(mixed $value, int|float $bound, ?string $message = null): int|float",
+            "instanceOf": "public static function instanceOf(mixed $value, string $class, ?string $message = null): object",
+            "integer": "public static function integer(mixed $value, ?string $message = null): int",
+            "isList": "public static function isList(mixed $value, ?string $message = null): array",
+            "isMap": "public static function isMap(mixed $value, ?string $message = null): array",
+            "keyExists": "public static function keyExists(mixed $value, string|int $key, ?string $message = null): array",
+            "lengthBetween": "public static function lengthBetween(mixed $value, int $min, int $max, ?string $message = null): string",
+            "matches": "public static function matches(mixed $value, string $pattern, ?string $message = null): string",
+            "notNull": "public static function notNull(mixed $value, ?string $message = null): mixed",
+            "oneOf": "public static function oneOf(mixed $value, array $values, ?string $message = null): mixed",
+            "positiveInteger": "public static function positiveInteger(mixed $value, ?string $message = null): int",
+            "range": "public static function range(mixed $value, int|float $min, int|float $max, ?string $message = null): int|float",
+            "same": "public static function same(mixed $value, mixed $expected, ?string $message = null): mixed",
+            "startsWith": "public static function startsWith(mixed $value, string $needle, ?string $message = null): string",
+            "string": "public static function string(mixed $value, ?string $message = null): string",
+            "stringNotEmpty": "public static function stringNotEmpty(mixed $value, ?string $message = null): string"
+        }
+    },
+    "Kaly\\Util\\Base64Url": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "decode": "public static function decode(string $value): ?string",
+            "encode": "public static function encode(string $value): string"
+        }
+    },
+    "Kaly\\Util\\Cast": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "boolOrNull": "public static function boolOrNull(mixed $value): ?bool",
+            "floatOrNull": "public static function floatOrNull(mixed $value): ?float",
+            "intOrNull": "public static function intOrNull(mixed $value): ?int"
+        }
+    },
+    "Kaly\\Util\\Dates": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "constants": {
+            "DATE_FORMAT": "public const DATE_FORMAT = 'Y-m-d'",
+            "TIME_FORMAT": "public const TIME_FORMAT = 'H:i:s'"
+        },
+        "methods": {
+            "at": "public static function at(string $date, string $time, DateTimeZone|string|null $timezone = null): DateTimeImmutable",
+            "compareDate": "public static function compareDate(DateTimeInterface $a, DateTimeInterface $b): int",
+            "date": "public static function date(string $value, DateTimeZone|string|null $timezone = null): DateTimeImmutable",
+            "instant": "public static function instant(string $value): DateTimeImmutable",
+            "isDate": "public static function isDate(string $value): bool",
+            "isInstant": "public static function isInstant(string $value): bool",
+            "isTime": "public static function isTime(string $value): bool",
+            "timezone": "public static function timezone(DateTimeZone|string|null $timezone = null): DateTimeZone",
+            "tryAt": "public static function tryAt(string $date, string $time, DateTimeZone|string|null $timezone = null): ?DateTimeImmutable",
+            "tryDate": "public static function tryDate(string $value, DateTimeZone|string|null $timezone = null): ?DateTimeImmutable",
+            "tryInstant": "public static function tryInstant(string $value): ?DateTimeImmutable"
+        }
+    },
+    "Kaly\\Util\\Env": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "get": "public static function get(string $key, string|int|bool|null $default = null): mixed",
+            "getAll": "public static function getAll(): array",
+            "getArray": "public static function getArray(string $key, array $default = [], string $separator = ';'): array",
+            "getBool": "public static function getBool(string $key, bool $default = false): bool",
+            "getFloat": "public static function getFloat(string $key, float $default = 0.0): float",
+            "getInt": "public static function getInt(string $key, int $default = 0): int",
+            "getList": "public static function getList(string $key, array $default = [], string $separator = ','): array",
+            "getString": "public static function getString(string $key, string $default = ''): string",
+            "has": "public static function has(string $key): bool",
+            "load": "public static function load(string $envFile, bool $overwrite = false): array",
+            "parse": "public static function parse(string $envFile): array",
+            "set": "public static function set(string $key, string $value): void"
+        }
+    },
+    "Kaly\\Util\\Fs": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "contentType": "public static function contentType(string $filename): string",
+            "dir": "public static function dir(string $dir): string",
+            "ensureDir": "public static function ensureDir(string $dir, int $mode = 493): void",
+            "extension": "public static function extension(string $filename): string",
+            "getFile": "public static function getFile(string $filename): string",
+            "glob": "public static function glob(string $pattern, int $flags = 0): array",
+            "hasDotSegment": "public static function hasDotSegment(string $path): bool",
+            "isInside": "public static function isInside(string $dir, string $path): bool",
+            "join": "public static function join(string ...$segments): string",
+            "putFile": "public static function putFile(string $filename, string $data): bool",
+            "relativePath": "public static function relativePath(string $baseDir, string $path): string",
+            "removeDir": "public static function removeDir(string $dir): void"
+        }
+    },
+    "Kaly\\Util\\Json": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "decode": "public static function decode(string $json): mixed",
+            "decodeList": "public static function decodeList(string $json): array",
+            "decodeListRelaxed": "public static function decodeListRelaxed(string $text): array",
+            "decodeMap": "public static function decodeMap(string $json): array",
+            "decodeMapRelaxed": "public static function decodeMapRelaxed(string $text): array",
+            "decodeRelaxed": "public static function decodeRelaxed(string $text): mixed",
+            "encode": "public static function encode(mixed $value, int $flags = 0): string",
+            "pretty": "public static function pretty(mixed $value): string",
+            "validate": "public static function validate(string $json): bool"
+        }
+    },
+    "Kaly\\Util\\Str": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "camelize": "public static function camelize(string $str, bool $firstChar = true): string",
+            "convertEncoding": "public static function convertEncoding(?string $str, ?string $to = null, array|string|null $from = null): string",
+            "decamelize": "public static function decamelize(string $str): string",
+            "fromUtf8": "public static function fromUtf8(?string $str, string $toEncoding): string",
+            "isUtf8": "public static function isUtf8(?string $str): bool",
+            "lower": "public static function lower(?string $str, string $encoding = 'UTF-8'): string",
+            "slug": "public static function slug(?string $str): string",
+            "stringify": "public static function stringify(mixed $val): string",
+            "toUtf8": "public static function toUtf8(?string $str, array|string|null $fromEncoding = null): string",
+            "truncate": "public static function truncate(?string $str, int $chars = 120, string $append = '...'): string",
+            "ucFirst": "public static function ucFirst(?string $str, string $encoding = 'UTF-8'): string",
+            "ucWords": "public static function ucWords(?string $str, string $encoding = 'UTF-8'): string",
+            "upper": "public static function upper(?string $str, string $encoding = 'UTF-8'): string"
+        }
+    },
+    "Kaly\\Util\\Types": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "boolOrNull": "public static function boolOrNull(mixed $value): ?bool",
+            "instancesOf": "public static function instancesOf(mixed $value, string $type): array",
+            "intOrNull": "public static function intOrNull(mixed $value): ?int",
+            "listOrEmpty": "public static function listOrEmpty(mixed $value): array",
+            "mapOrEmpty": "public static function mapOrEmpty(mixed $value): array",
+            "stringOrNull": "public static function stringOrNull(mixed $value): ?string"
+        }
+    },
+    "Kaly\\Validation\\HasValidationResult": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "validation": "abstract public function validation(): Kaly\\Validation\\ValidationResult"
+        }
+    },
+    "Kaly\\Validation\\ValidationResult": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "methods": {
+            "__construct": "public function __construct(array $violations = [])",
+            "for": "public function for(?string $field): array",
+            "isValid": "public function isValid(): bool",
+            "violations": "public function violations(): array",
+            "with": "public function with(Kaly\\Validation\\Violation ...$violations): Kaly\\Validation\\ValidationResult"
+        }
+    },
+    "Kaly\\Validation\\Validator": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "add": "public function add(Kaly\\Validation\\Violation $violation): Kaly\\Validation\\Validator",
+            "between": "public function between(string $field, int|float|null $value, int|float|null $min = null, int|float|null $max = null): Kaly\\Validation\\Validator",
+            "count": "public function count(string $field, ?array $value, ?int $min = null, ?int $max = null): Kaly\\Validation\\Validator",
+            "email": "public function email(string $field, ?string $value): Kaly\\Validation\\Validator",
+            "length": "public function length(string $field, ?string $value, ?int $min = null, ?int $max = null): Kaly\\Validation\\Validator",
+            "matches": "public function matches(string $field, ?string $value, string $pattern): Kaly\\Validation\\Validator",
+            "maxLength": "public function maxLength(string $field, ?string $value, int $max): Kaly\\Validation\\Validator",
+            "minLength": "public function minLength(string $field, ?string $value, int $min): Kaly\\Validation\\Validator",
+            "notBlank": "public function notBlank(string $field, ?string $value): Kaly\\Validation\\Validator",
+            "oneOf": "public function oneOf(string $field, string|int|float|bool|null $value, array $values): Kaly\\Validation\\Validator",
+            "result": "public function result(): Kaly\\Validation\\ValidationResult"
+        }
+    },
+    "Kaly\\Validation\\Violation": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "properties": {
+            "code": "public readonly string $code",
+            "domain": "public readonly ?string $domain",
+            "fallback": "public readonly string $fallback",
+            "field": "public readonly ?string $field",
+            "messageId": "public readonly string $messageId",
+            "parameters": "public readonly array $parameters"
+        },
+        "methods": {
+            "__construct": "public function __construct(?string $field, string $code, string $messageId, string $fallback, array $parameters = [], ?string $domain = 'validation')"
+        }
+    },
+    "Kaly\\View\\Adapter\\KalyTplRenderer": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\View\\RendererInterface",
+            "Kaly\\View\\TemplateLocatorInterface",
+            "Kaly\\View\\TemplatePathRegistryInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Kaly\\Tpl\\ViewEngine $engine, ?Closure $formatterFor = null)",
+            "has": "public function has(string $template): bool",
+            "render": "public function render(string $template, array $data = [], array $shared = []): string",
+            "setPath": "public function setPath(string $namespace, string $path): void"
+        }
+    },
+    "Kaly\\View\\Adapter\\LatteNamespacedLoader": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Latte\\Loader"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Latte\\Loader $inner)",
+            "getContent": "public function getContent(string $name): string",
+            "getReferredName": "public function getReferredName(string $name, string $referringName): string",
+            "getUniqueId": "public function getUniqueId(string $name): string",
+            "setPath": "public function setPath(string $namespace, string $path): void"
+        }
+    },
+    "Kaly\\View\\Adapter\\LatteRenderer": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\View\\RendererInterface",
+            "Kaly\\View\\TemplateLocatorInterface",
+            "Kaly\\View\\TemplatePathRegistryInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Latte\\Engine $engine)",
+            "has": "public function has(string $template): bool",
+            "render": "public function render(string $template, array $data = [], array $shared = []): string",
+            "setPath": "public function setPath(string $namespace, string $path): void"
+        }
+    },
+    "Kaly\\View\\Adapter\\TwigRenderer": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "implements": [
+            "Kaly\\View\\RendererInterface",
+            "Kaly\\View\\TemplateLocatorInterface",
+            "Kaly\\View\\TemplatePathRegistryInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(Twig\\Environment $twig)",
+            "has": "public function has(string $template): bool",
+            "render": "public function render(string $template, array $data = [], array $shared = []): string",
+            "setPath": "public function setPath(string $namespace, string $path): void"
+        }
+    },
+    "Kaly\\View\\Adapter\\Twig\\KalyExtension": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "extends": "Twig\\Extension\\AbstractExtension",
+        "implements": [
+            "Twig\\Extension\\ExtensionInterface",
+            "Twig\\Extension\\LastModifiedExtensionInterface"
+        ],
+        "methods": {
+            "asset": "public function asset(array $context, string $asset): string",
+            "getFilters": "public function getFilters(): array",
+            "getFunctions": "public function getFunctions(): array",
+            "trans": "public function trans(array $context, string $message, array $parameters = [], ?string $domain = null): string",
+            "url": "public function url(array $context, string $name, array $params = []): string"
+        }
+    },
+    "Kaly\\View\\View": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "properties": {
+            "data": "public readonly array $data",
+            "status": "public readonly int $status",
+            "template": "public readonly string $template"
+        },
+        "methods": {
+            "__construct": "public function __construct(string $template, array $data = [], int $status = 200)",
+            "of": "public static function of(string $template, array $data = [], int $status = 200): Kaly\\View\\View",
+            "withStatus": "public function withStatus(int $status): Kaly\\View\\View"
+        }
+    }
+}
