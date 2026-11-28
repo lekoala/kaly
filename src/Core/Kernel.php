@@ -39,6 +39,9 @@ use Throwable;
  * A HEAD response goes through the whole cycle with its content, so every
  * header matches the GET one, then leaves without it whatever the runtime
  * (RFC 9110, 9.3.2). Content-Length is kept as produced, never computed.
+ *
+ * @internal Built by App as the fixed request cycle, not an extension point.
+ * Applications handle requests through App::handle() and App::run().
  */
 final class Kernel implements RequestHandlerInterface
 {

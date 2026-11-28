@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Breaking (contract):** `Kaly\Core\Kernel` and `App::kernel()` are internal.
+  The kernel is the fixed request cycle built by `boot()`, not an extension
+  point; applications use `handle()` or `run()`. This closes the accidental
+  exposure of the internal `Hooks` type through the kernel constructor.
 - CI covers the production path: the suite runs with `zend.assertions=-1`
   (`composer phpunit:prod`) and another job installs the lowest compatible
   dependencies (`composer update --prefer-lowest`). Diagnostics that depend on

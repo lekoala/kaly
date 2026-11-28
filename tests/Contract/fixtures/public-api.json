@@ -248,7 +248,6 @@
             "handle": "public function handle(Psr\\Http\\Message\\ServerRequestInterface $request): Psr\\Http\\Message\\ResponseInterface",
             "isBooted": "public function isBooted(): bool",
             "isDebug": "public function isDebug(): bool",
-            "kernel": "public function kernel(): Kaly\\Core\\Kernel",
             "locales": "public function locales(array $locales): Kaly\\Core\\App",
             "middleware": "public function middleware(): Kaly\\Core\\Middleware\\Registry",
             "modules": "public function modules(): array",
@@ -330,19 +329,6 @@
             "urlFor": "public function urlFor(array|string $handler, array $params = []): string",
             "useLocale": "public function useLocale(string $locale): void",
             "useSession": "public function useSession(Kaly\\Http\\Session\\SessionInterface $session): void"
-        }
-    },
-    "Kaly\\Core\\Kernel": {
-        "kind": "class",
-        "modifiers": [
-            "final"
-        ],
-        "implements": [
-            "Psr\\Http\\Server\\RequestHandlerInterface"
-        ],
-        "methods": {
-            "__construct": "public function __construct(Psr\\Http\\Server\\RequestHandlerInterface $handler, Kaly\\Http\\ExceptionHandlerInterface $exceptionHandler, Psr\\Http\\Message\\StreamFactoryInterface $streams, Kaly\\Core\\Hooks $hooks = Kaly\\Core\\Hooks, ?Kaly\\Core\\Middleware\\OutgoingRunner $outgoing = null, ?Kaly\\Http\\Session\\SessionProviderInterface $sessionProvider = null, ?Kaly\\Http\\Cookie\\CookiePolicy $cookiePolicy = null, bool $profiling = false, bool $serverTiming = false, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
-            "handle": "public function handle(Psr\\Http\\Message\\ServerRequestInterface $request): Psr\\Http\\Message\\ResponseInterface"
         }
     },
     "Kaly\\Core\\LocalizedExceptionHandler": {
@@ -1078,7 +1064,8 @@
             "Throwable"
         ],
         "methods": {
-            "__construct": "public function __construct(Kaly\\Validation\\ValidationResult $validation, ?Throwable $previous = null)"
+            "__construct": "public function __construct(Kaly\\Validation\\ValidationResult $validation, ?Throwable $previous = null)",
+            "validation": "public function validation(): Kaly\\Validation\\ValidationResult"
         }
     },
     "Kaly\\Http\\Input\\InputMapper": {
@@ -1144,7 +1131,8 @@
             "Throwable"
         ],
         "methods": {
-            "__construct": "public function __construct(Kaly\\Validation\\ValidationResult $validation, ?Throwable $previous = null)"
+            "__construct": "public function __construct(Kaly\\Validation\\ValidationResult $validation, ?Throwable $previous = null)",
+            "validation": "public function validation(): Kaly\\Validation\\ValidationResult"
         }
     },
     "Kaly\\Http\\JsonResult": {

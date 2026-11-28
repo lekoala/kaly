@@ -59,9 +59,10 @@ Boot and request handling are split in two objects:
 - `Kaly\Core\App` — env, paths, modules, definitions, container, injector, hooks and the
   middleware configuration; `boot()` builds everything once. `handle()` and `run()` boot
   the app when needed.
-- `Kaly\Core\Kernel` — a stateless PSR-15 `RequestHandlerInterface`. It creates the
-  [HttpContext](http-context.md) of the cycle, delegates to the pipeline, runs the
-  outgoing phase, commits the session and cookies, and maps exceptions to responses.
+- `Kaly\Core\Kernel` — internal plumbing: a stateless PSR-15 `RequestHandlerInterface`.
+  It creates the [HttpContext](http-context.md) of the cycle, delegates to the pipeline,
+  runs the outgoing phase, commits the session and cookies, and maps exceptions to
+  responses. Applications never construct it: they call `App::handle()` or `App::run()`.
 
 Because the kernel holds no per-request state, the same app can handle many requests,
 which makes worker setups (RoadRunner, Swoole, FrankenPHP...) straightforward.

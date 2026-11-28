@@ -481,6 +481,10 @@ final class App implements RequestHandlerInterface
         return $this->container;
     }
 
+    /**
+     * @internal The kernel is the fixed request cycle, not an extension point.
+     * Tests and integration may inspect it; applications use handle()/run().
+     */
     public function kernel(): Kernel
     {
         $this->assertBooted();

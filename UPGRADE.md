@@ -6,6 +6,14 @@ how to migrate.
 
 ## Unreleased
 
+### Kernel is internal plumbing
+
+`Kaly\Core\Kernel` and `App::kernel()` are now `@internal`. The kernel is the
+fixed request cycle built by `boot()`, not an extension point: applications call
+`App::handle()` or `App::run()`. `App::kernel()` still works for tests and
+integration, but it is no longer part of the promised API. This also removes the
+accidental exposure of `Kaly\Core\Hooks`, which is itself internal.
+
 ### Locale configuration is immutable and validated
 
 `LocaleResolver` is now a `final readonly` class. Its `setDefaultLocale()` and

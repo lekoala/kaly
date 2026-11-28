@@ -50,6 +50,51 @@ final class PublicApiSnapshot
      */
     public static function collect(string $srcDir): array
     {
+        [$symbols] = self::surface($srcDir);
+        $leaks = self::internalLeaks($srcDir);
+        if ($leaks !== []) {
+            [$owner, $symbol] = $leaks[0];
+            throw new RuntimeException("Stable symbol '{$owner}' references internal or experimental '{$symbol}'");
+        }
+        ksort($symbols);
+        return $symbols;
+    }
+
+    /**
+     * Every stable signature that references a symbol which is not promised.
+     * The comparison is on the signature strings, never on the serialized
+     * JSON: JSON escapes the namespace separators and would hide the leak.
+     *
+     * @return list<array{string, string}>
+     */
+    public static function internalLeaks(string $srcDir): array
+    {
+        [$symbols, $excluded] = self::surface($srcDir);
+        $leaks = [];
+        foreach ($symbols as $owner => $description) {
+            // Ancestry through an internal base is allowed: the public class
+            // keeps its own contract and can be used without naming the base.
+            // What must not leak is a type in a member signature.
+            $shape = self::flatten([
+                'methods' => $description['methods'] ?? [],
+                'properties' => $description['properties'] ?? [],
+                'constants' => $description['constants'] ?? [],
+            ]);
+            foreach ($excluded as $symbol) {
+                $pattern = '/(?<![A-Za-z0-9_\\\\])' . preg_quote($symbol, '/') . '(?![A-Za-z0-9_])/';
+                if (preg_match($pattern, $shape) === 1) {
+                    $leaks[$owner . "\0" . $symbol] = [$owner, $symbol];
+                }
+            }
+        }
+        return array_values($leaks);
+    }
+
+    /**
+     * @return array{array<string, array<string, mixed>>, list<string>}
+     */
+    private static function surface(string $srcDir): array
+    {
         $symbols = [];
         $excluded = [];
         foreach (self::declaredNames($srcDir) as $name) {
@@ -63,30 +108,30 @@ final class PublicApiSnapshot
             }
             $symbols[$name] = self::describe($class);
         }
-        self::assertNoInternalLeak($symbols, $excluded);
         ksort($symbols);
-        return $symbols;
+        return [$symbols, $excluded];
     }
 
     /**
-     * A stable signature must not expose a symbol that is not promised: that
-     * would make the internal or experimental symbol part of the contract
-     * through the back door.
-     *
-     * @param array<string, array<string, mixed>> $symbols
-     * @param list<string> $excluded
+     * A plain text view of a description. Signature strings carry single
+     * backslashes, unlike their JSON encoding.
      */
-    private static function assertNoInternalLeak(array $symbols, array $excluded): void
+    private static function flatten(mixed $value): string
     {
-        foreach ($symbols as $owner => $description) {
-            $shape = json_encode($description, JSON_THROW_ON_ERROR);
-            foreach ($excluded as $symbol) {
-                $pattern = '/(?<![A-Za-z0-9_\\\\])' . preg_quote($symbol, '/') . '(?![A-Za-z0-9_])/';
-                if (preg_match($pattern, $shape) === 1) {
-                    throw new RuntimeException("Stable symbol '{$owner}' references internal or experimental '{$symbol}'");
-                }
-            }
+        if (is_string($value)) {
+            return $value . "\n";
         }
+        if (is_array($value)) {
+            $text = '';
+            foreach ($value as $key => $item) {
+                if (is_string($key)) {
+                    $text .= $key . "\n";
+                }
+                $text .= self::flatten($item);
+            }
+            return $text;
+        }
+        return '';
     }
 
     /**
@@ -270,7 +315,11 @@ final class PublicApiSnapshot
      */
     private static function declares(ReflectionClass $class, ReflectionClassConstant|ReflectionProperty|ReflectionMethod $member): bool
     {
-        return $member->getDeclaringClass()->getName() === $class->getName();
+        $declaring = $member->getDeclaringClass();
+        // Members of a public ancestor are recorded on that ancestor. Members
+        // of an internal ancestor exist only through this public class, so
+        // they belong to its effective contract.
+        return $declaring->getName() === $class->getName() || self::isExcluded($declaring);
     }
 
     /**
