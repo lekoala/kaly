@@ -18,8 +18,8 @@
             "final"
         ],
         "methods": {
-            "__construct": "public function __construct(array $sources = [])",
-            "all": "public function all(): array",
+            "__construct": "public function __construct(array $sources = []) // @param array<string,string> $sources",
+            "all": "public function all(): array // @return array<string,string>",
             "get": "public function get(string $namespace): string",
             "has": "public function has(string $namespace): bool"
         }
@@ -52,7 +52,7 @@
             "__construct": "public function __construct(Kaly\\Asset\\AssetSources $sources, string $publicDir, bool $dev = false, ?string $version = null, string $baseUrl = '')",
             "assertValidPath": "public static function assertValidPath(string $path, string $original = ''): void",
             "resolveVersion": "public function resolveVersion(): string",
-            "split": "public static function split(string $asset): array",
+            "split": "public static function split(string $asset): array // @return array{0:string,1:string}",
             "url": "public function url(string $asset): string"
         }
     },
@@ -109,12 +109,12 @@
         "methods": {
             "__construct": "public function __construct()",
             "allows": "public function allows(BackedEnum|string $permission): bool",
-            "authenticate": "public function authenticate(object $principal, iterable $permissions = []): void",
+            "authenticate": "public function authenticate(object $principal, iterable $permissions = []): void // @param iterable<string|BackedEnum>|PermissionSet $permissions",
             "clear": "public function clear(): void",
             "isAuthenticated": "public function isAuthenticated(): bool",
             "permissions": "public function permissions(): Kaly\\Auth\\PermissionSet",
             "principal": "public function principal(): object",
-            "principalAs": "public function principalAs(string $class): object"
+            "principalAs": "public function principalAs(string $class): object // @template T of object; @param class-string<T> $class; @return T"
         }
     },
     "Kaly\\Auth\\Middleware\\BasicAccessMiddleware": {
@@ -154,12 +154,15 @@
             "IteratorAggregate",
             "Traversable"
         ],
+        "phpdoc": {
+            "implements": "IteratorAggregate<string>"
+        },
         "methods": {
-            "__construct": "public function __construct(iterable $permissions = [])",
+            "__construct": "public function __construct(iterable $permissions = []) // @param iterable<string|BackedEnum> $permissions",
             "all": "public function all(BackedEnum|string ...$permissions): bool",
             "allows": "public function allows(BackedEnum|string $permission): bool",
             "any": "public function any(BackedEnum|string ...$permissions): bool",
-            "getIterator": "public function getIterator(): Traversable"
+            "getIterator": "public function getIterator(): Traversable // @return Traversable<string>"
         }
     },
     "Kaly\\Auth\\SessionAuthentication": {
@@ -171,7 +174,7 @@
         "methods": {
             "__construct": "public function __construct(string $key = '_auth')",
             "identifier": "public function identifier(Kaly\\Http\\Session\\SessionInterface $session): ?string",
-            "login": "public function login(Kaly\\Http\\Session\\SessionInterface $session, Kaly\\Auth\\Authentication $auth, string $identifier, object $principal, iterable $permissions = []): void",
+            "login": "public function login(Kaly\\Http\\Session\\SessionInterface $session, Kaly\\Auth\\Authentication $auth, string $identifier, object $principal, iterable $permissions = []): void // @param iterable<string|BackedEnum>|PermissionSet $permissions",
             "logout": "public function logout(Kaly\\Http\\Session\\SessionInterface $session, Kaly\\Auth\\Authentication $auth): void"
         }
     },
@@ -215,7 +218,7 @@
         "methods": {
             "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request)",
             "ctx": "protected function ctx(): Kaly\\Core\\HttpContext",
-            "redirectToRoute": "protected function redirectToRoute(string $name, array $params = [], int $code = 303): never"
+            "redirectToRoute": "protected function redirectToRoute(string $name, array $params = [], int $code = 303): never // @param array<string,mixed> $params"
         }
     },
     "Kaly\\Core\\App": {
@@ -238,19 +241,19 @@
         "methods": {
             "__construct": "public function __construct(string $dir, bool $loadEnv = true)",
             "boot": "public function boot(): Kaly\\Core\\App",
-            "composerInfo": "public function composerInfo(): array",
+            "composerInfo": "public function composerInfo(): array // @return array{name?:string,autoload?:array{psr-4?:array<string,string|list<string>>}}",
             "configure": "public function configure(Closure $configure): Kaly\\Core\\App",
             "container": "public function container(): Kaly\\Di\\Container",
             "create": "public static function create(string $dir, bool $loadEnv = true): Kaly\\Core\\App",
             "debug": "public function debug(bool $debug = true): Kaly\\Core\\App",
             "default": "public static function default(string $dir, bool $loadEnv = true): Kaly\\Core\\App",
-            "getLocales": "public function getLocales(): array",
+            "getLocales": "public function getLocales(): array // @return list<string>",
             "handle": "public function handle(Psr\\Http\\Message\\ServerRequestInterface $request): Psr\\Http\\Message\\ResponseInterface",
             "isBooted": "public function isBooted(): bool",
             "isDebug": "public function isDebug(): bool",
-            "locales": "public function locales(array $locales): Kaly\\Core\\App",
+            "locales": "public function locales(array $locales): Kaly\\Core\\App // @param list<string> $locales",
             "middleware": "public function middleware(): Kaly\\Core\\Middleware\\Registry",
-            "modules": "public function modules(): array",
+            "modules": "public function modules(): array // @return list<Module>",
             "onBoot": "public function onBoot(Closure $hook): Kaly\\Core\\App",
             "onError": "public function onError(Closure $hook): Kaly\\Core\\App",
             "onTerminate": "public function onTerminate(Closure $hook): Kaly\\Core\\App",
@@ -307,17 +310,17 @@
             "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request, ?Kaly\\Http\\Session\\SessionProviderInterface $sessionProvider = null, ?Kaly\\Http\\Cookie\\CookiePolicy $cookiePolicy = null, ?Kaly\\Debug\\Profile $profile = null, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
             "auth": "public function auth(): Kaly\\Auth\\Authentication",
             "bind": "public function bind(Psr\\Http\\Message\\ServerRequestInterface $request): Psr\\Http\\Message\\ServerRequestInterface",
-            "callbackErrors": "public function callbackErrors(): array",
+            "callbackErrors": "public function callbackErrors(): array // @return list<Throwable>",
             "clientIp": "public function clientIp(): string",
             "cookies": "public function cookies(): Kaly\\Http\\Cookie\\Cookies",
             "csp": "public function csp(): Kaly\\Http\\Csp\\Csp",
             "from": "public static function from(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Core\\HttpContext",
             "hasLocale": "public function hasLocale(): bool",
-            "hasMiddleware": "public function hasMiddleware(string $class): bool",
+            "hasMiddleware": "public function hasMiddleware(string $class): bool // @param class-string $class",
             "hasResponse": "public function hasResponse(): bool",
             "hasRoute": "public function hasRoute(): bool",
             "locale": "public function locale(): string",
-            "middlewares": "public function middlewares(): array",
+            "middlewares": "public function middlewares(): array // @return list<class-string>",
             "profile": "public function profile(): ?Kaly\\Debug\\Profile",
             "request": "public function request(): Psr\\Http\\Message\\ServerRequestInterface",
             "requestId": "public function requestId(): string",
@@ -325,8 +328,8 @@
             "route": "public function route(): Kaly\\Router\\Route",
             "session": "public function session(): Kaly\\Http\\Session\\SessionInterface",
             "tryFrom": "public static function tryFrom(Psr\\Http\\Message\\ServerRequestInterface $request): ?Kaly\\Core\\HttpContext",
-            "url": "public function url(string $name, array $params = []): string",
-            "urlFor": "public function urlFor(array|string $handler, array $params = []): string",
+            "url": "public function url(string $name, array $params = []): string // @param array<string,mixed> $params",
+            "urlFor": "public function urlFor(array|string $handler, array $params = []): string // @param string|array<mixed> $handler; @param array<array-key,mixed> $params",
             "useLocale": "public function useLocale(string $locale): void",
             "useSession": "public function useSession(Kaly\\Http\\Session\\SessionInterface $session): void"
         }
@@ -393,15 +396,15 @@
             "final"
         ],
         "methods": {
-            "add": "public function add(Kaly\\Core\\Middleware\\Band $band, Psr\\Http\\Server\\MiddlewareInterface|Kaly\\Core\\Middleware\\OutgoingInterface|string $middleware, int $priority = 0, ?Closure $when = null, bool $always = false): Kaly\\Core\\Middleware\\Registry",
-            "band": "public function band(Kaly\\Core\\Middleware\\Band $band): array",
+            "add": "public function add(Kaly\\Core\\Middleware\\Band $band, Psr\\Http\\Server\\MiddlewareInterface|Kaly\\Core\\Middleware\\OutgoingInterface|string $middleware, int $priority = 0, ?Closure $when = null, bool $always = false): Kaly\\Core\\Middleware\\Registry // @param class-string|MiddlewareInterface|OutgoingInterface $middleware",
+            "band": "public function band(Kaly\\Core\\Middleware\\Band $band): array // @return list<Entry>",
             "clear": "public function clear(?Kaly\\Core\\Middleware\\Band $band = null): Kaly\\Core\\Middleware\\Registry",
-            "has": "public function has(string $middlewareClass, ?Kaly\\Core\\Middleware\\Band $band = null): bool",
-            "incoming": "public function incoming(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Registry",
+            "has": "public function has(string $middlewareClass, ?Kaly\\Core\\Middleware\\Band $band = null): bool // @param class-string $middlewareClass",
+            "incoming": "public function incoming(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Registry // @param class-string|MiddlewareInterface $middleware",
             "lock": "public function lock(): void",
             "outgoing": "public function outgoing(Kaly\\Core\\Middleware\\OutgoingInterface|Closure|string $middleware, int $priority = 0, ?Closure $when = null, bool $always = false): Kaly\\Core\\Middleware\\Registry",
-            "routed": "public function routed(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Registry",
-            "toArray": "public function toArray(): array"
+            "routed": "public function routed(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Registry // @param class-string|MiddlewareInterface $middleware",
+            "toArray": "public function toArray(): array // @return array<string,list<class-string|MiddlewareInterface|OutgoingInterface>>"
         }
     },
     "Kaly\\Core\\Middleware\\RequestIdHeader": {
@@ -443,10 +446,10 @@
             "Psr\\Http\\Server\\RequestHandlerInterface"
         ],
         "methods": {
-            "__construct": "public function __construct(Psr\\Http\\Server\\RequestHandlerInterface|Psr\\Http\\Server\\MiddlewareInterface|callable|string $requestHandler, ?Psr\\Container\\ContainerInterface $container = null, ?Kaly\\Core\\Middleware\\Registry $registry = null, Kaly\\Core\\Middleware\\Band $band = Kaly\\Core\\Middleware\\Band::Incoming)",
-            "add": "public function add(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Runner",
+            "__construct": "public function __construct(Psr\\Http\\Server\\RequestHandlerInterface|Psr\\Http\\Server\\MiddlewareInterface|callable|string $requestHandler, ?Psr\\Container\\ContainerInterface $container = null, ?Kaly\\Core\\Middleware\\Registry $registry = null, Kaly\\Core\\Middleware\\Band $band = Kaly\\Core\\Middleware\\Band::Incoming) // @param class-string|callable|RequestHandlerInterface|MiddlewareInterface $requestHandler",
+            "add": "public function add(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Runner // @param class-string|MiddlewareInterface $middleware",
             "handle": "public function handle(Psr\\Http\\Message\\ServerRequestInterface $request): Psr\\Http\\Message\\ResponseInterface",
-            "has": "public function has(string $middlewareClass): bool"
+            "has": "public function has(string $middlewareClass): bool // @param class-string $middlewareClass"
         }
     },
     "Kaly\\Core\\Module": {
@@ -461,18 +464,18 @@
             "__construct": "public function __construct(string $dir)",
             "assetsDir": "public function assetsDir(): string",
             "autoloadFiles": "public function autoloadFiles(): void",
-            "claim": "public function claim(array|string $prefix, Closure $routes): Kaly\\Core\\Module",
-            "claims": "public function claims(): array",
+            "claim": "public function claim(array|string $prefix, Closure $routes): Kaly\\Core\\Module // @param string|array<string,string> $prefix",
+            "claims": "public function claims(): array // @return list<array{prefix:array<string,string>,routes:RoutesDeclaration}>",
             "configPath": "public function configPath(): string",
             "definitions": "public function definitions(): Kaly\\Di\\Definitions",
             "dir": "public function dir(): string",
-            "findModulesInDir": "public static function findModulesInDir(string $dir): array",
+            "findModulesInDir": "public static function findModulesInDir(string $dir): array // @return array<string>",
             "freeze": "public function freeze(): void",
             "fromConfig": "public static function fromConfig(string $file): Kaly\\Core\\Module",
-            "getMount": "public function getMount(): array",
+            "getMount": "public function getMount(): array // @return array<string,string>",
             "getNamespace": "public function getNamespace(): string",
             "getPriority": "public function getPriority(): ?int",
-            "getWhenAllLoaded": "public function getWhenAllLoaded(): array",
+            "getWhenAllLoaded": "public function getWhenAllLoaded(): array // @return list<Closure(Definitions): void>",
             "hasAssets": "public function hasAssets(): bool",
             "hasConventionRouting": "public function hasConventionRouting(): bool",
             "hasTemplates": "public function hasTemplates(): bool",
@@ -482,13 +485,13 @@
             "loadConfig": "public function loadConfig(): void",
             "localized": "public function localized(bool $localized = true): Kaly\\Core\\Module",
             "middleware": "public function middleware(string ...$middlewares): Kaly\\Core\\Module",
-            "middlewares": "public function middlewares(): array",
-            "mount": "public function mount(array|string $segment): Kaly\\Core\\Module",
+            "middlewares": "public function middlewares(): array // @return list<class-string>",
+            "mount": "public function mount(array|string $segment): Kaly\\Core\\Module // @param string|array<string,string> $segment",
             "name": "public function name(): string",
             "namespace": "public function namespace(string $namespace): Kaly\\Core\\Module",
             "priority": "public function priority(int $priority): Kaly\\Core\\Module",
-            "resolver": "public function resolver(Kaly\\Router\\ResolverInterface|string $resolver, int $priority = 0): Kaly\\Core\\Module",
-            "resolvers": "public function resolvers(): array",
+            "resolver": "public function resolver(Kaly\\Router\\ResolverInterface|string $resolver, int $priority = 0): Kaly\\Core\\Module // @param ResolverInterface|class-string<ResolverInterface> $resolver",
+            "resolvers": "public function resolvers(): array // @return list<array{priority:int,resolver:ResolverInterface|class-string<ResolverInterface>|RoutesDeclaration}>",
             "routes": "public function routes(Closure $routes): Kaly\\Core\\Module",
             "srcDir": "public function srcDir(): string",
             "templatesDir": "public function templatesDir(): string",
@@ -539,7 +542,7 @@
         },
         "methods": {
             "__construct": "public function __construct(Kaly\\I18n\\LocalizedTranslator $i18n, Kaly\\Router\\UrlView $url, Kaly\\Asset\\AssetView $asset, Kaly\\Auth\\AuthView $auth, Kaly\\Http\\Csrf\\CsrfView $csrf, Kaly\\Http\\Csp\\Csp $csp)",
-            "variables": "public function variables(): array"
+            "variables": "public function variables(): array // @return array<string,mixed>"
         }
     },
     "Kaly\\Core\\RequestDispatcher": {
@@ -587,8 +590,8 @@
         "methods": {
             "__clone": "public function __clone(): void",
             "__construct": "public function __construct(Kaly\\Crypto\\Secret $secret, string $purpose)",
-            "__serialize": "public function __serialize(): array",
-            "__unserialize": "public function __unserialize(array $data): void",
+            "__serialize": "public function __serialize(): array // @return array<mixed>",
+            "__unserialize": "public function __unserialize(array $data): void // @param array<mixed> $data",
             "sign": "public function sign(string $message): string",
             "verify": "public function verify(string $message, string $signature): bool"
         }
@@ -604,9 +607,9 @@
         "methods": {
             "__clone": "public function __clone(): void",
             "__construct": "public function __construct(string $bytes)",
-            "__debugInfo": "public function __debugInfo(): array",
-            "__serialize": "public function __serialize(): array",
-            "__unserialize": "public function __unserialize(array $data): void",
+            "__debugInfo": "public function __debugInfo(): array // @return array{bytes:string}",
+            "__serialize": "public function __serialize(): array // @return array<mixed>",
+            "__unserialize": "public function __unserialize(array $data): void // @param array<mixed> $data",
             "deriveKey": "public function deriveKey(string $purpose, int $length = 32): string",
             "fromBase64Url": "public static function fromBase64Url(string $encoded): Kaly\\Crypto\\Secret",
             "generate": "public static function generate(): string"
@@ -618,10 +621,10 @@
             "final"
         ],
         "methods": {
-            "__construct": "public function __construct(bool $loaded, ?array $status, ?array $configuration)",
+            "__construct": "public function __construct(bool $loaded, ?array $status, ?array $configuration) // @param array<mixed>|null $status; @param array<mixed>|null $configuration",
             "current": "public static function current(): Kaly\\Debug\\OpcacheStatus",
-            "metrics": "public function metrics(): array",
-            "problems": "public function problems(): array"
+            "metrics": "public function metrics(): array // @return array{",
+            "problems": "public function problems(): array // @return list<string>"
         }
     },
     "Kaly\\Debug\\Profile": {
@@ -630,7 +633,7 @@
             "final"
         ],
         "methods": {
-            "metrics": "public function metrics(): array",
+            "metrics": "public function metrics(): array // @return array<string,array{duration: float, count: int}>",
             "record": "public function record(string $name, int|float $nanoseconds): void"
         }
     },
@@ -664,7 +667,7 @@
             "parse": "public static function parse(string $header): Kaly\\Http\\Accept",
             "prefersJson": "public static function prefersJson(Psr\\Http\\Message\\ServerRequestInterface $request): bool",
             "qualityFor": "public function qualityFor(string $type, string $subtype = '*'): float",
-            "toArray": "public function toArray(): array"
+            "toArray": "public function toArray(): array // @return list<string>"
         }
     },
     "Kaly\\Http\\AcceptLanguage": {
@@ -687,7 +690,7 @@
         ],
         "methods": {
             "__construct": "public function __construct(string $scheme, string $credentials)",
-            "basic": "public function basic(): ?array",
+            "basic": "public function basic(): ?array // @return array{username:string,password:string}|null",
             "bearer": "public function bearer(): ?string",
             "credentials": "public function credentials(): string",
             "from": "public static function from(Psr\\Http\\Message\\ServerRequestInterface $request): ?Kaly\\Http\\Authorization",
@@ -751,7 +754,7 @@
         "methods": {
             "__construct": "public function __construct(?int $lifetime = null, ?string $path = null, ?string $domain = null, ?bool $secure = null, ?bool $httpOnly = null, ?string $sameSite = null, ?bool $partitioned = null)",
             "baseline": "public static function baseline(): Kaly\\Http\\Cookie\\CookiePolicy",
-            "toArray": "public function toArray(): array",
+            "toArray": "public function toArray(): array // @return array{lifetime?:int,path?:string,domain?:string,secure?:bool,httponly?:bool,samesite?:string,partitioned?:bool}",
             "with": "public function with(?int $lifetime = null, ?string $path = null, ?string $domain = null, ?bool $secure = null, ?bool $httpOnly = null, ?string $sameSite = null, ?bool $partitioned = null): Kaly\\Http\\Cookie\\CookiePolicy"
         }
     },
@@ -766,10 +769,10 @@
         "methods": {
             "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request, Kaly\\Http\\Cookie\\CookiePolicy $policy, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
             "addToResponse": "public function addToResponse(Psr\\Http\\Message\\ResponseInterface $response): Psr\\Http\\Message\\ResponseInterface",
-            "all": "public function all(): array",
+            "all": "public function all(): array // @return array<string,string>",
             "clear": "public function clear(): void",
             "get": "public function get(string $key, ?string $default = null): ?string",
-            "getChanges": "public function getChanges(): array",
+            "getChanges": "public function getChanges(): array // @return array<string,array{0:?string,1:?string}>",
             "getParams": "public function getParams(string $k): ?array",
             "has": "public function has(string $key): bool",
             "hasChanged": "public function hasChanged(): bool",
@@ -787,7 +790,7 @@
             "final"
         ],
         "methods": {
-            "build": "public static function build(string $name, string $value, array $params, bool $expire = false, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock): string",
+            "build": "public static function build(string $name, string $value, array $params, bool $expire = false, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock): string // @param array{lifetime?:int,path?:string,domain?:string,secure?:bool,httponly?:bool,samesite?:string,partitioned?:bool} $params",
             "normalizeSameSite": "public static function normalizeSameSite(mixed $value): ?string"
         }
     },
@@ -906,7 +909,7 @@
             "Throwable"
         ],
         "methods": {
-            "__construct": "public function __construct(string $message, int $status, array $headers = [], ?Throwable $previous = null)",
+            "__construct": "public function __construct(string $message, int $status, array $headers = [], ?Throwable $previous = null) // @param array<string,string> $headers",
             "getResponseBody": "public function getResponseBody(): string",
             "getResponseHeaders": "public function getResponseHeaders(): array",
             "status": "public function status(): int"
@@ -917,7 +920,7 @@
         "extends": [],
         "methods": {
             "getResponseBody": "abstract public function getResponseBody(): string",
-            "getResponseHeaders": "abstract public function getResponseHeaders(): array",
+            "getResponseHeaders": "abstract public function getResponseHeaders(): array // @return array<string,string>",
             "status": "abstract public function status(): int"
         }
     },
@@ -1048,7 +1051,7 @@
             "final"
         ],
         "methods": {
-            "segments": "public static function segments(string $path): array"
+            "segments": "public static function segments(string $path): array // @return array<string>"
         }
     },
     "Kaly\\Http\\Input\\InputException": {
@@ -1077,16 +1080,16 @@
             "Kaly\\Http\\Input\\InputMapperInterface"
         ],
         "methods": {
-            "map": "public function map(Psr\\Http\\Message\\ServerRequestInterface $request, string $class): Kaly\\Http\\Input\\RequestInput",
-            "mapResult": "public function mapResult(Psr\\Http\\Message\\ServerRequestInterface $request, string $class): Kaly\\Http\\Input\\InputResult"
+            "map": "public function map(Psr\\Http\\Message\\ServerRequestInterface $request, string $class): Kaly\\Http\\Input\\RequestInput // @template T of RequestInput; @param class-string<T> $class; @return T",
+            "mapResult": "public function mapResult(Psr\\Http\\Message\\ServerRequestInterface $request, string $class): Kaly\\Http\\Input\\InputResult // @template T of RequestInput; @param class-string<T> $class; @return InputResult<T>"
         }
     },
     "Kaly\\Http\\Input\\InputMapperInterface": {
         "kind": "interface",
         "extends": [],
         "methods": {
-            "map": "abstract public function map(Psr\\Http\\Message\\ServerRequestInterface $request, string $class): Kaly\\Http\\Input\\RequestInput",
-            "mapResult": "abstract public function mapResult(Psr\\Http\\Message\\ServerRequestInterface $request, string $class): Kaly\\Http\\Input\\InputResult"
+            "map": "abstract public function map(Psr\\Http\\Message\\ServerRequestInterface $request, string $class): Kaly\\Http\\Input\\RequestInput // @template T of RequestInput; @param class-string<T> $class; @return T",
+            "mapResult": "abstract public function mapResult(Psr\\Http\\Message\\ServerRequestInterface $request, string $class): Kaly\\Http\\Input\\InputResult // @template T of RequestInput; @param class-string<T> $class; @return InputResult<T>"
         }
     },
     "Kaly\\Http\\Input\\InputResult": {
@@ -1095,14 +1098,19 @@
             "final",
             "readonly"
         ],
+        "phpdoc": {
+            "templates": [
+                "T of RequestInput"
+            ]
+        },
         "methods": {
-            "__construct": "public function __construct(array $values, ?Kaly\\Http\\Input\\RequestInput $input, Kaly\\Validation\\ValidationResult $validation)",
-            "input": "public function input(): ?Kaly\\Http\\Input\\RequestInput",
+            "__construct": "public function __construct(array $values, ?Kaly\\Http\\Input\\RequestInput $input, Kaly\\Validation\\ValidationResult $validation) // @param array<string,mixed> $values; @param T|null $input",
+            "input": "public function input(): ?Kaly\\Http\\Input\\RequestInput // @return T|null",
             "isValid": "public function isValid(): bool",
-            "require": "public function require(): Kaly\\Http\\Input\\RequestInput",
+            "require": "public function require(): Kaly\\Http\\Input\\RequestInput // @return T",
             "status": "public function status(): ?int",
             "validation": "public function validation(): Kaly\\Validation\\ValidationResult",
-            "values": "public function values(): array"
+            "values": "public function values(): array // @return array<string,mixed>"
         }
     },
     "Kaly\\Http\\Input\\RequestInput": {
@@ -1147,8 +1155,8 @@
             "status": "public readonly int $status"
         },
         "methods": {
-            "__construct": "public function __construct(array $data = [], int $status = 200, array $headers = [])",
-            "of": "public static function of(array $data, int $status = 200, array $headers = []): Kaly\\Http\\JsonResult"
+            "__construct": "public function __construct(array $data = [], int $status = 200, array $headers = []) // @param array<string,mixed> $data; @param array<string,string> $headers",
+            "of": "public static function of(array $data, int $status = 200, array $headers = []): Kaly\\Http\\JsonResult // @param array<string,mixed> $data; @param array<string,string> $headers"
         }
     },
     "Kaly\\Http\\MediaType": {
@@ -1172,7 +1180,7 @@
             "normalizeName": "public static function normalizeName(?string $value): string",
             "parse": "public static function parse(?string $header): ?Kaly\\Http\\MediaType",
             "specificity": "public function specificity(): int",
-            "splitOn": "public static function splitOn(string $header, string $delimiter): array"
+            "splitOn": "public static function splitOn(string $header, string $delimiter): array // @return list<string>"
         }
     },
     "Kaly\\Http\\Method": {
@@ -1195,7 +1203,7 @@
             "isIdempotent": "public static function isIdempotent(string $method): bool",
             "isSafe": "public static function isSafe(string $method): bool",
             "normalize": "public static function normalize(string $method): string",
-            "normalizeList": "public static function normalizeList(iterable $methods): array"
+            "normalizeList": "public static function normalizeList(iterable $methods): array // @param iterable<string> $methods; @return list<string>"
         }
     },
     "Kaly\\Http\\Middleware\\FileServer": {
@@ -1246,7 +1254,7 @@
             "Psr\\Http\\Server\\MiddlewareInterface"
         ],
         "methods": {
-            "__construct": "public function __construct(array $proxies)",
+            "__construct": "public function __construct(array $proxies) // @param list<string> $proxies",
             "process": "public function process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
         }
     },
@@ -1256,10 +1264,10 @@
             "final"
         ],
         "constants": {
-            "INTERFACES": "public const INTERFACES = ['Psr\\\\Http\\\\Message\\\\RequestFactoryInterface', 'Psr\\\\Http\\\\Message\\\\ResponseFactoryInterface', 'Psr\\\\Http\\\\Message\\\\ServerRequestFactoryInterface', 'Psr\\\\Http\\\\Message\\\\StreamFactoryInterface', 'Psr\\\\Http\\\\Message\\\\UploadedFileFactoryInterface', 'Psr\\\\Http\\\\Message\\\\UriFactoryInterface']"
+            "INTERFACES": "public const INTERFACES = ['Psr\\\\Http\\\\Message\\\\RequestFactoryInterface', 'Psr\\\\Http\\\\Message\\\\ResponseFactoryInterface', 'Psr\\\\Http\\\\Message\\\\ServerRequestFactoryInterface', 'Psr\\\\Http\\\\Message\\\\StreamFactoryInterface', 'Psr\\\\Http\\\\Message\\\\UploadedFileFactoryInterface', 'Psr\\\\Http\\\\Message\\\\UriFactoryInterface'] // @var list<class-string>"
         },
         "methods": {
-            "find": "public static function find(): array"
+            "find": "public static function find(): array // @return array<class-string,class-string>"
         }
     },
     "Kaly\\Http\\PublicFilePolicy": {
@@ -1289,11 +1297,11 @@
             "getCookieParam": "public static function getCookieParam(Psr\\Http\\Message\\ServerRequestInterface $request, string $key, mixed $default = null)",
             "getIp": "public static function getIp(Psr\\Http\\Message\\ServerRequestInterface $request): string",
             "getMediaType": "public static function getMediaType(Psr\\Http\\Message\\ServerRequestInterface $request): ?string",
-            "getMediaTypeParams": "public static function getMediaTypeParams(Psr\\Http\\Message\\ServerRequestInterface $request): array",
+            "getMediaTypeParams": "public static function getMediaTypeParams(Psr\\Http\\Message\\ServerRequestInterface $request): array // @return array<string,string>",
             "getParsedBodyParam": "public static function getParsedBodyParam(Psr\\Http\\Message\\ServerRequestInterface $request, string $key, mixed $default = null)",
             "getPath": "public static function getPath(Psr\\Http\\Message\\ServerRequestInterface $request): string",
             "getPreferredContentType": "public static function getPreferredContentType(Psr\\Http\\Message\\ServerRequestInterface $request, array $priorityList = []): string",
-            "getPreferredLanguage": "public static function getPreferredLanguage(Psr\\Http\\Message\\ServerRequestInterface $request, ?array $allowed = null): ?string",
+            "getPreferredLanguage": "public static function getPreferredLanguage(Psr\\Http\\Message\\ServerRequestInterface $request, ?array $allowed = null): ?string // @param array<string>|null $allowed",
             "getQueryParam": "public static function getQueryParam(Psr\\Http\\Message\\ServerRequestInterface $request, string $key, mixed $default = null)",
             "getRequestParam": "public static function getRequestParam(Psr\\Http\\Message\\ServerRequestInterface $request, string $key, mixed $default = null)",
             "getServerParam": "public static function getServerParam(Psr\\Http\\Message\\ServerRequestInterface $request, string $key, ?string $default = null): ?string",
@@ -1306,7 +1314,7 @@
             "isPost": "public static function isPost(Psr\\Http\\Message\\ServerRequestInterface $request): bool",
             "isPut": "public static function isPut(Psr\\Http\\Message\\ServerRequestInterface $request): bool",
             "isXhr": "public static function isXhr(Psr\\Http\\Message\\ServerRequestInterface $request): bool",
-            "parseAcceptHeader": "public static function parseAcceptHeader(Psr\\Http\\Message\\ServerRequestInterface $request): array"
+            "parseAcceptHeader": "public static function parseAcceptHeader(Psr\\Http\\Message\\ServerRequestInterface $request): array // @return array<string>"
         }
     },
     "Kaly\\Http\\ResponseEmitter": {
@@ -1349,7 +1357,7 @@
         ],
         "methods": {
             "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestFactoryInterface $requests, Psr\\Http\\Message\\UriFactoryInterface $uris, Psr\\Http\\Message\\UploadedFileFactoryInterface $files, Psr\\Http\\Message\\StreamFactoryInterface $streams)",
-            "create": "public function create(?array $server = null, ?array $query = null, ?array $post = null, ?array $cookies = null, ?array $files = null, string $body = 'php://input'): Psr\\Http\\Message\\ServerRequestInterface"
+            "create": "public function create(?array $server = null, ?array $query = null, ?array $post = null, ?array $cookies = null, ?array $files = null, string $body = 'php://input'): Psr\\Http\\Message\\ServerRequestInterface // @param array<string,mixed>|null $server; @param array<array-key,mixed>|null $query; @param array<array-key,mixed>|null $post; @param array<array-key,mixed>|null $cookies; @param array<array-key,mixed>|null $files"
         }
     },
     "Kaly\\Http\\Session\\ArraySession": {
@@ -1362,14 +1370,14 @@
             "Kaly\\Http\\Session\\SessionInterface"
         ],
         "methods": {
-            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null)",
+            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null) // @param array<string,mixed> $options",
             "all": "public function all(): array",
             "clear": "public function clear(): void",
             "close": "public function close(): bool",
             "destroy": "public function destroy(): void",
             "discard": "public function discard(): void",
             "get": "public function get(string $key, mixed $default = null): mixed",
-            "getCookieParams": "public function getCookieParams(): array",
+            "getCookieParams": "public function getCookieParams(): array // @return array{lifetime:int,path:string,domain:string,secure:bool,httponly:bool,samesite:string}",
             "getId": "public function getId(): ?string",
             "getName": "public function getName(): string",
             "has": "public function has(string $key): bool",
@@ -1391,7 +1399,7 @@
             "Kaly\\Http\\Session\\SessionProviderInterface"
         ],
         "methods": {
-            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
+            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock) // @param array<string,mixed> $options",
             "commit": "public function commit(Kaly\\Http\\Session\\SessionInterface $session, Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Message\\ResponseInterface $response): Psr\\Http\\Message\\ResponseInterface",
             "create": "public function create(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Http\\Session\\SessionInterface"
         }
@@ -1403,7 +1411,7 @@
         ],
         "methods": {
             "close": "abstract public function close(): bool",
-            "getCookieParams": "abstract public function getCookieParams(): array",
+            "getCookieParams": "abstract public function getCookieParams(): array // @return array{lifetime:int,path:string,domain:string,secure:bool,httponly:bool,samesite:string,partitioned?:bool}",
             "getId": "abstract public function getId(): ?string",
             "getName": "abstract public function getName(): string",
             "isDestroyed": "abstract public function isDestroyed(): bool",
@@ -1420,14 +1428,14 @@
             "Kaly\\Http\\Session\\SessionInterface"
         ],
         "methods": {
-            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null)",
+            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null) // @param array<string,mixed> $options",
             "all": "public function all(): array",
             "clear": "public function clear(): void",
             "close": "public function close(): bool",
             "destroy": "public function destroy(): void",
             "discard": "public function discard(): void",
             "get": "public function get(string $key, mixed $default = null): mixed",
-            "getCookieParams": "public function getCookieParams(): array",
+            "getCookieParams": "public function getCookieParams(): array // @return array{lifetime:int,path:string,domain:string,secure:bool,httponly:bool,samesite:string,partitioned?:bool}",
             "getId": "public function getId(): ?string",
             "getName": "public function getName(): string",
             "has": "public function has(string $key): bool",
@@ -1449,7 +1457,7 @@
             "Kaly\\Http\\Session\\SessionProviderInterface"
         ],
         "methods": {
-            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
+            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock) // @param array<string,mixed> $options",
             "commit": "public function commit(Kaly\\Http\\Session\\SessionInterface $session, Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Message\\ResponseInterface $response): Psr\\Http\\Message\\ResponseInterface",
             "create": "public function create(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Http\\Session\\SessionInterface"
         }
@@ -1461,7 +1469,7 @@
         ],
         "methods": {
             "commit": "public static function commit(Kaly\\Http\\Session\\CookieSessionInterface $session, Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Message\\ResponseInterface $response, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock): Psr\\Http\\Message\\ResponseInterface",
-            "deriveOptions": "public static function deriveOptions(array $options, Kaly\\Http\\Cookie\\CookiePolicy $policy, Psr\\Http\\Message\\ServerRequestInterface $request): array",
+            "deriveOptions": "public static function deriveOptions(array $options, Kaly\\Http\\Cookie\\CookiePolicy $policy, Psr\\Http\\Message\\ServerRequestInterface $request): array // @param array<string,mixed> $options; @return array<string,mixed>",
             "idFromRequest": "public static function idFromRequest(Psr\\Http\\Message\\ServerRequestInterface $request, string $name): ?string"
         }
     },
@@ -1469,7 +1477,7 @@
         "kind": "interface",
         "extends": [],
         "methods": {
-            "all": "abstract public function all(): array",
+            "all": "abstract public function all(): array // @return array<string,mixed>",
             "clear": "abstract public function clear(): void",
             "destroy": "abstract public function destroy(): void",
             "get": "abstract public function get(string $key, mixed $default = null): mixed",
@@ -1498,7 +1506,7 @@
         ],
         "methods": {
             "__construct": "public function __construct(Symfony\\Contracts\\Translation\\TranslatorInterface $translator)",
-            "translate": "public function translate(string $message, array $parameters = [], ?string $domain = null, ?string $locale = null): string"
+            "translate": "public function translate(string $message, array $parameters = [], ?string $domain = null, ?string $locale = null): string // @param array<string,mixed> $parameters"
         }
     },
     "Kaly\\I18n\\Locale": {
@@ -1516,7 +1524,7 @@
             "isValid": "public static function isValid(string $locale): bool",
             "language": "public static function language(string $locale): string",
             "normalize": "public static function normalize(string $locale): string",
-            "parse": "public static function parse(string $locale): array"
+            "parse": "public static function parse(string $locale): array // @return array<string, string>"
         }
     },
     "Kaly\\I18n\\LocaleResolver": {
@@ -1529,8 +1537,8 @@
             "ATTR_LOCALE_REQUEST": "public const ATTR_LOCALE_REQUEST = 'locale'"
         },
         "methods": {
-            "__construct": "public function __construct(string $defaultLocale = 'en', array $allowedLocales = [])",
-            "getAllowedLocales": "public function getAllowedLocales(): array",
+            "__construct": "public function __construct(string $defaultLocale = 'en', array $allowedLocales = []) // @param array<string> $allowedLocales",
+            "getAllowedLocales": "public function getAllowedLocales(): array // @return array<string>",
             "getDefaultLocale": "public function getDefaultLocale(): string",
             "resolve": "public function resolve(Psr\\Http\\Message\\ServerRequestInterface $request, ?string $routeLocale = null): string"
         }
@@ -1547,7 +1555,7 @@
             "__construct": "public function __construct(Kaly\\I18n\\TranslatorInterface $translator, string $locale)",
             "locale": "public function locale(): string",
             "resolve": "public function resolve(Kaly\\I18n\\TranslationKey|Kaly\\I18n\\Translatable|string $value): string",
-            "translate": "public function translate(string $message, array $parameters = [], ?string $domain = null, ?string $locale = null): string",
+            "translate": "public function translate(string $message, array $parameters = [], ?string $domain = null, ?string $locale = null): string // @param array<string,mixed> $parameters",
             "withLocale": "public function withLocale(string $locale): Kaly\\I18n\\LocalizedTranslator"
         }
     },
@@ -1580,19 +1588,19 @@
         "methods": {
             "__construct": "public function __construct(string $defaultLocale = 'en')",
             "addPath": "public function addPath(string $path): Kaly\\I18n\\Translator",
-            "addToCatalog": "public function addToCatalog(string $name, string $locale, array $strings): Kaly\\I18n\\Translator",
+            "addToCatalog": "public function addToCatalog(string $name, string $locale, array $strings): Kaly\\I18n\\Translator // @param array<array-key,mixed> $strings",
             "getDefaultLocale": "public function getDefaultLocale(): string",
-            "getPaths": "public function getPaths(): array",
+            "getPaths": "public function getPaths(): array // @return array<string>",
             "setDefaultLocale": "public function setDefaultLocale(string $defaultLocale): Kaly\\I18n\\Translator",
-            "setPaths": "public function setPaths(array $paths): Kaly\\I18n\\Translator",
-            "translate": "public function translate(string $message, array $parameters = [], ?string $domain = null, ?string $locale = null): string"
+            "setPaths": "public function setPaths(array $paths): Kaly\\I18n\\Translator // @param array<string> $paths",
+            "translate": "public function translate(string $message, array $parameters = [], ?string $domain = null, ?string $locale = null): string // @param array<string, mixed> $parameters"
         }
     },
     "Kaly\\I18n\\TranslatorInterface": {
         "kind": "interface",
         "extends": [],
         "methods": {
-            "translate": "abstract public function translate(string $message, array $parameters = [], ?string $domain = null, ?string $locale = null): string"
+            "translate": "abstract public function translate(string $message, array $parameters = [], ?string $domain = null, ?string $locale = null): string // @param array<string,mixed> $parameters"
         }
     },
     "Kaly\\Log\\FileLogger": {
@@ -1606,7 +1614,7 @@
         ],
         "methods": {
             "__construct": "public function __construct(string $destination, string $level = Psr\\Log\\LogLevel::DEBUG, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
-            "log": "public function log($level, Stringable|string $message, array $context = []): void"
+            "log": "public function log($level, Stringable|string $message, array $context = []): void // @param array<string,mixed> $context"
         }
     },
     "Kaly\\Router\\ActionSignature": {
@@ -1615,11 +1623,11 @@
             "final"
         ],
         "methods": {
-            "assertSatisfiable": "public static function assertSatisfiable(ReflectionMethod $method, string $route, array $placeholders, array $defaults, ?string $inputClass): void",
-            "coerce": "public static function coerce(string $type, string $value): array|string|int|float|bool",
+            "assertSatisfiable": "public static function assertSatisfiable(ReflectionMethod $method, string $route, array $placeholders, array $defaults, ?string $inputClass): void // @param list<string> $placeholders; @param array<string,mixed> $defaults",
+            "coerce": "public static function coerce(string $type, string $value): array|string|int|float|bool // @return int|float|bool|array<int,string>|string",
             "hasClassType": "public static function hasClassType(ReflectionParameter $param): bool",
-            "inputClassOf": "public static function inputClassOf(ReflectionParameter $param): ?string",
-            "inputOf": "public static function inputOf(array $actionParams, string $action, string $class): ?string",
+            "inputClassOf": "public static function inputClassOf(ReflectionParameter $param): ?string // @return class-string<RequestInput>|null",
+            "inputOf": "public static function inputOf(array $actionParams, string $action, string $class): ?string // @return class-string<RequestInput>|null",
             "isAdmissible": "public static function isAdmissible(ReflectionMethod $method): bool"
         }
     },
@@ -1671,9 +1679,9 @@
             "params": "public readonly array $params"
         },
         "methods": {
-            "__construct": "public function __construct(string $controller, string $action = Kaly\\Router\\RouterInterface::FALLBACK_ACTION, array $params = [], array $bindings = [], ?string $name = null, array $middlewares = [], ?string $inputClass = null, ?string $locale = null, ?string $module = null, bool $localeExplicit = true)",
+            "__construct": "public function __construct(string $controller, string $action = Kaly\\Router\\RouterInterface::FALLBACK_ACTION, array $params = [], array $bindings = [], ?string $name = null, array $middlewares = [], ?string $inputClass = null, ?string $locale = null, ?string $module = null, bool $localeExplicit = true) // @param class-string $controller; @param array<int<0,max>|string,mixed> $params; @param array<string,mixed> $bindings; @param class-string<RequestInput>|null $inputClass; @param list<class-string> $middlewares",
             "moduleOf": "public static function moduleOf(string $controller): ?string",
-            "withMiddlewares": "public function withMiddlewares(array $middlewares): Kaly\\Router\\Route"
+            "withMiddlewares": "public function withMiddlewares(array $middlewares): Kaly\\Router\\Route // @param list<class-string> $middlewares"
         }
     },
     "Kaly\\Router\\RouteDefinition": {
@@ -1693,16 +1701,16 @@
             "requirements": "public array $requirements"
         },
         "methods": {
-            "__construct": "public function __construct(array|string $path, string $controller, string $action = Kaly\\Router\\RouterInterface::FALLBACK_ACTION, array $methods = ['GET'], ?string $name = null, array $requirements = [], array $defaults = [], array $middlewares = [], int $priority = 0)",
+            "__construct": "public function __construct(array|string $path, string $controller, string $action = Kaly\\Router\\RouterInterface::FALLBACK_ACTION, array $methods = ['GET'], ?string $name = null, array $requirements = [], array $defaults = [], array $middlewares = [], int $priority = 0) // @param string|array<string,string> $path; @param class-string $controller; @param list<string> $methods; @param array<string,string> $requirements; @param array<string,mixed> $defaults; @param list<class-string> $middlewares",
             "default": "public function default(string $param, mixed $value): Kaly\\Router\\RouteDefinition",
-            "defaults": "public function defaults(array $defaults): Kaly\\Router\\RouteDefinition",
+            "defaults": "public function defaults(array $defaults): Kaly\\Router\\RouteDefinition // @param array<string,mixed> $defaults",
             "middleware": "public function middleware(string ...$middlewares): Kaly\\Router\\RouteDefinition",
             "name": "public function name(string $name): Kaly\\Router\\RouteDefinition",
             "pathFor": "public function pathFor(?string $locale): string",
-            "paths": "public function paths(): array",
+            "paths": "public function paths(): array // @return array<string,string>",
             "priority": "public function priority(int $priority): Kaly\\Router\\RouteDefinition",
             "where": "public function where(string $param, string $regex): Kaly\\Router\\RouteDefinition",
-            "wheres": "public function wheres(array $requirements): Kaly\\Router\\RouteDefinition"
+            "wheres": "public function wheres(array $requirements): Kaly\\Router\\RouteDefinition // @param array<string,string> $requirements"
         }
     },
     "Kaly\\Router\\RouteGenerationException": {
@@ -1734,7 +1742,7 @@
             "decode": "public static function decode(string $segment): string",
             "encode": "public static function encode(string $value, string $context): string",
             "join": "public static function join(string ...$parts): string",
-            "segments": "public static function segments(string $path): array",
+            "segments": "public static function segments(string $path): array // @return list<string>",
             "withTrailingSlash": "public static function withTrailingSlash(string $path): string",
             "withoutTrailingSlash": "public static function withoutTrailingSlash(string $path): string"
         }
@@ -1755,26 +1763,26 @@
             "segments": "public readonly array $segments"
         },
         "methods": {
-            "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request, array $segments, string $prefix, string $module, ?string $locale = null, array $ownedActions = [], bool $localeExplicit = false)",
+            "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request, array $segments, string $prefix, string $module, ?string $locale = null, array $ownedActions = [], bool $localeExplicit = false) // @param list<string> $segments; @param array<string,true> $ownedActions",
             "method": "public function method(): string",
             "path": "public function path(): string",
-            "route": "public function route(string $controller, string $action = Kaly\\Router\\RouterInterface::FALLBACK_ACTION, array $params = [], array $bindings = [], ?string $name = null, array $middlewares = [], ?string $inputClass = null): Kaly\\Router\\Route",
+            "route": "public function route(string $controller, string $action = Kaly\\Router\\RouterInterface::FALLBACK_ACTION, array $params = [], array $bindings = [], ?string $name = null, array $middlewares = [], ?string $inputClass = null): Kaly\\Router\\Route // @param class-string $controller; @param array<int<0,max>|string,mixed> $params; @param array<string,mixed> $bindings; @param list<class-string> $middlewares; @param class-string<\\Kaly\\Http\\Input\\RequestInput>|null $inputClass",
             "withLocale": "public function withLocale(?string $locale, bool $localeExplicit = true): Kaly\\Router\\RouteRequest",
-            "withOwnedActions": "public function withOwnedActions(array $ownedActions): Kaly\\Router\\RouteRequest"
+            "withOwnedActions": "public function withOwnedActions(array $ownedActions): Kaly\\Router\\RouteRequest // @param array<string,true> $ownedActions"
         }
     },
     "Kaly\\Router\\RouteScope": {
         "kind": "interface",
         "extends": [],
         "methods": {
-            "claims": "abstract public function claims(): array",
-            "getMount": "abstract public function getMount(): array",
+            "claims": "abstract public function claims(): array // @return list<array{prefix:array<string,string>,routes:RoutesDeclaration}>",
+            "getMount": "abstract public function getMount(): array // @return array<string,string>",
             "getNamespace": "abstract public function getNamespace(): string",
             "hasConventionRouting": "abstract public function hasConventionRouting(): bool",
             "id": "abstract public function id(): string",
             "isLocalized": "abstract public function isLocalized(): bool",
-            "middlewares": "abstract public function middlewares(): array",
-            "resolvers": "abstract public function resolvers(): array"
+            "middlewares": "abstract public function middlewares(): array // @return list<class-string>",
+            "resolvers": "abstract public function resolvers(): array // @return list<array{priority:int,resolver:ResolverInterface|class-string<ResolverInterface>|RoutesDeclaration}>"
         }
     },
     "Kaly\\Router\\Router": {
@@ -1786,10 +1794,10 @@
             "Kaly\\Router\\RouterInterface"
         ],
         "methods": {
-            "__construct": "public function __construct(array $modules, ?Psr\\Container\\ContainerInterface $container = null, array $locales = [], Kaly\\Router\\TrailingSlash $trailingSlash = Kaly\\Router\\TrailingSlash::Preserve, bool $localePrefixes = false)",
+            "__construct": "public function __construct(array $modules, ?Psr\\Container\\ContainerInterface $container = null, array $locales = [], Kaly\\Router\\TrailingSlash $trailingSlash = Kaly\\Router\\TrailingSlash::Preserve, bool $localePrefixes = false) // @param list<RouteScope> $modules; @param list<string> $locales",
             "getDefaultModule": "public function getDefaultModule(): ?string",
-            "getLocales": "public function getLocales(): array",
-            "getMounts": "public function getMounts(): array",
+            "getLocales": "public function getLocales(): array // @return list<string>",
+            "getMounts": "public function getMounts(): array // @return array<string,array<string,string>>",
             "match": "public function match(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Router\\Route",
             "url": "public function url(string $name, array $params = [], ?string $locale = null): string",
             "urlFor": "public function urlFor(array|string $handler, array $params = [], ?string $locale = null): string"
@@ -1803,8 +1811,8 @@
         },
         "methods": {
             "match": "abstract public function match(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Router\\Route",
-            "url": "abstract public function url(string $name, array $params = [], ?string $locale = null): string",
-            "urlFor": "abstract public function urlFor(array|string $handler, array $params = [], ?string $locale = null): string"
+            "url": "abstract public function url(string $name, array $params = [], ?string $locale = null): string // @param array<string,mixed> $params",
+            "urlFor": "abstract public function urlFor(array|string $handler, array $params = [], ?string $locale = null): string // @param string|array<mixed> $handler; @param array<array-key,mixed> $params"
         }
     },
     "Kaly\\Router\\Routes": {
@@ -1813,21 +1821,21 @@
             "final"
         ],
         "methods": {
-            "__construct": "public function __construct(string $prefix = '', array $middlewares = [])",
+            "__construct": "public function __construct(string $prefix = '', array $middlewares = []) // @param list<class-string> $middlewares",
             "addDefinition": "public function addDefinition(Kaly\\Router\\RouteDefinition $definition): void",
-            "definitions": "public function definitions(): array",
-            "delete": "public function delete(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition",
-            "get": "public function get(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition",
+            "definitions": "public function definitions(): array // @return list<RouteDefinition>",
+            "delete": "public function delete(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition // @param string|array<string,string> $path; @param string|array<mixed> $handler",
+            "get": "public function get(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition // @param string|array<string,string> $path; @param string|array<mixed> $handler",
             "group": "public function group(callable|string $prefixOrCallback, ?callable $callback = null): void",
-            "map": "public function map(array $methods, array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition",
-            "mergeMiddlewares": "public static function mergeMiddlewares(array ...$lists): array",
+            "map": "public function map(array $methods, array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition // @param string|array<string,string> $path; @param string|array<mixed> $handler",
+            "mergeMiddlewares": "public static function mergeMiddlewares(array ...$lists): array // @return list<class-string>",
             "middleware": "public function middleware(string ...$middlewares): Kaly\\Router\\Routes",
-            "normalizeHandler": "public static function normalizeHandler(array|string $handler): array",
-            "normalizeMiddlewares": "public static function normalizeMiddlewares(array $middlewares, string $declaredOn): array",
-            "patch": "public function patch(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition",
-            "post": "public function post(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition",
+            "normalizeHandler": "public static function normalizeHandler(array|string $handler): array // @param string|array<mixed> $handler; @return array{0:class-string,1:string}",
+            "normalizeMiddlewares": "public static function normalizeMiddlewares(array $middlewares, string $declaredOn): array // @param list<string> $middlewares; @return list<class-string>",
+            "patch": "public function patch(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition // @param string|array<string,string> $path; @param string|array<mixed> $handler",
+            "post": "public function post(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition // @param string|array<string,string> $path; @param string|array<mixed> $handler",
             "prefix": "public function prefix(string $prefix): Kaly\\Router\\Routes",
-            "put": "public function put(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition"
+            "put": "public function put(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition // @param string|array<string,string> $path; @param string|array<mixed> $handler"
         }
     },
     "Kaly\\Router\\TrailingSlash": {
@@ -1846,7 +1854,7 @@
         ],
         "methods": {
             "__construct": "public function __construct(Kaly\\Router\\RouterInterface $router, string $locale)",
-            "__invoke": "public function __invoke(string $name, array $params = []): string"
+            "__invoke": "public function __invoke(string $name, array $params = []): string // @param array<string,mixed> $params"
         }
     },
     "Kaly\\Task\\DirectTaskDispatcher": {
@@ -1872,7 +1880,7 @@
             "Kaly\\Http\\Session\\SessionProviderInterface"
         ],
         "methods": {
-            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
+            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock) // @param array<string,mixed> $options",
             "commit": "public function commit(Kaly\\Http\\Session\\SessionInterface $session, Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Message\\ResponseInterface $response): Psr\\Http\\Message\\ResponseInterface",
             "create": "public function create(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Http\\Session\\SessionInterface"
         }
@@ -1890,7 +1898,7 @@
             "__construct": "public function __construct(Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
             "dispatch": "public function dispatch(object $task, ?DateTimeImmutable $notBefore = null): void",
             "runAll": "public function runAll(Kaly\\Di\\Injector $injector): void",
-            "tasks": "public function tasks(): array"
+            "tasks": "public function tasks(): array // @return list<callable&object>"
         }
     },
     "Kaly\\Test\\TestClient": {
@@ -1900,15 +1908,15 @@
         ],
         "methods": {
             "clearCookies": "public function clearCookies(): void",
-            "cookies": "public function cookies(): array",
-            "delete": "public function delete(string $uri, array $options = []): Kaly\\Test\\TestResponse",
+            "cookies": "public function cookies(): array // @return array<string,string>",
+            "delete": "public function delete(string $uri, array $options = []): Kaly\\Test\\TestResponse // @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>,maxRedirects?:int} $options",
             "followRedirect": "public function followRedirect(): Kaly\\Test\\TestResponse",
             "for": "public static function for(Kaly\\Core\\App $app): Kaly\\Test\\TestClient",
-            "get": "public function get(string $uri, array $options = []): Kaly\\Test\\TestResponse",
-            "patch": "public function patch(string $uri, array $options = []): Kaly\\Test\\TestResponse",
-            "post": "public function post(string $uri, array $options = []): Kaly\\Test\\TestResponse",
-            "put": "public function put(string $uri, array $options = []): Kaly\\Test\\TestResponse",
-            "request": "public function request(string $method, string $uri, array $options = []): Kaly\\Test\\TestResponse"
+            "get": "public function get(string $uri, array $options = []): Kaly\\Test\\TestResponse // @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>,maxRedirects?:int} $options",
+            "patch": "public function patch(string $uri, array $options = []): Kaly\\Test\\TestResponse // @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>,maxRedirects?:int} $options",
+            "post": "public function post(string $uri, array $options = []): Kaly\\Test\\TestResponse // @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>,maxRedirects?:int} $options",
+            "put": "public function put(string $uri, array $options = []): Kaly\\Test\\TestResponse // @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>,maxRedirects?:int} $options",
+            "request": "public function request(string $method, string $uri, array $options = []): Kaly\\Test\\TestResponse // @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>,maxRedirects?:int} $options"
         }
     },
     "Kaly\\Test\\TestResponse": {
@@ -1920,7 +1928,7 @@
             "__construct": "public function __construct(Psr\\Http\\Message\\ResponseInterface $response)",
             "assertBody": "public function assertBody(string $body): static",
             "assertHeader": "public function assertHeader(string $name, string $value): static",
-            "assertJson": "public function assertJson(array $expected): static",
+            "assertJson": "public function assertJson(array $expected): static // @param array<string,mixed> $expected",
             "assertLocation": "public function assertLocation(string $url): static",
             "assertStatus": "public function assertStatus(int $status): static",
             "response": "public function response(): Psr\\Http\\Message\\ResponseInterface"
@@ -1933,9 +1941,9 @@
         ],
         "methods": {
             "flag": "public function flag(string $name): bool",
-            "parse": "public static function parse(array $argv, array $flags = [], array $values = []): Kaly\\Util\\Args",
+            "parse": "public static function parse(array $argv, array $flags = [], array $values = []): Kaly\\Util\\Args // @param list<string> $argv; @param list<string> $flags; @param list<string> $values",
             "positional": "public function positional(int $index): string",
-            "positionals": "public function positionals(): array",
+            "positionals": "public function positionals(): array // @return list<string>",
             "value": "public function value(string $name): ?string"
         }
     },
@@ -1945,10 +1953,10 @@
             "final"
         ],
         "methods": {
-            "filterList": "public static function filterList(array $list, callable $predicate): array",
-            "mapAssoc": "public static function mapAssoc(callable $callback, array $array): array",
-            "mergeDistinct": "public static function mergeDistinct(array $arr1, array $arr2, bool $deep = true): array",
-            "splitList": "public static function splitList(string $value, string $separator = ','): array"
+            "filterList": "public static function filterList(array $list, callable $predicate): array // @template T; @param list<T> $list; @return list<T>",
+            "mapAssoc": "public static function mapAssoc(callable $callback, array $array): array // @param array<mixed> $array; @return array<mixed>",
+            "mergeDistinct": "public static function mergeDistinct(array $arr1, array $arr2, bool $deep = true): array // @param array<array-key,mixed> $arr1; @param array<array-key,mixed> $arr2; @return array<array-key,mixed>",
+            "splitList": "public static function splitList(string $value, string $separator = ','): array // @return list<string>"
         }
     },
     "Kaly\\Util\\Assert": {
@@ -1957,26 +1965,26 @@
             "final"
         ],
         "methods": {
-            "allInstanceOf": "public static function allInstanceOf(mixed $value, string $class, ?string $message = null): array",
-            "array": "public static function array(mixed $value, ?string $message = null): array",
+            "allInstanceOf": "public static function allInstanceOf(mixed $value, string $class, ?string $message = null): array // @template T of object; @param class-string<T> $class; @return list<T>",
+            "array": "public static function array(mixed $value, ?string $message = null): array // @return array<array-key, mixed>",
             "boolean": "public static function boolean(mixed $value, ?string $message = null): bool",
             "contains": "public static function contains(mixed $value, string $needle, ?string $message = null): string",
             "greaterThan": "public static function greaterThan(mixed $value, int|float $bound, ?string $message = null): int|float",
-            "instanceOf": "public static function instanceOf(mixed $value, string $class, ?string $message = null): object",
+            "instanceOf": "public static function instanceOf(mixed $value, string $class, ?string $message = null): object // @template T of object; @param class-string<T> $class; @return T",
             "integer": "public static function integer(mixed $value, ?string $message = null): int",
-            "isList": "public static function isList(mixed $value, ?string $message = null): array",
-            "isMap": "public static function isMap(mixed $value, ?string $message = null): array",
-            "keyExists": "public static function keyExists(mixed $value, string|int $key, ?string $message = null): array",
+            "isList": "public static function isList(mixed $value, ?string $message = null): array // @return list<mixed>",
+            "isMap": "public static function isMap(mixed $value, ?string $message = null): array // @return array<string, mixed>",
+            "keyExists": "public static function keyExists(mixed $value, string|int $key, ?string $message = null): array // @return array<array-key, mixed>",
             "lengthBetween": "public static function lengthBetween(mixed $value, int $min, int $max, ?string $message = null): string",
             "matches": "public static function matches(mixed $value, string $pattern, ?string $message = null): string",
-            "notNull": "public static function notNull(mixed $value, ?string $message = null): mixed",
-            "oneOf": "public static function oneOf(mixed $value, array $values, ?string $message = null): mixed",
+            "notNull": "public static function notNull(mixed $value, ?string $message = null): mixed // @template T; @param T $value; @return T",
+            "oneOf": "public static function oneOf(mixed $value, array $values, ?string $message = null): mixed // @template T; @param array<array-key, T> $values; @return T",
             "positiveInteger": "public static function positiveInteger(mixed $value, ?string $message = null): int",
             "range": "public static function range(mixed $value, int|float $min, int|float $max, ?string $message = null): int|float",
-            "same": "public static function same(mixed $value, mixed $expected, ?string $message = null): mixed",
+            "same": "public static function same(mixed $value, mixed $expected, ?string $message = null): mixed // @template T; @param T $expected; @return T",
             "startsWith": "public static function startsWith(mixed $value, string $needle, ?string $message = null): string",
             "string": "public static function string(mixed $value, ?string $message = null): string",
-            "stringNotEmpty": "public static function stringNotEmpty(mixed $value, ?string $message = null): string"
+            "stringNotEmpty": "public static function stringNotEmpty(mixed $value, ?string $message = null): string // @return non-empty-string"
         }
     },
     "Kaly\\Util\\Base64Url": {
@@ -2030,16 +2038,16 @@
         ],
         "methods": {
             "get": "public static function get(string $key, string|int|bool|null $default = null): mixed",
-            "getAll": "public static function getAll(): array",
-            "getArray": "public static function getArray(string $key, array $default = [], string $separator = ';'): array",
+            "getAll": "public static function getAll(): array // @return array<string,mixed>",
+            "getArray": "public static function getArray(string $key, array $default = [], string $separator = ';'): array // @param array<mixed> $default; @return array<mixed>",
             "getBool": "public static function getBool(string $key, bool $default = false): bool",
             "getFloat": "public static function getFloat(string $key, float $default = 0.0): float",
             "getInt": "public static function getInt(string $key, int $default = 0): int",
-            "getList": "public static function getList(string $key, array $default = [], string $separator = ','): array",
+            "getList": "public static function getList(string $key, array $default = [], string $separator = ','): array // @param list<string> $default; @return list<string>",
             "getString": "public static function getString(string $key, string $default = ''): string",
             "has": "public static function has(string $key): bool",
-            "load": "public static function load(string $envFile, bool $overwrite = false): array",
-            "parse": "public static function parse(string $envFile): array",
+            "load": "public static function load(string $envFile, bool $overwrite = false): array // @return array<string,string>",
+            "parse": "public static function parse(string $envFile): array // @return array<string,string>",
             "set": "public static function set(string $key, string $value): void"
         }
     },
@@ -2054,7 +2062,7 @@
             "ensureDir": "public static function ensureDir(string $dir, int $mode = 493): void",
             "extension": "public static function extension(string $filename): string",
             "getFile": "public static function getFile(string $filename): string",
-            "glob": "public static function glob(string $pattern, int $flags = 0): array",
+            "glob": "public static function glob(string $pattern, int $flags = 0): array // @return array<string>",
             "hasDotSegment": "public static function hasDotSegment(string $path): bool",
             "isInside": "public static function isInside(string $dir, string $path): bool",
             "join": "public static function join(string ...$segments): string",
@@ -2072,8 +2080,8 @@
             "decode": "public static function decode(string $json): mixed",
             "decodeList": "public static function decodeList(string $json): array",
             "decodeListRelaxed": "public static function decodeListRelaxed(string $text): array",
-            "decodeMap": "public static function decodeMap(string $json): array",
-            "decodeMapRelaxed": "public static function decodeMapRelaxed(string $text): array",
+            "decodeMap": "public static function decodeMap(string $json): array // @return array<array-key, mixed>",
+            "decodeMapRelaxed": "public static function decodeMapRelaxed(string $text): array // @return array<array-key, mixed>",
             "decodeRelaxed": "public static function decodeRelaxed(string $text): mixed",
             "encode": "public static function encode(mixed $value, int $flags = 0): string",
             "pretty": "public static function pretty(mixed $value): string",
@@ -2087,14 +2095,14 @@
         ],
         "methods": {
             "camelize": "public static function camelize(string $str, bool $firstChar = true): string",
-            "convertEncoding": "public static function convertEncoding(?string $str, ?string $to = null, array|string|null $from = null): string",
+            "convertEncoding": "public static function convertEncoding(?string $str, ?string $to = null, array|string|null $from = null): string // @param array<string>|string|null $from",
             "decamelize": "public static function decamelize(string $str): string",
             "fromUtf8": "public static function fromUtf8(?string $str, string $toEncoding): string",
             "isUtf8": "public static function isUtf8(?string $str): bool",
             "lower": "public static function lower(?string $str, string $encoding = 'UTF-8'): string",
             "slug": "public static function slug(?string $str): string",
             "stringify": "public static function stringify(mixed $val): string",
-            "toUtf8": "public static function toUtf8(?string $str, array|string|null $fromEncoding = null): string",
+            "toUtf8": "public static function toUtf8(?string $str, array|string|null $fromEncoding = null): string // @param array<string>|string|null $fromEncoding",
             "truncate": "public static function truncate(?string $str, int $chars = 120, string $append = '...'): string",
             "ucFirst": "public static function ucFirst(?string $str, string $encoding = 'UTF-8'): string",
             "ucWords": "public static function ucWords(?string $str, string $encoding = 'UTF-8'): string",
@@ -2108,7 +2116,7 @@
         ],
         "methods": {
             "boolOrNull": "public static function boolOrNull(mixed $value): ?bool",
-            "instancesOf": "public static function instancesOf(mixed $value, string $type): array",
+            "instancesOf": "public static function instancesOf(mixed $value, string $type): array // @template T of object; @param class-string<T> $type; @return list<T>",
             "intOrNull": "public static function intOrNull(mixed $value): ?int",
             "listOrEmpty": "public static function listOrEmpty(mixed $value): array",
             "mapOrEmpty": "public static function mapOrEmpty(mixed $value): array",
@@ -2129,10 +2137,10 @@
             "readonly"
         ],
         "methods": {
-            "__construct": "public function __construct(array $violations = [])",
-            "for": "public function for(?string $field): array",
+            "__construct": "public function __construct(array $violations = []) // @param list<Violation> $violations",
+            "for": "public function for(?string $field): array // @return list<Violation>",
             "isValid": "public function isValid(): bool",
-            "violations": "public function violations(): array",
+            "violations": "public function violations(): array // @return list<Violation>",
             "with": "public function with(Kaly\\Validation\\Violation ...$violations): Kaly\\Validation\\ValidationResult"
         }
     },
@@ -2144,14 +2152,14 @@
         "methods": {
             "add": "public function add(Kaly\\Validation\\Violation $violation): Kaly\\Validation\\Validator",
             "between": "public function between(string $field, int|float|null $value, int|float|null $min = null, int|float|null $max = null): Kaly\\Validation\\Validator",
-            "count": "public function count(string $field, ?array $value, ?int $min = null, ?int $max = null): Kaly\\Validation\\Validator",
+            "count": "public function count(string $field, ?array $value, ?int $min = null, ?int $max = null): Kaly\\Validation\\Validator // @param array<mixed>|null $value",
             "email": "public function email(string $field, ?string $value): Kaly\\Validation\\Validator",
             "length": "public function length(string $field, ?string $value, ?int $min = null, ?int $max = null): Kaly\\Validation\\Validator",
             "matches": "public function matches(string $field, ?string $value, string $pattern): Kaly\\Validation\\Validator",
             "maxLength": "public function maxLength(string $field, ?string $value, int $max): Kaly\\Validation\\Validator",
             "minLength": "public function minLength(string $field, ?string $value, int $min): Kaly\\Validation\\Validator",
             "notBlank": "public function notBlank(string $field, ?string $value): Kaly\\Validation\\Validator",
-            "oneOf": "public function oneOf(string $field, string|int|float|bool|null $value, array $values): Kaly\\Validation\\Validator",
+            "oneOf": "public function oneOf(string $field, string|int|float|bool|null $value, array $values): Kaly\\Validation\\Validator // @param array<mixed> $values",
             "result": "public function result(): Kaly\\Validation\\ValidationResult"
         }
     },
@@ -2170,7 +2178,7 @@
             "parameters": "public readonly array $parameters"
         },
         "methods": {
-            "__construct": "public function __construct(?string $field, string $code, string $messageId, string $fallback, array $parameters = [], ?string $domain = 'validation')"
+            "__construct": "public function __construct(?string $field, string $code, string $messageId, string $fallback, array $parameters = [], ?string $domain = 'validation') // @param array<string,mixed> $parameters"
         }
     },
     "Kaly\\View\\Adapter\\KalyTplRenderer": {
@@ -2186,7 +2194,7 @@
         "methods": {
             "__construct": "public function __construct(Kaly\\Tpl\\ViewEngine $engine, ?Closure $formatterFor = null)",
             "has": "public function has(string $template): bool",
-            "render": "public function render(string $template, array $data = [], array $shared = []): string",
+            "render": "public function render(string $template, array $data = [], array $shared = []): string // @param array<string,mixed> $data; @param array<string,mixed> $shared",
             "setPath": "public function setPath(string $namespace, string $path): void"
         }
     },
@@ -2219,7 +2227,7 @@
         "methods": {
             "__construct": "public function __construct(Latte\\Engine $engine)",
             "has": "public function has(string $template): bool",
-            "render": "public function render(string $template, array $data = [], array $shared = []): string",
+            "render": "public function render(string $template, array $data = [], array $shared = []): string // @param array<string,mixed> $data; @param array<string,mixed> $shared",
             "setPath": "public function setPath(string $namespace, string $path): void"
         }
     },
@@ -2236,7 +2244,7 @@
         "methods": {
             "__construct": "public function __construct(Twig\\Environment $twig)",
             "has": "public function has(string $template): bool",
-            "render": "public function render(string $template, array $data = [], array $shared = []): string",
+            "render": "public function render(string $template, array $data = [], array $shared = []): string // @param array<string,mixed> $data; @param array<string,mixed> $shared",
             "setPath": "public function setPath(string $namespace, string $path): void"
         }
     },
@@ -2251,11 +2259,11 @@
             "Twig\\Extension\\LastModifiedExtensionInterface"
         ],
         "methods": {
-            "asset": "public function asset(array $context, string $asset): string",
-            "getFilters": "public function getFilters(): array",
-            "getFunctions": "public function getFunctions(): array",
-            "trans": "public function trans(array $context, string $message, array $parameters = [], ?string $domain = null): string",
-            "url": "public function url(array $context, string $name, array $params = []): string"
+            "asset": "public function asset(array $context, string $asset): string // @param array<string,mixed> $context",
+            "getFilters": "public function getFilters(): array // @return list<TwigFilter>",
+            "getFunctions": "public function getFunctions(): array // @return list<TwigFunction>",
+            "trans": "public function trans(array $context, string $message, array $parameters = [], ?string $domain = null): string // @param array<string,mixed> $context; @param array<string,mixed> $parameters",
+            "url": "public function url(array $context, string $name, array $params = []): string // @param array<string,mixed> $context; @param array<string,mixed> $params"
         }
     },
     "Kaly\\View\\View": {
@@ -2269,8 +2277,8 @@
             "template": "public readonly string $template"
         },
         "methods": {
-            "__construct": "public function __construct(string $template, array $data = [], int $status = 200)",
-            "of": "public static function of(string $template, array $data = [], int $status = 200): Kaly\\View\\View",
+            "__construct": "public function __construct(string $template, array $data = [], int $status = 200) // @param array<string,mixed> $data",
+            "of": "public static function of(string $template, array $data = [], int $status = 200): Kaly\\View\\View // @param array<string,mixed> $data",
             "withStatus": "public function withStatus(int $status): Kaly\\View\\View"
         }
     }

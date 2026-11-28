@@ -190,6 +190,12 @@ final class PublicApiSnapshot
             }
         }
 
+        $phpdoc = self::classDoc($class->getDocComment());
+        if ($phpdoc !== []) {
+            $description['phpdoc'] = $phpdoc;
+        }
+        $templates = self::templateNames($phpdoc['templates'] ?? []);
+
         if ($class instanceof ReflectionEnum) {
             if ($class->isBacked()) {
                 $description['backed'] = (string) $class->getBackingType();
@@ -207,17 +213,17 @@ final class PublicApiSnapshot
             }
         }
 
-        $constants = self::constants($class);
+        $constants = self::constants($class, $templates);
         if ($constants !== []) {
             $description['constants'] = $constants;
         }
 
-        $properties = self::properties($class);
+        $properties = self::properties($class, $templates);
         if ($properties !== []) {
             $description['properties'] = $properties;
         }
 
-        $methods = self::methods($class);
+        $methods = self::methods($class, $templates);
         if ($methods !== []) {
             $description['methods'] = $methods;
         }
@@ -244,9 +250,10 @@ final class PublicApiSnapshot
 
     /**
      * @param ReflectionClass<object> $class
+     * @param list<string> $templates
      * @return array<string, string>
      */
-    private static function constants(ReflectionClass $class): array
+    private static function constants(ReflectionClass $class, array $templates): array
     {
         $constants = [];
         foreach ($class->getReflectionConstants() as $constant) {
@@ -256,7 +263,7 @@ final class PublicApiSnapshot
             if (!self::isRecorded($class, $constant)) {
                 continue;
             }
-            $constants[$constant->getName()] = self::constantSignature($constant);
+            $constants[$constant->getName()] = self::constantSignature($constant, $templates);
         }
         ksort($constants);
         return $constants;
@@ -264,9 +271,10 @@ final class PublicApiSnapshot
 
     /**
      * @param ReflectionClass<object> $class
+     * @param list<string> $templates
      * @return array<string, string>
      */
-    private static function properties(ReflectionClass $class): array
+    private static function properties(ReflectionClass $class, array $templates): array
     {
         $properties = [];
         foreach ($class->getProperties() as $property) {
@@ -280,7 +288,7 @@ final class PublicApiSnapshot
             if (!self::isRecorded($class, $property)) {
                 continue;
             }
-            $properties[$property->getName()] = self::propertySignature($property);
+            $properties[$property->getName()] = self::propertySignature($property, $templates);
         }
         ksort($properties);
         return $properties;
@@ -288,9 +296,10 @@ final class PublicApiSnapshot
 
     /**
      * @param ReflectionClass<object> $class
+     * @param list<string> $templates
      * @return array<string, string>
      */
-    private static function methods(ReflectionClass $class): array
+    private static function methods(ReflectionClass $class, array $templates): array
     {
         $methods = [];
         foreach ($class->getMethods() as $method) {
@@ -304,7 +313,7 @@ final class PublicApiSnapshot
             if (!self::isRecorded($class, $method)) {
                 continue;
             }
-            $methods[$method->getName()] = self::methodSignature($method);
+            $methods[$method->getName()] = self::methodSignature($method, $templates);
         }
         ksort($methods);
         return $methods;
@@ -341,7 +350,10 @@ final class PublicApiSnapshot
         return $member->isProtected() && !$class->isFinal() && !$class->isEnum() && !$class->isInterface();
     }
 
-    private static function constantSignature(ReflectionClassConstant $constant): string
+    /**
+     * @param list<string> $templates
+     */
+    private static function constantSignature(ReflectionClassConstant $constant, array $templates): string
     {
         $parts = [];
         if ($constant->isFinal()) {
@@ -353,10 +365,19 @@ final class PublicApiSnapshot
         if ($type !== null) {
             $signature .= (string) $type . ' ';
         }
-        return $signature . $constant->getName() . ' = ' . self::value($constant->getValue());
+        return (
+            $signature
+            . $constant->getName()
+            . ' = '
+            . self::value($constant->getValue())
+            . self::varDoc($constant->getDocComment(), $templates)
+        );
     }
 
-    private static function propertySignature(ReflectionProperty $property): string
+    /**
+     * @param list<string> $templates
+     */
+    private static function propertySignature(ReflectionProperty $property, array $templates): string
     {
         $parts = [self::visibility($property)];
         if ($property->isStatic()) {
@@ -374,10 +395,13 @@ final class PublicApiSnapshot
         if ($property->hasDefaultValue()) {
             $signature .= ' = ' . self::value($property->getDefaultValue());
         }
-        return $signature;
+        return $signature . self::varDoc($property->getDocComment(), $templates);
     }
 
-    private static function methodSignature(ReflectionMethod $method): string
+    /**
+     * @param list<string> $templates
+     */
+    private static function methodSignature(ReflectionMethod $method, array $templates): string
     {
         $parts = [];
         if ($method->isAbstract()) {
@@ -405,6 +429,10 @@ final class PublicApiSnapshot
         $return = $method->getReturnType();
         if ($return !== null) {
             $signature .= ': ' . (string) $return;
+        }
+        $phpdoc = self::methodDoc($method->getDocComment(), $templates);
+        if ($phpdoc !== '') {
+            $signature .= ' // ' . $phpdoc;
         }
         return $signature;
     }
@@ -435,6 +463,192 @@ final class PublicApiSnapshot
             return (string) $parameter->getDefaultValueConstantName();
         }
         return self::value($parameter->getDefaultValue());
+    }
+
+    /**
+     * Contractual class tags: templates and generic ancestry. Descriptions are
+     * dropped; only the normalized type matters.
+     *
+     * @return array{templates?: list<string>, extends?: string, implements?: string}
+     */
+    private static function classDoc(string|false $doc): array
+    {
+        $contract = [];
+        $templates = [];
+        foreach (self::docTags($doc) as [$tag, $body]) {
+            if (str_starts_with($tag, 'template')) {
+                $templates[] = self::normalize($body);
+                continue;
+            }
+            if ($tag === 'extends' || $tag === 'implements') {
+                [$type] = self::leadingType($body);
+                if ($type !== '') {
+                    $contract[$tag] = self::normalize($type);
+                }
+            }
+        }
+        if ($templates !== []) {
+            $contract['templates'] = $templates;
+        }
+        return $contract;
+    }
+
+    /**
+     * Contractual method tags, as a readable suffix: templates, generic
+     * parameters and return types that the native signature cannot express.
+     *
+     * @param list<string> $inheritedTemplates
+     */
+    private static function methodDoc(string|false $doc, array $inheritedTemplates): string
+    {
+        $tags = self::docTags($doc);
+        $templateBodies = $inheritedTemplates;
+        foreach ($tags as [$tag, $body]) {
+            if (str_starts_with($tag, 'template')) {
+                $templateBodies[] = self::normalize($body);
+            }
+        }
+        $templates = self::templateNames($templateBodies);
+
+        $contract = [];
+        foreach ($tags as [$tag, $body]) {
+            if (str_starts_with($tag, 'template')) {
+                $contract[] = '@' . $tag . ' ' . self::normalize($body);
+                continue;
+            }
+            if ($tag === 'param') {
+                [$type, $rest] = self::leadingType($body);
+                if (!self::isContractualType($type, $templates) || preg_match('/^\$([A-Za-z_][A-Za-z0-9_]*)/', $rest, $match) !== 1) {
+                    continue;
+                }
+                $contract[] = '@param ' . self::normalize($type) . ' $' . $match[1];
+                continue;
+            }
+            if ($tag === 'return') {
+                [$type] = self::leadingType($body);
+                if (self::isContractualType($type, $templates)) {
+                    $contract[] = '@return ' . self::normalize($type);
+                }
+            }
+        }
+        return implode('; ', $contract);
+    }
+
+    /**
+     * Contractual property or constant tag, as a readable suffix.
+     *
+     * @param list<string> $templates
+     */
+    private static function varDoc(string|false $doc, array $templates): string
+    {
+        foreach (self::docTags($doc) as [$tag, $body]) {
+            if ($tag !== 'var') {
+                continue;
+            }
+            [$type] = self::leadingType($body);
+            if (self::isContractualType($type, $templates)) {
+                return ' // @var ' . self::normalize($type);
+            }
+        }
+        return '';
+    }
+
+    /**
+     * @return list<array{string, string}>
+     */
+    private static function docTags(string|false $doc): array
+    {
+        if (!is_string($doc)) {
+            return [];
+        }
+        $tags = [];
+        foreach (preg_split('/\R/', $doc) ?: [] as $line) {
+            $line = ltrim(trim($line), '* ');
+            if (
+                preg_match('/^@(template(?:-covariant|-contravariant)?|extends|implements|param|return|var)\b(.*)$/', $line, $match) === 1
+            ) {
+                $tags[] = [$match[1], trim($match[2])];
+            }
+        }
+        return $tags;
+    }
+
+    /**
+     * The leading type of a PHPDoc tag: stops at the first space outside
+     * generics, array shapes, callable signatures and parentheses.
+     *
+     * @return array{string, string} The type and the remaining text
+     */
+    private static function leadingType(string $text): array
+    {
+        $text = trim($text);
+        $depth = 0;
+        $length = strlen($text);
+        $index = 0;
+        for (; $index < $length; $index++) {
+            $character = $text[$index];
+            if (str_contains('<{([', $character)) {
+                $depth++;
+                continue;
+            }
+            if (str_contains('>})]', $character)) {
+                $depth = max(0, $depth - 1);
+                continue;
+            }
+            if ($depth === 0 && ($character === ' ' || $character === "\t")) {
+                break;
+            }
+        }
+        return [substr($text, 0, $index), ltrim(substr($text, $index))];
+    }
+
+    /**
+     * A type is contractual in PHPDoc when it carries more than the native
+     * signature: generics, array shapes, class strings or refined scalars.
+     */
+    /**
+     * A type is contractual in PHPDoc when it carries more than the native
+     * signature: generics, array shapes, class strings, refined scalars or a
+     * template variable.
+     *
+     * @param list<string> $templates
+     */
+    private static function isContractualType(string $type, array $templates): bool
+    {
+        if (
+            str_contains($type, '<')
+            || str_contains($type, '{')
+            || str_contains($type, 'class-string')
+            || str_starts_with($type, 'non-empty-')
+        ) {
+            return true;
+        }
+        foreach ($templates as $template) {
+            if (preg_match('/\b' . preg_quote($template, '/') . '\b/', $type) === 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @param list<string> $templates
+     * @return list<string>
+     */
+    private static function templateNames(array $templates): array
+    {
+        $names = [];
+        foreach ($templates as $template) {
+            if (preg_match('/^([A-Za-z_][A-Za-z0-9_]*)/', $template, $match) === 1) {
+                $names[] = $match[1];
+            }
+        }
+        return $names;
+    }
+
+    private static function normalize(string $text): string
+    {
+        return ltrim(trim((string) preg_replace('/\s+/', ' ', $text)), '\\');
     }
 
     private static function value(mixed $value): string

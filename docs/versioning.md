@@ -56,8 +56,13 @@ only: `@internal` classes and members and the experimental symbols listed above
 are excluded. It captures class kind and modifiers, inheritance and interfaces,
 public members (and protected members of classes that can be extended), constant
 values, enum cases, parameter names and order, types and nullability, default
-values, and by-reference or variadic parameters. It does not capture method
-bodies, private members or PHPDoc generics.
+values, and by-reference or variadic parameters. It also captures contractual
+PHPDoc generics: `@template`, generic `@param`/`@return`/`@var`,
+`@extends` and `@implements`, normalized without their descriptions. It does not
+capture method bodies or private members. The opt-in global functions of
+`Debug/functions.php` (`d()`/`dd()`) are not reflected: loading that file would
+collide with Symfony VarDumper, and a dedicated test guards their signatures
+instead.
 
 The generator fails when a stable signature references an `@internal` or
 experimental symbol: that is a leak to resolve, not a reason to promise the

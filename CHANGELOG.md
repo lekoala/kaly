@@ -15,7 +15,9 @@
   `tests/Contract/fixtures/public-api.json`. `composer api:dump` regenerates it
   from `src/` and `composer api:check` (run in CI) fails when a stable symbol
   changes shape without the snapshot being reviewed. `@internal` and
-  experimental symbols are excluded.
+  experimental symbols are excluded. The snapshot also captures contractual
+  PHPDoc generics, and the generator has its own fixture tests for exclusions,
+  protected members, signature changes and internal type leaks.
 - **Breaking:** `Kaly\I18n\LocaleResolver` is `final readonly`; its
   `setDefaultLocale()` and `setAllowedLocales()` setters are removed. Configure
   it through the constructor, or let `App::locales()`/`APP_LOCALES` build it.
