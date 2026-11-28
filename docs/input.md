@@ -274,10 +274,15 @@ to `null` if the type allows it, otherwise it is a 400.
 An **empty value counts as missing** for every type but `string`: a form posts all of
 its empty fields, so `?page=` means "no page", not "page is the empty string".
 
-`DateTimeImmutable`, nested inputs and value objects are left out until the convention
-for each is decided explicitly. A property the mapper cannot build throws a
-`LogicException`: it would fail for every single client, so it is a programming error,
-not a bad request.
+Request inputs describe the HTTP boundary, not the domain model. The default
+mapper deliberately supports a small set of predictable conversions, so
+`DateTimeImmutable`, nested inputs and value objects are not converted
+automatically: building a value object is the responsibility of application code,
+from inputs the mapper has already typed and validated. An application that needs
+richer mapping provides its own `Kaly\Http\Input\InputMapperInterface`.
+
+A property the mapper cannot build throws a `LogicException`: it would fail for
+every single client, so it is a programming error, not a bad request.
 
 Bind your own `Kaly\Http\Input\InputMapperInterface` to replace the whole thing.
 
