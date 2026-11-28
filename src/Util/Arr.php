@@ -93,18 +93,62 @@ final class Arr
     }
 
     /**
-     * Filter a list, keeping it a list.
+     * Filter any array, returning a reindexed list.
      *
      * Unlike array_filter, keys are never preserved: the result is always
      * reindexed, so it still serializes as a JSON array instead of an object.
+     * Associative inputs are accepted; their keys are discarded.
      *
      * @template T
-     * @param list<T> $list
+     * @param array<array-key,T> $values
      * @param callable(T): bool $predicate
      * @return list<T>
      */
-    public static function filterList(array $list, callable $predicate): array
+    public static function filterList(array $values, callable $predicate): array
     {
-        return array_values(array_filter($list, $predicate));
+        return array_values(array_filter($values, $predicate));
+    }
+
+    /**
+     * Remove null values, returning a reindexed list.
+     *
+     * Only null is dropped: false, 0 and '' are values and stay. The
+     * narrowing is explicit so static analyzers carry T through.
+     *
+     * @template T
+     * @param array<array-key,T|null> $values
+     * @return list<T>
+     */
+    public static function nonNullList(array $values): array
+    {
+        $result = [];
+        foreach ($values as $value) {
+            if ($value !== null) {
+                $result[] = $value;
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * Keep instances of a class or interface, returning a reindexed list.
+     *
+     * Associative inputs are accepted; their keys are discarded and the
+     * order is preserved. Matching subclasses are accepted.
+     *
+     * @template T of object
+     * @param array<array-key,mixed> $values
+     * @param class-string<T> $type
+     * @return list<T>
+     */
+    public static function instancesOfList(array $values, string $type): array
+    {
+        $result = [];
+        foreach ($values as $value) {
+            if ($value instanceof $type) {
+                $result[] = $value;
+            }
+        }
+        return $result;
     }
 }

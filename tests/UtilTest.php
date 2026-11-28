@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Kaly\Tests;
 
+use ArrayObject;
 use Kaly\Util\Arr;
 use Kaly\Util\Fs;
 use Kaly\Util\Str;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 
 class UtilTest extends TestCase
 {
@@ -152,7 +154,35 @@ class UtilTest extends TestCase
             ['b', 'd'],
             Arr::filterList(['a', 'b', 'c', 'd'], static fn(string $value): bool => $value === 'b' || $value === 'd'),
         );
+        // Associative inputs are accepted; their keys are discarded
+        $this->assertSame(
+            ['b', 'd'],
+            Arr::filterList(
+                ['first' => 'a', 'second' => 'b', 'third' => 'c', 'fourth' => 'd'],
+                static fn(string $value): bool => $value === 'b' || $value === 'd',
+            ),
+        );
         $this->assertSame([], Arr::filterList([], static fn(mixed $value): bool => true));
+    }
+
+    public function testArrNonNullListDropsOnlyNull(): void
+    {
+        $this->assertSame(['a', 0, false, ''], Arr::nonNullList(['a', null, 0, false, '', null]));
+        // Associative inputs keep their order and are reindexed
+        $this->assertSame(['a', 'b'], Arr::nonNullList(['first' => 'a', 'skip' => null, 'second' => 'b']));
+        $this->assertSame([], Arr::nonNullList([]));
+    }
+
+    public function testArrInstancesOfListKeepsMatchingInstances(): void
+    {
+        $first = new stdClass();
+        $subclass = new class extends stdClass {};
+        $other = new ArrayObject();
+        $this->assertSame(
+            [$first, $subclass],
+            Arr::instancesOfList(['first' => $first, 'other' => $other, 'value' => 'nope', 'subclass' => $subclass], stdClass::class),
+        );
+        $this->assertSame([], Arr::instancesOfList([], stdClass::class));
     }
 
     public function testArrSplitList(): void

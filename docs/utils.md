@@ -70,6 +70,8 @@ persistence codec.
 
 ## Values in, values out
 
+The boundary is deliberate: **Types narrows, Cast converts, Arr transforms.**
+
 - `Kaly\Util\Json` owns the JSON boundary: strict encode/decode with shape
   assertions (`decodeMap()` / `decodeList()`), plus a small `*Relaxed`
   family for hand-written config.
@@ -78,6 +80,10 @@ persistence codec.
   domain dates, ids — stays in the domain.
 - `Kaly\Util\Cast` coerces loose input (form fields, env vars, url segments)
   and returns `null` on failure instead of throwing.
+- `Kaly\Util\Arr` transforms native arrays. `filterList()`, `nonNullList()`
+  and `instancesOfList()` accept a list or a map and always return a
+  reindexed `list<T>`; associative keys are discarded and order is preserved.
+  `splitList()` parses a separated string.
 - `Kaly\Util\Assert` guarantees an expected invariant: it returns the narrowed
   value or throws `Kaly\Ex`. Reserve it for data expected to
   be valid at that point (`$id = Assert::positiveInteger($data['id'] ?? null)`);

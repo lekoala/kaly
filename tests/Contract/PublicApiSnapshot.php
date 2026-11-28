@@ -472,14 +472,10 @@ final class PublicApiSnapshot
         if ($declaring === null) {
             return $string;
         }
-        $string =
-            preg_replace_callback('/(?<![A-Za-z0-9_])self(?![A-Za-z0-9_])/', static fn(): string => $declaring->getName(), $string)
-            ?? $string;
+        $string = preg_replace('/(?<![A-Za-z0-9_])self(?![A-Za-z0-9_])/', $declaring->getName(), $string) ?? $string;
         $parent = $declaring->getParentClass();
         if ($parent !== false) {
-            $string =
-                preg_replace_callback('/(?<![A-Za-z0-9_])parent(?![A-Za-z0-9_])/', static fn(): string => $parent->getName(), $string)
-                ?? $string;
+            $string = preg_replace('/(?<![A-Za-z0-9_])parent(?![A-Za-z0-9_])/', $parent->getName(), $string) ?? $string;
         }
         return $string;
     }

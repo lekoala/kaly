@@ -1954,9 +1954,11 @@
             "final"
         ],
         "methods": {
-            "filterList": "public static function filterList(array $list, callable $predicate): array // @template T; @param list<T> $list; @return list<T>",
+            "filterList": "public static function filterList(array $values, callable $predicate): array // @template T; @param array<array-key,T> $values; @return list<T>",
+            "instancesOfList": "public static function instancesOfList(array $values, string $type): array // @template T of object; @param array<array-key,mixed> $values; @param class-string<T> $type; @return list<T>",
             "mapAssoc": "public static function mapAssoc(callable $callback, array $array): array // @param array<mixed> $array; @return array<mixed>",
             "mergeDistinct": "public static function mergeDistinct(array $arr1, array $arr2, bool $deep = true): array // @param array<array-key,mixed> $arr1; @param array<array-key,mixed> $arr2; @return array<array-key,mixed>",
+            "nonNullList": "public static function nonNullList(array $values): array // @template T; @param array<array-key,T|null> $values; @return list<T>",
             "splitList": "public static function splitList(string $value, string $separator = ','): array // @return list<string>"
         }
     },
