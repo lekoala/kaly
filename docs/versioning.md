@@ -59,6 +59,10 @@ values, enum cases, parameter names and order, types and nullability, default
 values, and by-reference or variadic parameters. It does not capture method
 bodies, private members or PHPDoc generics.
 
+The generator fails when a stable signature references an `@internal` or
+experimental symbol: that is a leak to resolve, not a reason to promise the
+internal symbol.
+
 A snapshot diff is a contract review, not a rejection. Adding a class is minor;
 removing a symbol, renaming a public parameter or adding a required method to an
 implementable interface is major. The snapshot protects the shape, not the

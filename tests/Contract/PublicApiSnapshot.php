@@ -51,18 +51,42 @@ final class PublicApiSnapshot
     public static function collect(string $srcDir): array
     {
         $symbols = [];
+        $excluded = [];
         foreach (self::declaredNames($srcDir) as $name) {
             if (!class_exists($name) && !interface_exists($name) && !trait_exists($name) && !enum_exists($name)) {
                 throw new RuntimeException("Declared symbol '{$name}' cannot be loaded");
             }
             $class = enum_exists($name) ? new ReflectionEnum($name) : new ReflectionClass($name);
             if (self::isExcluded($class)) {
+                $excluded[] = $name;
                 continue;
             }
             $symbols[$name] = self::describe($class);
         }
+        self::assertNoInternalLeak($symbols, $excluded);
         ksort($symbols);
         return $symbols;
+    }
+
+    /**
+     * A stable signature must not expose a symbol that is not promised: that
+     * would make the internal or experimental symbol part of the contract
+     * through the back door.
+     *
+     * @param array<string, array<string, mixed>> $symbols
+     * @param list<string> $excluded
+     */
+    private static function assertNoInternalLeak(array $symbols, array $excluded): void
+    {
+        foreach ($symbols as $owner => $description) {
+            $shape = json_encode($description, JSON_THROW_ON_ERROR);
+            foreach ($excluded as $symbol) {
+                $pattern = '/(?<![A-Za-z0-9_\\\\])' . preg_quote($symbol, '/') . '(?![A-Za-z0-9_])/';
+                if (preg_match($pattern, $shape) === 1) {
+                    throw new RuntimeException("Stable symbol '{$owner}' references internal or experimental '{$symbol}'");
+                }
+            }
+        }
     }
 
     /**
