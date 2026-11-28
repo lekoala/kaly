@@ -42,8 +42,9 @@ The public surface is derived, not maintained by hand. In order of priority:
 
 The witness application confirms, it does not promote: if it touches an
 `@internal` or experimental symbol, that is a friction to resolve, not a reason
-to promise the symbol. The 1.0 surface is extracted from these three sources,
-then reviewed. See the [inventory](#inventory-v0) for the current state.
+to promise the symbol. A witness may be an existing application; it does not have
+to be a project built for Kaly. The 1.0 surface is extracted from these three
+sources, then reviewed. See the [inventory](#inventory-v0) for the current state.
 
 ## Public API snapshot
 
@@ -176,10 +177,11 @@ is recorded so that it is not reopened.
 
 ## Inventory v0
 
-A first pass, extracted from `docs/` and `src/` before the witness application
-exists. It lists entry points and the interfaces applications implement, to spot
-early any `@internal` symbol used as an extension point. Fine classification
-waits for the witness application.
+A first pass, extracted from `docs/` and `src/` before the final classification.
+It lists entry points and the interfaces applications implement, to spot early any
+`@internal` symbol used as an extension point. The [snapshot](#public-api-snapshot)
+records the shape of the current surface; assigning each symbol its final tier is
+the next review step, not something the snapshot decides.
 
 ### Entry points
 
