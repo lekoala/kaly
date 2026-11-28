@@ -88,12 +88,12 @@ class ConcurrentRequestTest extends TestCase
     {
         $suspend = new class implements MiddlewareInterface {
             /**
-             * @var array<string,string>
+             * @var array<string,int>
              */
             public array $ctxBefore = [];
 
             /**
-             * @var array<string,string>
+             * @var array<string,int>
              */
             public array $ctxAfter = [];
 
@@ -101,14 +101,14 @@ class ConcurrentRequestTest extends TestCase
             {
                 $label = $request->getHeaderLine('X-Probe');
                 $ctx = HttpContext::from($request);
-                $this->ctxBefore[$label] = spl_object_hash($ctx);
+                $this->ctxBefore[$label] = spl_object_id($ctx);
 
                 Fiber::suspend();
 
                 // After the other fiber ran its own cycle, our context must be
                 // untouched and still attached to our request.
                 $resumed = HttpContext::from($request);
-                $this->ctxAfter[$label] = spl_object_hash($resumed);
+                $this->ctxAfter[$label] = spl_object_id($resumed);
                 if ($resumed !== $ctx) {
                     throw new \LogicException('HttpContext changed across Fiber suspension');
                 }
