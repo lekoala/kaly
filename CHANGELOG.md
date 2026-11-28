@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.11.0 - 2026-11-28
+
+- **Breaking (named arguments):** `Arr::filterList()` accepts any array
+  (`array<array-key,T>`), not only a list, and its first parameter is renamed
+  `$values`. Associative keys are discarded and the result is still a
+  reindexed `list<T>`.
+- `Arr::nonNullList()` removes only null values and returns a `list<T>`;
+  `false`, `0` and `''` are preserved.
+- `Arr::instancesOfList()` keeps instances of a class or interface from any
+  array and returns a `list<T>`. `Types::instancesOf()` delegates to it and
+  keeps rejecting non-list inputs.
+- `Arr::uniqueList()` deduplicates int, string and enum values by strict
+  equality, preserving the order of first occurrence. It is deliberately not
+  a drop-in replacement for `array_unique()`: `1` and `'1'` stay distinct, and
+  unsupported values raise `Kaly\Ex`.
+- `Types::nonEmptyStringOrNull()` narrows a present, non-empty string;
+  `Types::stringsOf()` and `Types::arraysOf()` narrow the elements of a
+  decoded list without a local `@var` assertion.
+- The utilities keep three responsibilities: `Types` narrows, `Cast` converts,
+  `Arr` transforms.
+
 ## 0.10.0 - 2026-11-28
 
 - **Breaking (dependency upgrade):** Kaly requires `lekoala/kaly-di` `^0.6`.

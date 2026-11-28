@@ -70,7 +70,7 @@ persistence codec.
 
 ## Values in, values out
 
-The boundary is deliberate: **Types narrows, Cast converts, Arr transforms.**
+The boundary is deliberate: **Types narrows. Cast converts. Arr transforms.**
 
 - `Kaly\Util\Json` owns the JSON boundary: strict encode/decode with shape
   assertions (`decodeMap()` / `decodeList()`), plus a small `*Relaxed`

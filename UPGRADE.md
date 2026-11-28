@@ -4,6 +4,28 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## 0.11: typed list helpers
+
+### `Arr::filterList()` accepts any array
+
+The first parameter is now `array<array-key,T>` and is named `$values`. A map
+is accepted, its keys are discarded, and the result is always a reindexed
+`list<T>`. A call using named arguments renames `list:` to `values:`.
+
+### `Arr::uniqueList()` is not `array_unique()`
+
+`uniqueList()` deduplicates int, string and enum values by strict equality,
+preserving the order of first occurrence. It is not a drop-in replacement for
+`array_values(array_unique(...))`:
+
+- `1` and `'1'` are distinct, as are `'1'` and `'01'`;
+- enum cases are compared by identity, so cases from different enums never
+  collide even when their backing values are equal;
+- `false`, `null`, floats, arrays, resources and arbitrary objects are
+  rejected with `Kaly\Ex` instead of being converted.
+
+Classify each native `array_unique()` call before migrating it.
+
 ## 0.10: internal kernel and immutable locales
 
 ### Kernel is internal plumbing
