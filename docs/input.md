@@ -267,6 +267,9 @@ so the kernel turns them into responses on its own.
 | `bool` | `1/0`, `true/false`, `on/off`, `yes/no` |
 | `array` | a real array — `?tag[]=a&tag[]=b`, never a separator convention |
 | backed enum | a value matching one of its cases |
+| `Brick\DateTime\LocalDate` (optional) | `YYYY-MM-DD`, year `0001`–`9999` |
+| `Brick\DateTime\LocalTime` (optional) | `HH:MM`, optionally `:SS` and a fractional part |
+| `Brick\DateTime\LocalDateTime` (optional) | `YYYY-MM-DDTHH:MM`, optionally seconds and a fractional part |
 
 Plus nullability and default values. A missing property falls back to its default, then
 to `null` if the type allows it, otherwise it is a 400.
@@ -274,12 +277,19 @@ to `null` if the type allows it, otherwise it is a 400.
 An **empty value counts as missing** for every type but `string`: a form posts all of
 its empty fields, so `?page=` means "no page", not "page is the empty string".
 
+The three civil types require the optional [`brick/date-time`](https://github.com/brick/date-time) package. They accept
+exactly the HTML `date`, `time` and `datetime-local` shapes above; Brick then validates the calendar (leap years, month
+lengths). They carry no timezone, so mapping never applies the PHP default timezone and never converts an instant.
+`DateTimeImmutable` stays unsupported: an instant and a civil value are different things. Without Brick installed,
+these types remain unsupported like any other object type.
+
 Request inputs describe the HTTP boundary, not the domain model. The default
 mapper deliberately supports a small set of predictable conversions, so
-`DateTimeImmutable`, nested inputs and value objects are not converted
+`DateTimeImmutable`, nested inputs and application value objects are not converted
 automatically: building a value object is the responsibility of application code,
-from inputs the mapper has already typed and validated. An application that needs
-richer mapping provides its own `Kaly\Http\Input\InputMapperInterface`.
+from inputs the mapper has already typed and validated. The explicit exception is
+the optional Brick civil trio above, whose wire formats are standard HTML fields.
+An application that needs richer mapping provides its own `Kaly\Http\Input\InputMapperInterface`.
 
 A property the mapper cannot build throws a `LogicException`: it would fail for
 every single client, so it is a programming error, not a bad request.

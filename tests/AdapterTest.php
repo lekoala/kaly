@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Kaly\Tests;
 
+use Brick\DateTime\LocalDate;
+use Brick\DateTime\LocalDateTime;
+use Brick\DateTime\LocalTime;
 use Kaly\Http\Exception\NotFoundException;
 use Kaly\I18n\LocalizedTranslator;
 use Kaly\I18n\Translator;
@@ -125,17 +128,17 @@ final class TaggedFormatter implements ValueFormatter
         private readonly string $tag,
     ) {}
 
-    public function date(\DateTimeInterface|string|null $value, string $style = 'medium'): string
+    public function date(\DateTimeInterface|LocalDate|string|null $value, string $style = 'medium'): string
     {
         return $this->tag . ':date';
     }
 
-    public function time(\DateTimeInterface|string|null $value, string $style = 'short'): string
+    public function time(\DateTimeInterface|LocalTime|string|null $value, string $style = 'short'): string
     {
         return $this->tag . ':time';
     }
 
-    public function datetime(\DateTimeInterface|string|null $value, string $style = 'medium'): string
+    public function datetime(\DateTimeInterface|LocalDateTime|string|null $value, string $style = 'medium'): string
     {
         return $this->tag . ':datetime';
     }

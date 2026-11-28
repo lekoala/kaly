@@ -4,6 +4,17 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## 0.12: optional Brick civil dates
+
+### kaly-tpl 0.5 widens the formatter signatures
+
+`lekoala/kaly-tpl` 0.5 accepts `Brick\DateTime\LocalDate`, `LocalTime` and
+`LocalDateTime` in `date()`, `time()` and `datetime()`. A custom
+`ValueFormatter` implementation must widen the same three parameter unions,
+or declare `mixed` when the application does not install Brick. Kaly does not
+require `brick/date-time`; the default `InputMapper` recognizes the same civil
+types only when the package is installed.
+
 ## 0.11: typed list helpers
 
 ### `Arr::filterList()` accepts any array

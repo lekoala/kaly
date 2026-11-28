@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Kaly\Http\Input;
 
 use BackedEnum;
+use Brick\DateTime\DateTimeException;
+use Brick\DateTime\LocalDate;
+use Brick\DateTime\LocalDateTime;
+use Brick\DateTime\LocalTime;
 use Kaly\Util\Cast;
 use Kaly\Validation\ValidationResult;
 use Kaly\Validation\Validator;
@@ -207,6 +211,42 @@ final class InputMapper implements InputMapperInterface
                 /** @var class-string<BackedEnum> $typeName */
                 return $this->toEnum($parameter, $typeName, $value);
             }
+            // Civil values from the optional brick/date-time package. Their
+            // HTTP representations are the HTML date, time and datetime-local
+            // values; Brick validates the calendar after this shape check.
+            if (is_a($typeName, LocalDate::class, true)) {
+                return $this->toCivil(
+                    $parameter,
+                    $typeName,
+                    $value,
+                    '/^(?!0000-)[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',
+                    'type_date',
+                    'This value must be a date (YYYY-MM-DD)',
+                    LocalDate::parse(...),
+                );
+            }
+            if (is_a($typeName, LocalTime::class, true)) {
+                return $this->toCivil(
+                    $parameter,
+                    $typeName,
+                    $value,
+                    '/^[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,9})?)?$/D',
+                    'type_time',
+                    'This value must be a time (HH:MM)',
+                    LocalTime::parse(...),
+                );
+            }
+            if (is_a($typeName, LocalDateTime::class, true)) {
+                return $this->toCivil(
+                    $parameter,
+                    $typeName,
+                    $value,
+                    '/^(?!0000-)[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,9})?)?$/D',
+                    'type_datetime',
+                    'This value must be a date and time (YYYY-MM-DDTHH:MM)',
+                    LocalDateTime::parse(...),
+                );
+            }
             throw $this->unsupported($parameter);
         }
 
@@ -313,6 +353,33 @@ final class InputMapper implements InputMapperInterface
         return [$case, null];
     }
 
+    /**
+     * @param callable(string): mixed $parse
+     * @return array{0: mixed, 1: ?Violation}
+     */
+    private function toCivil(
+        ReflectionParameter $parameter,
+        string $type,
+        mixed $value,
+        string $pattern,
+        string $code,
+        string $fallback,
+        callable $parse,
+    ): array {
+        if ($value instanceof $type) {
+            return [$value, null];
+        }
+        if (!is_string($value) || preg_match($pattern, $value) !== 1) {
+            return [null, $this->invalid($parameter, $code, $fallback)];
+        }
+
+        try {
+            return [$parse($value), null];
+        } catch (DateTimeException) {
+            return [null, $this->invalid($parameter, $code, $fallback)];
+        }
+    }
+
     private function isType(ReflectionParameter $parameter, string $name): bool
     {
         $type = $parameter->getType();
@@ -332,7 +399,7 @@ final class InputMapper implements InputMapperInterface
     {
         $class = $parameter->getDeclaringClass();
         return new LogicException(sprintf(
-            "Input property '%s' of %s has an unsupported type %s, supported: string, int, float, bool, array, backed enums",
+            "Input property '%s' of %s has an unsupported type %s, supported: string, int, float, bool, array, backed enums, and brick/date-time civil types when installed",
             $parameter->getName(),
             $class !== null ? $class->getName() : '(unknown)',
             (string) $parameter->getType(),

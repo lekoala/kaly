@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Kaly\Tests;
 
+use Brick\DateTime\LocalDate;
+use Brick\DateTime\LocalDateTime;
+use Brick\DateTime\LocalTime;
 use Kaly\Http\Input\InputException;
 use Kaly\Http\Input\InputMapper;
 use Kaly\Http\Input\InputResult;
 use Kaly\Http\Input\RequestInput;
 use Kaly\Http\Input\ValidationException;
+use Kaly\Tests\Mocks\CivilDateInput;
 use Kaly\Tests\Mocks\FullInput;
 use Kaly\Tests\Mocks\OrderStatus;
 use Kaly\Tests\Mocks\PaginationInput;
@@ -322,6 +326,149 @@ class InputMapperTest extends TestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('unsupported type');
         $this->map(['when' => '2026-01-01'], null, UnsupportedInput::class);
+    }
+
+    public function testCivilDateTypesAreMappedFromWebFormats(): void
+    {
+        $input = $this->map(
+            [
+                'date' => '2024-02-29',
+                'time' => '14:30:45.123',
+                'dateTime' => '2024-02-29T14:30:45.123',
+            ],
+            null,
+            CivilDateInput::class,
+        );
+
+        $this->assertInstanceOf(CivilDateInput::class, $input);
+        $this->assertSame('2024-02-29', (string) $input->date);
+        $this->assertSame('14:30:45.123', (string) $input->time);
+        $this->assertSame('2024-02-29T14:30:45.123', (string) $input->dateTime);
+        $this->assertNull($input->optional);
+    }
+
+    public function testCivilDateTypesRejectNonWebRepresentations(): void
+    {
+        $valid = [
+            'date' => '2024-02-29',
+            'time' => '14:30',
+            'dateTime' => '2024-02-29T14:30',
+        ];
+        $cases = [
+            ['date',     '2023-02-29',             'type_date'],
+            ['date',     'tomorrow',               'type_date'],
+            ['date',     '2024-02-29T14:30',       'type_date'],
+            ['date',     '-0001-01-01',            'type_date'],
+            ['date',     '0000-01-01',             'type_date'],
+            ['date',     '10000-01-01',            'type_date'],
+            ['time',     '24:00',                  'type_time'],
+            ['time',     '14:60',                  'type_time'],
+            ['time',     '2:30 pm',                'type_time'],
+            ['dateTime', '2024-02-29 14:30',       'type_datetime'],
+            ['dateTime', '2024-02-29T14:30+01:00', 'type_datetime'],
+        ];
+
+        foreach ($cases as [$field, $value, $code]) {
+            try {
+                $this->map(array_replace($valid, [$field => $value]), null, CivilDateInput::class);
+                $this->fail(sprintf('%s should have been rejected', $value));
+            } catch (InputException $exception) {
+                $violation = $exception->validation()->violations()[0];
+                $this->assertSame($field, $violation->field);
+                $this->assertSame($code, $violation->code);
+            }
+        }
+    }
+
+    public function testCivilDateTypesReportAllInvalidFields(): void
+    {
+        $result = $this->mapResult(['date' => 'no', 'time' => 'no', 'dateTime' => 'no'], null, CivilDateInput::class);
+
+        $this->assertFalse($result->isValid());
+        $this->assertNull($result->input());
+        $this->assertSame(
+            ['type_date', 'type_time', 'type_datetime'],
+            array_map(static fn($violation) => $violation->code, $result->validation()->violations()),
+        );
+    }
+
+    public function testCivilDateTypesDoNotUseTheDefaultTimezone(): void
+    {
+        $previous = date_default_timezone_get();
+        date_default_timezone_set('Pacific/Auckland');
+
+        try {
+            $input = $this->map(
+                [
+                    'date' => '2026-11-28',
+                    'time' => '23:30',
+                    'dateTime' => '2026-11-28T23:30',
+                ],
+                null,
+                CivilDateInput::class,
+            );
+        } finally {
+            date_default_timezone_set($previous);
+        }
+
+        $this->assertInstanceOf(CivilDateInput::class, $input);
+        $this->assertSame('2026-11-28', (string) $input->date);
+        $this->assertSame('23:30', (string) $input->time);
+        $this->assertSame('2026-11-28T23:30', (string) $input->dateTime);
+    }
+
+    public function testCivilDateInstancesAreAcceptedAsIs(): void
+    {
+        $date = LocalDate::of(2026, 11, 28);
+        $time = LocalTime::of(14, 30);
+        $dateTime = LocalDateTime::of(2026, 11, 28, 14, 30);
+
+        $input = $this->map(
+            [],
+            [
+                'date' => $date,
+                'time' => $time,
+                'dateTime' => $dateTime,
+            ],
+            CivilDateInput::class,
+        );
+
+        $this->assertInstanceOf(CivilDateInput::class, $input);
+        $this->assertSame($date, $input->date);
+        $this->assertSame($time, $input->time);
+        $this->assertSame($dateTime, $input->dateTime);
+    }
+
+    public function testEmptyCivilDateFormValuesAreAbsent(): void
+    {
+        $input = $this->map(
+            [
+                'date' => '2026-11-28',
+                'time' => '14:30',
+                'dateTime' => '2026-11-28T14:30',
+                'optional' => '',
+            ],
+            null,
+            CivilDateInput::class,
+        );
+
+        $this->assertInstanceOf(CivilDateInput::class, $input);
+        $this->assertNull($input->optional);
+    }
+
+    public function testEmptyCivilDateJsonValuesAreInvalid(): void
+    {
+        $request = (new ServerRequest('POST', '/'))
+            ->withHeader('Content-Type', 'application/json')
+            ->withParsedBody([
+                'date' => '',
+                'time' => '14:30',
+                'dateTime' => '2026-11-28T14:30',
+            ]);
+
+        $result = (new InputMapper())->mapResult($request, CivilDateInput::class);
+
+        $this->assertSame('type_date', $result->validation()->violations()[0]->code);
     }
 
     public function testBodyOnlyInputWorksWithoutAQueryString(): void

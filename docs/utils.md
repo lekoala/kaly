@@ -54,7 +54,10 @@ Conventions to know:
 
 What it is not: durations, arithmetic, calendars, humanization and rich
 `LocalDate` modeling stay out. Reach for `brick/date-time`, `bakame/tokei`
-or Carbon instead — all three are listed in `suggest`.
+or Carbon instead — all three are listed in `suggest`. The default
+`InputMapper` builds Brick's `LocalDate`, `LocalTime` and `LocalDateTime`
+from their HTML representations when that package is installed; `Dates`
+itself keeps returning native `DateTimeImmutable` values.
 
 ### Parsing vs. application conventions
 

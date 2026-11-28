@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.12.0 - 2026-11-28
+
+- **Optional civil date input.** When `brick/date-time` is installed, the
+  default `InputMapper` builds `LocalDate`, `LocalTime` and `LocalDateTime`
+  from the HTML `date`, `time` and `datetime-local` representations. The
+  values carry no timezone, so mapping never applies the PHP default timezone
+  or converts an instant. Invalid values stay 400 mapping errors; business
+  rules stay 422 validation errors.
+- The accepted shapes are explicit: four-digit years, `YYYY-MM-DD`,
+  `HH:MM[:SS[.fraction]]` and `YYYY-MM-DDTHH:MM[:SS[.fraction]]`. Brick then
+  validates leap years and month lengths. Without the package the three types
+  remain unsupported, as before.
+- `lekoala/kaly-tpl` dev dependency moves to `^0.5`, which formats the same
+  civil types in templates without applying the display timezone.
+
 ## 0.11.0 - 2026-11-28
 
 - **Breaking (named arguments):** `Arr::filterList()` accepts any array

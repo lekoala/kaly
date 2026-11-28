@@ -38,11 +38,12 @@
         "lekoala/kaly-tpl": "<0.4"
     },
     "require-dev": {
+        "brick/date-time": "^0.10",
         "carthage-software/mago": "1.61.0",
         "composer/ca-bundle": "^1.5",
         "infection/infection": "^0.35.8",
         "latte/latte": "^3.1",
-        "lekoala/kaly-tpl": "^0.4",
+        "lekoala/kaly-tpl": "^0.5",
         "nyholm/psr7": "^1.8",
         "nyholm/psr7-server": "^1.1",
         "phpstan/phpstan": "^2.3",
@@ -53,12 +54,12 @@
     },
     "suggest": {
         "bakame/tokei": "Local times, durations and circular time intervals",
-        "brick/date-time": "First-class local dates, times and date-time value objects",
+        "brick/date-time": "First-class local dates, times and date-time value objects, recognized by the default InputMapper when installed",
         "ext-intl": "Better slug transliteration in Kaly\\Util\\Str::slug",
         "latte/latte": "Recommended template language, through Kaly\\View\\Adapter\\LatteRenderer (requires ^3.1)",
         "kriswallsmith/buzz": "Small PSR-18 HTTP client, through the http-client recipe",
         "lekoala/kaly-forms": "Server-rendered HTML forms with progressive enhancement, through the kaly-forms recipe",
-        "lekoala/kaly-tpl": "Lightweight native PHP templates, through Kaly\\View\\Adapter\\KalyTplRenderer (requires ^0.4)",
+        "lekoala/kaly-tpl": "Lightweight native PHP templates, through Kaly\\View\\Adapter\\KalyTplRenderer (^0.5 for civil date formatting)",
         "nyholm/psr7": "Recommended PSR-7 implementation for your application",
         "nesbot/carbon": "Rich DateTime-compatible date and time manipulation",
         "spomky-labs/otphp": "TOTP/HOTP second-factor authentication",
