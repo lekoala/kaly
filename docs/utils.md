@@ -76,8 +76,10 @@ The boundary is deliberate: **Types narrows, Cast converts, Arr transforms.**
   assertions (`decodeMap()` / `decodeList()`), plus a small `*Relaxed`
   family for hand-written config.
 - `Kaly\Util\Types` narrows one decoded field at a time (`stringOrNull()`,
-  `listOrEmpty()`, …). Anything carrying domain semantics — statuses,
-  domain dates, ids — stays in the domain.
+  `nonEmptyStringOrNull()`, `listOrEmpty()`, `stringsOf()`, `arraysOf()`,
+  `instancesOf()`, …). The `*Of()` members reject non-list inputs and return
+  an empty list. Anything carrying domain semantics — statuses, domain dates,
+  ids — stays in the domain.
 - `Kaly\Util\Cast` coerces loose input (form fields, env vars, url segments)
   and returns `null` on failure instead of throwing.
 - `Kaly\Util\Arr` transforms native arrays. `filterList()`, `nonNullList()`

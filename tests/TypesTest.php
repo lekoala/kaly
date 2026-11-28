@@ -24,6 +24,17 @@ class TypesTest extends TestCase
         $this->assertNull(Types::stringOrNull(['foo']));
     }
 
+    public function testNonEmptyStringOrNull(): void
+    {
+        $this->assertSame('foo', Types::nonEmptyStringOrNull('foo'));
+        $this->assertSame('42', Types::nonEmptyStringOrNull('42'));
+        // No trim: whitespace is a value, only the empty string is absent
+        $this->assertSame('   ', Types::nonEmptyStringOrNull('   '));
+        $this->assertNull(Types::nonEmptyStringOrNull(''));
+        $this->assertNull(Types::nonEmptyStringOrNull(0));
+        $this->assertNull(Types::nonEmptyStringOrNull(null));
+    }
+
     public function testIntOrNull(): void
     {
         $this->assertSame(42, Types::intOrNull(42));
@@ -81,5 +92,21 @@ class TypesTest extends TestCase
         foreach ([null, 'value', $object, new ArrayObject([$object]), ['item' => $object], [1 => $object], [], [false, 42]] as $value) {
             $this->assertSame([], Types::instancesOf($value, stdClass::class));
         }
+    }
+
+    public function testStringsOfFiltersAndReindexes(): void
+    {
+        $this->assertSame(['a', 'b'], Types::stringsOf(['a', 1, null, 'b', false]));
+        $this->assertSame([], Types::stringsOf(['a' => 'not-a-list']));
+        $this->assertSame([], Types::stringsOf(null));
+        $this->assertSame([], Types::stringsOf([]));
+    }
+
+    public function testArraysOfFiltersAndReindexes(): void
+    {
+        $this->assertSame([['a' => 1], [2]], Types::arraysOf([['a' => 1], 'x', [2], null]));
+        $this->assertSame([], Types::arraysOf(['a' => ['not-a-list']]));
+        $this->assertSame([], Types::arraysOf(null));
+        $this->assertSame([], Types::arraysOf([]));
     }
 }

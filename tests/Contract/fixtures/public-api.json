@@ -2118,12 +2118,15 @@
             "final"
         ],
         "methods": {
+            "arraysOf": "public static function arraysOf(mixed $value): array // @return list<array<array-key, mixed>>",
             "boolOrNull": "public static function boolOrNull(mixed $value): ?bool",
             "instancesOf": "public static function instancesOf(mixed $value, string $type): array // @template T of object; @param class-string<T> $type; @return list<T>",
             "intOrNull": "public static function intOrNull(mixed $value): ?int",
             "listOrEmpty": "public static function listOrEmpty(mixed $value): array",
             "mapOrEmpty": "public static function mapOrEmpty(mixed $value): array",
-            "stringOrNull": "public static function stringOrNull(mixed $value): ?string"
+            "nonEmptyStringOrNull": "public static function nonEmptyStringOrNull(mixed $value): ?string // @return non-empty-string|null",
+            "stringOrNull": "public static function stringOrNull(mixed $value): ?string",
+            "stringsOf": "public static function stringsOf(mixed $value): array // @return list<string>"
         }
     },
     "Kaly\\Validation\\HasValidationResult": {
