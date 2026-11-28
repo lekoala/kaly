@@ -20,7 +20,7 @@ use Psr\Http\Message\ServerRequestInterface;
  * 3. Accept-Language negotiation among the allowed locales
  * 4. the default locale
  */
-final class LocaleResolver
+final readonly class LocaleResolver
 {
     public const ATTR_LOCALE_REQUEST = 'locale';
 
@@ -28,8 +28,8 @@ final class LocaleResolver
      * @param array<string> $allowedLocales Empty means any parseable locale is accepted
      */
     public function __construct(
-        protected string $defaultLocale = 'en',
-        protected array $allowedLocales = [],
+        private string $defaultLocale = 'en',
+        private array $allowedLocales = [],
     ) {}
 
     /**
@@ -81,26 +81,11 @@ final class LocaleResolver
         return $this->defaultLocale;
     }
 
-    public function setDefaultLocale(string $defaultLocale): self
-    {
-        $this->defaultLocale = $defaultLocale;
-        return $this;
-    }
-
     /**
      * @return array<string>
      */
     public function getAllowedLocales(): array
     {
         return $this->allowedLocales;
-    }
-
-    /**
-     * @param array<string> $allowedLocales
-     */
-    public function setAllowedLocales(array $allowedLocales): self
-    {
-        $this->allowedLocales = $allowedLocales;
-        return $this;
     }
 }

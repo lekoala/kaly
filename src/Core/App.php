@@ -169,7 +169,7 @@ final class App implements RequestHandlerInterface
             $this->debug = Env::getBool(self::ENV_DEBUG);
         }
         if (Env::has(self::ENV_LOCALES)) {
-            $this->locales = array_values(array_map(Locale::normalize(...), Env::getList(self::ENV_LOCALES)));
+            $this->setLocales(Env::getList(self::ENV_LOCALES));
         }
         // Without APP_TIMEZONE Kaly leaves the global timezone alone:
         // php.ini or a date_default_timezone_set() done before boot survives.
@@ -233,12 +233,15 @@ final class App implements RequestHandlerInterface
      * topology: url prefixes require `routing(localePrefixes: true)` together
      * with `$module->localized()`.
      *
+     * A malformed or duplicate locale is a configuration error and fails here,
+     * before boot, instead of producing a router and a resolver that disagree.
+     *
      * @param list<string> $locales
      */
     public function locales(array $locales): self
     {
         $this->assertNotBooted('locales');
-        $this->locales = array_values(array_map(Locale::normalize(...), $locales));
+        $this->setLocales($locales);
         return $this;
     }
 
@@ -503,6 +506,29 @@ final class App implements RequestHandlerInterface
     // #endregion
 
     // #region Internals
+
+    /**
+     * Normalize and validate the effective locale configuration. Two spellings
+     * of the same locale (`fr_BE`, `fr-BE`) are a duplicate, never silently
+     * deduplicated: the first locale is the default, so the order matters.
+     *
+     * @param list<string> $locales
+     */
+    private function setLocales(array $locales): void
+    {
+        $normalized = array_values(array_map(Locale::normalize(...), $locales));
+        $seen = [];
+        foreach ($normalized as $locale) {
+            if (!Locale::isValid($locale)) {
+                throw new InvalidArgumentException("Invalid locale '{$locale}' in APP_LOCALES or App::locales()");
+            }
+            if (isset($seen[$locale])) {
+                throw new InvalidArgumentException("Duplicate locale '{$locale}' in APP_LOCALES or App::locales()");
+            }
+            $seen[$locale] = true;
+        }
+        $this->locales = $normalized;
+    }
 
     /**
      * Modules first (by priority), then the framework registrations and

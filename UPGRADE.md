@@ -4,6 +4,28 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## Unreleased
+
+### Locale configuration is immutable and validated
+
+`LocaleResolver` is now a `final readonly` class. Its `setDefaultLocale()` and
+`setAllowedLocales()` setters are removed: configure it through the constructor,
+or let `App::locales()`/`APP_LOCALES` build it.
+
+```php
+// Before
+$resolver = new LocaleResolver();
+$resolver->setDefaultLocale('en')->setAllowedLocales(['en', 'fr']);
+
+// After
+$resolver = new LocaleResolver('en', ['en', 'fr']);
+```
+
+A malformed entry, or two spellings of the same locale after normalization
+(`fr-BE` and `fr_BE`), now raises `InvalidArgumentException` when the locales are
+configured. Previously such an entry could reach the router and the resolver
+with different readings.
+
 ## 0.9: view contracts come from kaly-contracts 1.1
 
 `Kaly\View\RendererInterface`, `Kaly\View\TemplateLocatorInterface` and

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Breaking:** `Kaly\I18n\LocaleResolver` is `final readonly`; its
+  `setDefaultLocale()` and `setAllowedLocales()` setters are removed. Configure
+  it through the constructor, or let `App::locales()`/`APP_LOCALES` build it.
+- **Breaking:** application locales are validated when they are configured. A
+  malformed locale, or two spellings of the same locale after normalization
+  (`fr-BE` and `fr_BE`), raises `InvalidArgumentException` instead of letting
+  the router and the resolver read the configuration differently.
 - The DI guide shows how to configure constructor arguments per binding with
   versions of kaly-di after 0.5 and how to reset a service's configuration
   during replacement. See `UPGRADE.md` for the removal of kaly-di's
