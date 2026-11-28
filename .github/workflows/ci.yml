@@ -142,6 +142,43 @@ jobs:
       - name: PHPUnit without assertions
         run: composer phpunit:prod
 
+  lowest-dependencies:
+    name: Lowest dependencies
+    needs: lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          ini-values: zend.assertions=1
+          extensions: zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-lowest-${{ hashFiles('composer.json') }}
+          restore-keys: ${{ runner.os }}-composer-lowest-
+
+      - name: Composer update (lowest)
+        run: composer update --prefer-lowest --prefer-stable --no-interaction --no-progress --prefer-dist
+
+      - name: PHPUnit
+        run: composer phpunit
+
   coverage:
     name: Coverage report (informational)
     runs-on: ubuntu-latest
