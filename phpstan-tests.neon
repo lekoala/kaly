@@ -28,6 +28,14 @@ parameters:
       path: tests/RunnerTest.php
     - identifier: argument.type
       path: tests/TestClientTest.php
+    # uniqueList() rejects unsupported element types at runtime; the test
+    # passes deliberately invalid values to exercise that guard.
+    - identifier: argument.type
+      path: tests/UtilTest.php
+      message: '#Arr::uniqueList#'
+    - identifier: argument.templateType
+      path: tests/UtilTest.php
+      message: '#Arr::uniqueList#'
     # Assertions about a type that PHPStan can already prove.
     - identifier: method.alreadyNarrowedType
       path: tests/HttpExceptionTest.php

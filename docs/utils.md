@@ -85,7 +85,9 @@ The boundary is deliberate: **Types narrows, Cast converts, Arr transforms.**
 - `Kaly\Util\Arr` transforms native arrays. `filterList()`, `nonNullList()`
   and `instancesOfList()` accept a list or a map and always return a
   reindexed `list<T>`; associative keys are discarded and order is preserved.
-  `splitList()` parses a separated string.
+  `uniqueList()` adds strict deduplication for int, string and enum values:
+  `1` and `'1'` stay distinct, and unsupported values are rejected rather than
+  converted. `splitList()` parses a separated string.
 - `Kaly\Util\Assert` guarantees an expected invariant: it returns the narrowed
   value or throws `Kaly\Ex`. Reserve it for data expected to
   be valid at that point (`$id = Assert::positiveInteger($data['id'] ?? null)`);

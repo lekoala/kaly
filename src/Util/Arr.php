@@ -151,4 +151,49 @@ final class Arr
         }
         return $result;
     }
+
+    /**
+     * Return unique values using strict equality, preserving the order of
+     * their first occurrence.
+     *
+     * The contract is limited to int, string and enum values: the types
+     * applications use for identifiers and statuses. Distinct types never
+     * compare equal, so 1 and '1' both stay. Unsupported values are rejected
+     * even when PHP assertions are disabled.
+     *
+     * @template T of int|string|\UnitEnum
+     * @param array<array-key,T> $values
+     * @return list<T>
+     */
+    public static function uniqueList(array $values): array
+    {
+        $seenInts = [];
+        $seenStrings = [];
+        $seenEnums = [];
+        $result = [];
+        foreach ($values as $value) {
+            if (is_int($value)) {
+                if (isset($seenInts[$value])) {
+                    continue;
+                }
+                $seenInts[$value] = true;
+            } elseif (is_string($value)) {
+                $key = 's' . $value;
+                if (isset($seenStrings[$key])) {
+                    continue;
+                }
+                $seenStrings[$key] = true;
+            } elseif ($value instanceof \UnitEnum) {
+                $id = spl_object_id($value);
+                if (isset($seenEnums[$id])) {
+                    continue;
+                }
+                $seenEnums[$id] = true;
+            } else {
+                throw new Ex('Only int, string and enum values can be deduplicated');
+            }
+            $result[] = $value;
+        }
+        return $result;
+    }
 }

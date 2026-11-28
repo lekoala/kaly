@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaly\Tests;
 
 use ArrayObject;
+use Kaly\Ex;
 use Kaly\Util\Arr;
 use Kaly\Util\Fs;
 use Kaly\Util\Str;
@@ -185,6 +186,43 @@ class UtilTest extends TestCase
         $this->assertSame([], Arr::instancesOfList([], stdClass::class));
     }
 
+    public function testArrUniqueListPreservesOrderAndStrictTypes(): void
+    {
+        $this->assertSame([1, '1', 2], Arr::uniqueList([1, '1', 1, 2, '1']));
+        $this->assertSame(['1', '01'], Arr::uniqueList(['1', '01', '1']));
+        $this->assertSame(['', 'a'], Arr::uniqueList(['', '', 'a']));
+        // Associative inputs keep the order of first occurrence and are reindexed
+        $this->assertSame([1, 2], Arr::uniqueList(['first' => 1, 'second' => 1, 'third' => 2]));
+        $this->assertSame([], Arr::uniqueList([]));
+    }
+
+    public function testArrUniqueListDeduplicatesEnumCasesByClass(): void
+    {
+        $this->assertSame(
+            [UtilUniqueStatus::Active, UtilOtherStatus::Active, UtilUniqueStatus::Inactive],
+            Arr::uniqueList([
+                UtilUniqueStatus::Active,
+                UtilOtherStatus::Active,
+                UtilUniqueStatus::Active,
+                UtilUniqueStatus::Inactive,
+                UtilOtherStatus::Active,
+            ]),
+        );
+        $this->assertSame([UtilPureFlag::On, UtilPureFlag::Off], Arr::uniqueList([UtilPureFlag::On, UtilPureFlag::Off, UtilPureFlag::On]));
+    }
+
+    public function testArrUniqueListRejectsUnsupportedValues(): void
+    {
+        foreach ([1.0, true, null, [], new stdClass()] as $value) {
+            try {
+                Arr::uniqueList([$value]);
+                $this->fail('Unsupported values must be rejected');
+            } catch (Ex $e) {
+                $this->assertSame('Only int, string and enum values can be deduplicated', $e->getMessage());
+            }
+        }
+    }
+
     public function testArrSplitList(): void
     {
         $this->assertSame(['fr', 'en'], Arr::splitList('fr,en'));
@@ -250,4 +288,21 @@ class UtilTest extends TestCase
         $res = Arr::mergeDistinct($arr1, $arr2);
         $this->assertEquals(['key' => ['one', 'two']], $res);
     }
+}
+
+enum UtilUniqueStatus: string
+{
+    case Active = 'active';
+    case Inactive = 'inactive';
+}
+
+enum UtilOtherStatus: string
+{
+    case Active = 'active';
+}
+
+enum UtilPureFlag
+{
+    case On;
+    case Off;
 }

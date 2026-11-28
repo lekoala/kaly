@@ -1959,7 +1959,8 @@
             "mapAssoc": "public static function mapAssoc(callable $callback, array $array): array // @param array<mixed> $array; @return array<mixed>",
             "mergeDistinct": "public static function mergeDistinct(array $arr1, array $arr2, bool $deep = true): array // @param array<array-key,mixed> $arr1; @param array<array-key,mixed> $arr2; @return array<array-key,mixed>",
             "nonNullList": "public static function nonNullList(array $values): array // @template T; @param array<array-key,T|null> $values; @return list<T>",
-            "splitList": "public static function splitList(string $value, string $separator = ','): array // @return list<string>"
+            "splitList": "public static function splitList(string $value, string $separator = ','): array // @return list<string>",
+            "uniqueList": "public static function uniqueList(array $values): array // @template T of int|string|\\UnitEnum; @param array<array-key,T> $values; @return list<T>"
         }
     },
     "Kaly\\Util\\Assert": {
