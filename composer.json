@@ -40,7 +40,7 @@
         "carthage-software/mago": "1.60.2",
         "composer/ca-bundle": "^1.5",
         "infection/infection": "^0.35.8",
-        "latte/latte": "^3.0",
+        "latte/latte": "^3.1",
         "lekoala/kaly-tpl": "^0.4",
         "nyholm/psr7": "^1.8",
         "nyholm/psr7-server": "^1.1",
