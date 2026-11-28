@@ -14,6 +14,7 @@ use ReflectionEnum;
 use ReflectionMethod;
 use ReflectionParameter;
 use ReflectionProperty;
+use ReflectionType;
 use RuntimeException;
 use SplFileInfo;
 use UnitEnum;
@@ -363,7 +364,7 @@ final class PublicApiSnapshot
         $signature = implode(' ', $parts) . ' const ';
         $type = $constant->getType();
         if ($type !== null) {
-            $signature .= (string) $type . ' ';
+            $signature .= self::type($type, $constant->getDeclaringClass()) . ' ';
         }
         return (
             $signature
@@ -389,7 +390,7 @@ final class PublicApiSnapshot
         $signature = implode(' ', $parts) . ' ';
         $type = $property->getType();
         if ($type !== null) {
-            $signature .= (string) $type . ' ';
+            $signature .= self::type($type, $property->getDeclaringClass()) . ' ';
         }
         $signature .= '$' . $property->getName();
         if ($property->hasDefaultValue()) {
@@ -428,7 +429,7 @@ final class PublicApiSnapshot
             . ')';
         $return = $method->getReturnType();
         if ($return !== null) {
-            $signature .= ': ' . (string) $return;
+            $signature .= ': ' . self::type($return, $method->getDeclaringClass());
         }
         $phpdoc = PublicApiDoc::methodContract($method->getDocComment(), $templates);
         if ($phpdoc !== '') {
@@ -442,7 +443,7 @@ final class PublicApiSnapshot
         $signature = '';
         $type = $parameter->getType();
         if ($type !== null) {
-            $signature .= (string) $type . ' ';
+            $signature .= self::type($type, $parameter->getDeclaringClass()) . ' ';
         }
         if ($parameter->isPassedByReference()) {
             $signature .= '&';
@@ -455,6 +456,32 @@ final class PublicApiSnapshot
             $signature .= ' = ' . self::defaultValue($parameter);
         }
         return $signature;
+    }
+
+    /**
+     * A native type string, with `self` and `parent` resolved against the
+     * declaring class. PHP 8.5 resolves both in reflection strings while
+     * earlier versions keep the keyword, so the snapshot must not depend on
+     * the runtime version.
+     *
+     * @param ReflectionClass<object>|null $declaring
+     */
+    private static function type(ReflectionType $type, ?ReflectionClass $declaring): string
+    {
+        $string = (string) $type;
+        if ($declaring === null) {
+            return $string;
+        }
+        $string =
+            preg_replace_callback('/(?<![A-Za-z0-9_])self(?![A-Za-z0-9_])/', static fn(): string => $declaring->getName(), $string)
+            ?? $string;
+        $parent = $declaring->getParentClass();
+        if ($parent !== false) {
+            $string =
+                preg_replace_callback('/(?<![A-Za-z0-9_])parent(?![A-Za-z0-9_])/', static fn(): string => $parent->getName(), $string)
+                ?? $string;
+        }
+        return $string;
     }
 
     private static function defaultValue(ReflectionParameter $parameter): string
