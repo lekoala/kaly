@@ -91,7 +91,9 @@ overhead per request. See [Runtime](runtime.md#worker-mode) for the entry points
 - build the request kernel.
 
 The container is locked once booted: `configure()`, `onBoot()` and `debug()` must be
-called before. Middlewares and the request hooks can still be added afterwards.
+called before. Middlewares are also configuration: register them before `boot()` or
+in an `onBoot()` hook, since the registry locks when boot finishes. Request hooks
+(`onError()`, `onTerminate()`) can still be added afterwards.
 
 ## Hooks
 
