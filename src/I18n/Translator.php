@@ -259,6 +259,12 @@ final class Translator implements TranslatorInterface
         return $this->defaultLocale;
     }
 
+    /**
+     * Change the application default, used when translate() receives no
+     * explicit locale. This is configuration, not request state: never change
+     * it to follow the current visitor. Pass the locale explicitly, or use a
+     * LocalizedTranslator built for the request.
+     */
     public function setDefaultLocale(string $defaultLocale): self
     {
         $this->defaultLocale = $defaultLocale;
