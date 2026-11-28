@@ -106,8 +106,8 @@ class ErrorHandlerOptOutTest extends TestCase
             try {
                 $app->boot();
                 $this->fail('boot must fail');
-            } catch (RuntimeException) {
-                // Expected: Kaly configured the handler before booting
+            } catch (RuntimeException $e) {
+                $this->assertSame('boot failed', $e->getMessage());
             }
 
             try {
