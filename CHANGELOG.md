@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.1 - 2026-11-29
+
+- `CivilDate` arithmetic rejects a move beyond the supported range before calling
+  PHP's date arithmetic. An extreme year move could wrap back into `0001-9999`
+  (`+584554049254 years` returned `2026-02-22`), so conservative day, month and
+  year bounds now reject it up front. The final range check stays.
+
 ## 0.13.0 - 2026-11-29
 
 - **Civil dates through `kaly-contracts`.** The default `InputMapper` now maps

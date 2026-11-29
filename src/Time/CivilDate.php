@@ -30,6 +30,16 @@ final readonly class CivilDate implements ParsableCivilDateInterface, Stringable
 
     private const DAY_SECONDS = 86_400;
 
+    /**
+     * A move beyond these bounds necessarily leaves 0001-9999, and keeps PHP's
+     * own date arithmetic away from an overflow that could wrap back into range.
+     */
+    private const MAX_DAYS = 3_660_000;
+
+    private const MAX_MONTHS = 120_000;
+
+    private const MAX_YEARS = 10_000;
+
     private function __construct(
         private string $value,
     ) {}
@@ -179,9 +189,17 @@ final readonly class CivilDate implements ParsableCivilDateInterface, Stringable
         return (new DateTimeImmutable('@' . $first))->setTimezone($zone);
     }
 
+    /**
+     * @param 'days'|'months'|'years' $unit
+     */
     private function shift(int $amount, string $unit, bool $negate): static
     {
-        if ($negate && $amount === PHP_INT_MIN) {
+        $limit = match ($unit) {
+            'days' => self::MAX_DAYS,
+            'months' => self::MAX_MONTHS,
+            'years' => self::MAX_YEARS,
+        };
+        if ($amount > $limit || $amount < -$limit) {
             throw new Ex('A civil date cannot move that far');
         }
 

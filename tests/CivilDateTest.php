@@ -147,6 +147,31 @@ final class CivilDateTest extends TestCase
         $this->date('2026-11-28')->minusDays(PHP_INT_MIN);
     }
 
+    public function testArithmeticDoesNotWrapAroundTheIntegerRange(): void
+    {
+        // PHP's modify() wrapped this move back to 2026-02-22 before the bound existed.
+        $this->expectException(Ex::class);
+        $this->date('2026-01-01')->plusYears(584_554_049_254);
+    }
+
+    /** @return iterable<string, array{string, int}> */
+    public static function deltasBeyondTheSupportedRange(): iterable
+    {
+        yield 'days' => ['plusDays', 3_660_001];
+        yield 'months' => ['plusMonths', 120_001];
+        yield 'years' => ['plusYears', 10_001];
+        yield 'negative days' => ['minusDays', 3_660_001];
+        yield 'negative months' => ['minusMonths', 120_001];
+        yield 'negative years' => ['minusYears', 10_001];
+    }
+
+    #[DataProvider('deltasBeyondTheSupportedRange')]
+    public function testDeltasBeyondTheSupportedRangeAreRejected(string $method, int $amount): void
+    {
+        $this->expectException(Ex::class);
+        $this->date('2026-01-01')->$method($amount);
+    }
+
     public function testFromInstantUsesTheNamedZone(): void
     {
         $instant = new DateTimeImmutable('2026-11-28T23:30:00Z');
