@@ -82,6 +82,11 @@ no application binding is required.
 Use `Kaly\Util\Dates` to parse and validate incoming dates and times, rather
 than relying on PHP's permissive date parsing. See [Utilities](utils.md).
 
+When the value is a calendar day rather than an instant, use
+`Kaly\Time\CivilDate`. It carries no timezone, compares and adds days without
+one, and names the zone explicitly at its two bridges: `fromInstant()` and
+`startOfDayIn()`. The input mapper and kaly-tpl understand its contract.
+
 Prefer application-supplied timestamps over database-generated timestamps
 when business behavior depends on them, so the injected clock also controls
 those scenarios in tests. Direct access to system time belongs in `SystemClock`

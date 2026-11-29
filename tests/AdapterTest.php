@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Kaly\Tests;
 
-use Brick\DateTime\LocalDate;
-use Brick\DateTime\LocalDateTime;
-use Brick\DateTime\LocalTime;
 use Kaly\Http\Exception\NotFoundException;
 use Kaly\I18n\LocalizedTranslator;
 use Kaly\I18n\Translator;
+use Kaly\Money\MoneyInterface;
+use Kaly\Time\CivilDateInterface;
+use Kaly\Time\CivilDateTimeInterface;
+use Kaly\Time\CivilTimeOfDayInterface;
 use Kaly\Tpl\ValueFormatter;
 use Kaly\Tpl\ViewEngine;
 use Kaly\Tpl\ViewException;
@@ -128,22 +129,22 @@ final class TaggedFormatter implements ValueFormatter
         private readonly string $tag,
     ) {}
 
-    public function date(\DateTimeInterface|LocalDate|string|null $value, string $style = 'medium'): string
+    public function date(\DateTimeInterface|CivilDateInterface|string|null $value, string $style = 'medium'): string
     {
         return $this->tag . ':date';
     }
 
-    public function time(\DateTimeInterface|LocalTime|string|null $value, string $style = 'short'): string
+    public function time(\DateTimeInterface|CivilTimeOfDayInterface|string|null $value, string $style = 'short'): string
     {
         return $this->tag . ':time';
     }
 
-    public function datetime(\DateTimeInterface|LocalDateTime|string|null $value, string $style = 'medium'): string
+    public function datetime(\DateTimeInterface|CivilDateTimeInterface|string|null $value, string $style = 'medium'): string
     {
         return $this->tag . ':datetime';
     }
 
-    public function money(int|float|string|null $amount, ?string $currency = null): string
+    public function money(MoneyInterface|int|float|string|null $amount, ?string $currency = null): string
     {
         return $this->tag . ':money';
     }

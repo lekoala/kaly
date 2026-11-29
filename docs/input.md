@@ -267,9 +267,9 @@ so the kernel turns them into responses on its own.
 | `bool` | `1/0`, `true/false`, `on/off`, `yes/no` |
 | `array` | a real array — `?tag[]=a&tag[]=b`, never a separator convention |
 | backed enum | a value matching one of its cases |
-| `Brick\DateTime\LocalDate` (optional) | `YYYY-MM-DD`, year `0001`–`9999` |
-| `Brick\DateTime\LocalTime` (optional) | `HH:MM`, optionally `:SS` and a fractional part |
-| `Brick\DateTime\LocalDateTime` (optional) | `YYYY-MM-DDTHH:MM`, optionally seconds and a fractional part |
+| `Kaly\Time\CivilDate` | `YYYY-MM-DD`, year `0001`–`9999` |
+| a `ParsableCivilTimeOfDayInterface` implementation | `HH:MM`, optionally `:SS` and a fraction |
+| a `ParsableCivilDateTimeInterface` implementation | `YYYY-MM-DDTHH:MM`, optionally seconds and a fraction |
 
 Plus nullability and default values. A missing property falls back to its default, then
 to `null` if the type allows it, otherwise it is a 400.
@@ -277,18 +277,27 @@ to `null` if the type allows it, otherwise it is a 400.
 An **empty value counts as missing** for every type but `string`: a form posts all of
 its empty fields, so `?page=` means "no page", not "page is the empty string".
 
-The three civil types require the optional [`brick/date-time`](https://github.com/brick/date-time) package. They accept
-exactly the HTML `date`, `time` and `datetime-local` shapes above; Brick then validates the calendar (leap years, month
-lengths). They carry no timezone, so mapping never applies the PHP default timezone and never converts an instant.
-`DateTimeImmutable` stays unsupported: an instant and a civil value are different things. Without Brick installed,
-these types remain unsupported like any other object type.
+Civil values implement an explicit contract from
+[`lekoala/kaly-contracts`](https://github.com/lekoala/kaly-contracts): the mapper calls
+`parse()` on the declared concrete class and maps `null` to a 400. Kaly ships
+`Kaly\Time\CivilDate`; a `time` or `datetime-local` field needs an application class
+implementing `ParsableCivilTimeOfDayInterface` or `ParsableCivilDateTimeInterface`
+(an adapter around Brick, Carbon or your own value object works). Civil values carry
+no timezone, so mapping never applies the PHP default timezone and never converts an
+instant. `DateTimeImmutable` stays unsupported: an instant and a civil value are
+different things.
+
+Declaring the interface itself, an abstract class, or a class implementing more than
+one parsable civil contract is a programming error: it fails even when the field is
+absent or nullable, because it would fail for every client.
 
 Request inputs describe the HTTP boundary, not the domain model. The default
 mapper deliberately supports a small set of predictable conversions, so
-`DateTimeImmutable`, nested inputs and application value objects are not converted
-automatically: building a value object is the responsibility of application code,
-from inputs the mapper has already typed and validated. The explicit exception is
-the optional Brick civil trio above, whose wire formats are standard HTML fields.
+`DateTimeImmutable`, nested inputs and arbitrary application value objects are not
+converted automatically: building a value object is the responsibility of
+application code, from inputs the mapper has already typed and validated. The
+explicit exception is a class that implements a parsable civil contract, whose wire
+format is a standard HTML field.
 An application that needs richer mapping provides its own `Kaly\Http\Input\InputMapperInterface`.
 
 A property the mapper cannot build throws a `LogicException`: it would fail for

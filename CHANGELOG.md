@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.13.0 - 2026-11-29
+
+- **Civil dates through `kaly-contracts`.** The default `InputMapper` now maps
+  any concrete class implementing `ParsableCivilDateInterface`,
+  `ParsableCivilTimeOfDayInterface` or `ParsableCivilDateTimeInterface`, and
+  accepts an already-built instance as is. The Brick-specific branches are
+  removed: Brick, Carbon and Tokei remain possible implementations, not
+  dependencies. `brick/date-time` leaves `require-dev` and `suggest`.
+- `Kaly\Time\CivilDate` is the native implementation of the date contract:
+  `YYYY-MM-DD` between `0001-01-01` and `9999-12-31`, zone-independent
+  comparison, day/month/year arithmetic with PHP's rollover, `fromInstant()`
+  and `startOfDayIn()` as the two zone-explicit bridges, `Stringable` and
+  `JsonSerializable`. `startOfDayIn()` returns the first instant of the day,
+  including a repeated historical midnight, and raises `Kaly\Ex` for a day the
+  zone skipped entirely.
+- A civil target that is an interface, an abstract class or implements more
+  than one parsable civil contract is a programming error, reported even when
+  the field is absent or nullable.
+- `lekoala/kaly-contracts` moves to `^1.2` and `lekoala/kaly-tpl` to `^0.6`.
+
 ## 0.12.0 - 2026-11-28
 
 - **Optional civil date input.** When `brick/date-time` is installed, the

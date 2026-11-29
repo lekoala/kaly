@@ -4,21 +4,24 @@ declare(strict_types=1);
 
 namespace Kaly\Tests;
 
-use Brick\DateTime\LocalDate;
-use Brick\DateTime\LocalDateTime;
-use Brick\DateTime\LocalTime;
 use Kaly\Http\Input\InputException;
 use Kaly\Http\Input\InputMapper;
 use Kaly\Http\Input\InputResult;
 use Kaly\Http\Input\RequestInput;
 use Kaly\Http\Input\ValidationException;
+use Kaly\Tests\Mocks\AbstractCivilInput;
+use Kaly\Tests\Mocks\AmbiguousCivilInput;
 use Kaly\Tests\Mocks\CivilDateInput;
 use Kaly\Tests\Mocks\FullInput;
+use Kaly\Tests\Mocks\InterfaceCivilInput;
 use Kaly\Tests\Mocks\OrderStatus;
 use Kaly\Tests\Mocks\PaginationInput;
 use Kaly\Tests\Mocks\Priority;
 use Kaly\Tests\Mocks\SaveInput;
+use Kaly\Tests\Mocks\TestCivilDateTime;
+use Kaly\Tests\Mocks\TestCivilTimeOfDay;
 use Kaly\Tests\Mocks\UnsupportedInput;
+use Kaly\Time\CivilDate;
 use Kaly\Validation\ValidationResult;
 use Kaly\Validation\Validator;
 use LogicException;
@@ -413,15 +416,18 @@ class InputMapperTest extends TestCase
 
         $this->assertInstanceOf(CivilDateInput::class, $input);
         $this->assertSame('2026-11-28', (string) $input->date);
-        $this->assertSame('23:30', (string) $input->time);
-        $this->assertSame('2026-11-28T23:30', (string) $input->dateTime);
+        $this->assertSame('23:30:00', (string) $input->time);
+        $this->assertSame('2026-11-28T23:30:00', (string) $input->dateTime);
     }
 
     public function testCivilDateInstancesAreAcceptedAsIs(): void
     {
-        $date = LocalDate::of(2026, 11, 28);
-        $time = LocalTime::of(14, 30);
-        $dateTime = LocalDateTime::of(2026, 11, 28, 14, 30);
+        $date = CivilDate::parse('2026-11-28');
+        $time = TestCivilTimeOfDay::parse('14:30:00');
+        $dateTime = TestCivilDateTime::parse('2026-11-28T14:30:00');
+        $this->assertNotNull($date);
+        $this->assertNotNull($time);
+        $this->assertNotNull($dateTime);
 
         $input = $this->map(
             [],
@@ -469,6 +475,61 @@ class InputMapperTest extends TestCase
         $result = (new InputMapper())->mapResult($request, CivilDateInput::class);
 
         $this->assertSame('type_date', $result->validation()->violations()[0]->code);
+    }
+
+    public function testCivilInterfaceFieldsAreProgrammingErrorsEvenWhenAbsent(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('must declare a concrete class');
+
+        $this->map([], null, InterfaceCivilInput::class);
+    }
+
+    public function testAbstractCivilFieldsAreProgrammingErrorsEvenWhenAbsent(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('must declare a concrete class');
+
+        $this->map([], null, AbstractCivilInput::class);
+    }
+
+    public function testAmbiguousCivilFieldsAreProgrammingErrors(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('more than one parsable civil contract');
+
+        $this->map([], null, AmbiguousCivilInput::class);
+    }
+
+    public function testCivilJsonNullIsAcceptedForNullableFields(): void
+    {
+        $request = (new ServerRequest('POST', '/'))
+            ->withHeader('Content-Type', 'application/json')
+            ->withParsedBody([
+                'date' => '2026-11-28',
+                'time' => '14:30',
+                'dateTime' => '2026-11-28T14:30',
+                'optional' => null,
+            ]);
+
+        $input = (new InputMapper())->map($request, CivilDateInput::class);
+
+        $this->assertNull($input->optional);
+    }
+
+    public function testCivilJsonNullIsRejectedForRequiredFields(): void
+    {
+        $request = (new ServerRequest('POST', '/'))
+            ->withHeader('Content-Type', 'application/json')
+            ->withParsedBody([
+                'date' => null,
+                'time' => '14:30',
+                'dateTime' => '2026-11-28T14:30',
+            ]);
+
+        $result = (new InputMapper())->mapResult($request, CivilDateInput::class);
+
+        $this->assertSame('null_not_allowed', $result->validation()->violations()[0]->code);
     }
 
     public function testBodyOnlyInputWorksWithoutAQueryString(): void

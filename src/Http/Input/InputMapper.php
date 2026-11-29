@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Kaly\Http\Input;
 
 use BackedEnum;
-use Brick\DateTime\DateTimeException;
-use Brick\DateTime\LocalDate;
-use Brick\DateTime\LocalDateTime;
-use Brick\DateTime\LocalTime;
+use Kaly\Time\ParsableCivilDateInterface;
+use Kaly\Time\ParsableCivilDateTimeInterface;
+use Kaly\Time\ParsableCivilTimeOfDayInterface;
 use Kaly\Util\Cast;
 use Kaly\Validation\ValidationResult;
 use Kaly\Validation\Validator;
@@ -32,6 +31,24 @@ use ReflectionParameter;
  */
 final class InputMapper implements InputMapperInterface
 {
+    /**
+     * Parsable civil contract => the violation code and message of a bad value.
+     */
+    private const CIVIL_CONTRACTS = [
+        ParsableCivilDateInterface::class => [
+            'type_date',
+            'This value must be a date (YYYY-MM-DD)',
+        ],
+        ParsableCivilTimeOfDayInterface::class => [
+            'type_time',
+            'This value must be a time (HH:MM:SS)',
+        ],
+        ParsableCivilDateTimeInterface::class => [
+            'type_datetime',
+            'This value must be a date and time (YYYY-MM-DDTHH:MM:SS)',
+        ],
+    ];
+
     /**
      * @template T of RequestInput
      * @param class-string<T> $class
@@ -67,6 +84,10 @@ final class InputMapper implements InputMapperInterface
             if (in_array($name, $conflicts, true)) {
                 continue;
             }
+
+            // A programmer error in the declared type must surface even when the
+            // client omits the field or the property is nullable.
+            $this->assertCivilTarget($parameter);
 
             // An empty value is not a value: a form always posts its empty
             // fields, and "" is only meaningful for a string.
@@ -211,41 +232,11 @@ final class InputMapper implements InputMapperInterface
                 /** @var class-string<BackedEnum> $typeName */
                 return $this->toEnum($parameter, $typeName, $value);
             }
-            // Civil values from the optional brick/date-time package. Their
-            // HTTP representations are the HTML date, time and datetime-local
-            // values; Brick validates the calendar after this shape check.
-            if (is_a($typeName, LocalDate::class, true)) {
-                return $this->toCivil(
-                    $parameter,
-                    $typeName,
-                    $value,
-                    '/^(?!0000-)[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',
-                    'type_date',
-                    'This value must be a date (YYYY-MM-DD)',
-                    LocalDate::parse(...),
-                );
-            }
-            if (is_a($typeName, LocalTime::class, true)) {
-                return $this->toCivil(
-                    $parameter,
-                    $typeName,
-                    $value,
-                    '/^[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,9})?)?$/D',
-                    'type_time',
-                    'This value must be a time (HH:MM)',
-                    LocalTime::parse(...),
-                );
-            }
-            if (is_a($typeName, LocalDateTime::class, true)) {
-                return $this->toCivil(
-                    $parameter,
-                    $typeName,
-                    $value,
-                    '/^(?!0000-)[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,9})?)?$/D',
-                    'type_datetime',
-                    'This value must be a date and time (YYYY-MM-DDTHH:MM)',
-                    LocalDateTime::parse(...),
-                );
+            // A civil contract opts in explicitly: the declared type implements a
+            // parsable interface, so the mapper never guesses from a parse() method.
+            $contract = $this->civilContract($typeName, $parameter);
+            if ($contract !== null && is_a($typeName, $contract, true)) {
+                return $this->toCivil($parameter, $typeName, $value, $contract);
             }
             throw $this->unsupported($parameter);
         }
@@ -354,30 +345,97 @@ final class InputMapper implements InputMapperInterface
     }
 
     /**
-     * @param callable(string): mixed $parse
+     * @param class-string<ParsableCivilDateInterface|ParsableCivilTimeOfDayInterface|ParsableCivilDateTimeInterface> $type
+     * @param class-string<ParsableCivilDateInterface|ParsableCivilTimeOfDayInterface|ParsableCivilDateTimeInterface> $contract
      * @return array{0: mixed, 1: ?Violation}
      */
-    private function toCivil(
-        ReflectionParameter $parameter,
-        string $type,
-        mixed $value,
-        string $pattern,
-        string $code,
-        string $fallback,
-        callable $parse,
-    ): array {
+    private function toCivil(ReflectionParameter $parameter, string $type, mixed $value, string $contract): array
+    {
         if ($value instanceof $type) {
             return [$value, null];
         }
-        if (!is_string($value) || preg_match($pattern, $value) !== 1) {
-            return [null, $this->invalid($parameter, $code, $fallback)];
+
+        [$code, $message] = self::CIVIL_CONTRACTS[$contract];
+
+        if (!is_string($value)) {
+            return [null, $this->invalid($parameter, $code, $message)];
         }
 
-        try {
-            return [$parse($value), null];
-        } catch (DateTimeException) {
-            return [null, $this->invalid($parameter, $code, $fallback)];
+        $parsed = $type::parse($value);
+        if ($parsed === null) {
+            return [null, $this->invalid($parameter, $code, $message)];
         }
+        if (!$parsed instanceof $type) {
+            throw new LogicException(sprintf(
+                "Input property '%s' of %s declares %s, whose parse() did not return an instance of it",
+                $parameter->getName(),
+                $this->owner($parameter),
+                $type,
+            ));
+        }
+
+        return [$parsed, null];
+    }
+
+    /**
+     * A programmer error in a civil target is reported even when the field is
+     * absent or nullable, instead of being hidden by the null path.
+     */
+    private function assertCivilTarget(ReflectionParameter $parameter): void
+    {
+        $type = $parameter->getType();
+        if (!$type instanceof ReflectionNamedType || $type->isBuiltin()) {
+            return;
+        }
+
+        $this->civilContract($type->getName(), $parameter);
+    }
+
+    /**
+     * @return class-string<ParsableCivilDateInterface|ParsableCivilTimeOfDayInterface|ParsableCivilDateTimeInterface>|null
+     */
+    private function civilContract(string $typeName, ReflectionParameter $parameter): ?string
+    {
+        /** @var list<class-string<ParsableCivilDateInterface|ParsableCivilTimeOfDayInterface|ParsableCivilDateTimeInterface>> $contracts */
+        $contracts = [];
+        foreach (array_keys(self::CIVIL_CONTRACTS) as $contract) {
+            if (is_a($typeName, $contract, true)) {
+                $contracts[] = $contract;
+            }
+        }
+
+        if (count($contracts) > 1) {
+            throw new LogicException(sprintf(
+                "Input property '%s' of %s implements more than one parsable civil contract",
+                $parameter->getName(),
+                $this->owner($parameter),
+            ));
+        }
+
+        if ($contracts === []) {
+            return null;
+        }
+
+        if (interface_exists($typeName)) {
+            throw $this->nonConcreteCivil($parameter, $contracts[0], $typeName);
+        }
+
+        if (!class_exists($typeName) || (new ReflectionClass($typeName))->isAbstract()) {
+            throw $this->nonConcreteCivil($parameter, $contracts[0], $typeName);
+        }
+
+        return $contracts[0];
+    }
+
+    private function nonConcreteCivil(ReflectionParameter $parameter, string $contract, string $typeName): LogicException
+    {
+        return new LogicException(sprintf(
+            "Input property '%s' of %s must declare a concrete class implementing %s, %s given",
+            $parameter->getName(),
+            $this->owner($parameter),
+            $contract,
+            $typeName,
+        ));
     }
 
     private function isType(ReflectionParameter $parameter, string $name): bool
@@ -397,12 +455,18 @@ final class InputMapper implements InputMapperInterface
      */
     private function unsupported(ReflectionParameter $parameter): LogicException
     {
-        $class = $parameter->getDeclaringClass();
         return new LogicException(sprintf(
-            "Input property '%s' of %s has an unsupported type %s, supported: string, int, float, bool, array, backed enums, and brick/date-time civil types when installed",
+            "Input property '%s' of %s has an unsupported type %s, supported: string, int, float, bool, array, backed enums, and concrete classes implementing a parsable civil contract",
             $parameter->getName(),
-            $class !== null ? $class->getName() : '(unknown)',
+            $this->owner($parameter),
             (string) $parameter->getType(),
         ));
+    }
+
+    private function owner(ReflectionParameter $parameter): string
+    {
+        $class = $parameter->getDeclaringClass();
+
+        return $class !== null ? $class->getName() : '(unknown)';
     }
 }

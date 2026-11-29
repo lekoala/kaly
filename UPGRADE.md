@@ -4,6 +4,34 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## 0.13: civil dates through contracts
+
+### Brick types are no longer mapped automatically
+
+The default `InputMapper` no longer recognizes `Brick\DateTime\LocalDate`,
+`LocalTime` and `LocalDateTime`. Declare a concrete class implementing
+`Kaly\Time\ParsableCivilDateInterface` instead; an adapter around Brick works:
+
+```php
+final readonly class Birthday implements ParsableCivilDateInterface
+{
+    public static function parse(string $value): ?static { /* ... */ }
+    public function toString(): string { /* ... */ }
+}
+```
+
+`Kaly\Time\CivilDate` is the native implementation. `brick/date-time` is no
+longer in `suggest`; it stays a valid implementation behind an adapter, next to
+Carbon and Tokei.
+
+### kaly-tpl 0.6 formats contracts, not Brick
+
+`lekoala/kaly-tpl` 0.6 takes `Kaly\Time\CivilDateInterface`,
+`CivilTimeOfDayInterface`, `CivilDateTimeInterface` and `Kaly\Money\MoneyInterface`
+in its formatter. A custom `ValueFormatter` implementation declares the same
+unions; the previous Brick unions no longer satisfy the interface. The package
+now requires `lekoala/kaly-contracts ^1.2`.
+
 ## 0.12: optional Brick civil dates
 
 ### kaly-tpl 0.5 widens the formatter signatures

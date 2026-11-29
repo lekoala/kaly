@@ -1935,6 +1935,37 @@
             "response": "public function response(): Psr\\Http\\Message\\ResponseInterface"
         }
     },
+    "Kaly\\Time\\CivilDate": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "implements": [
+            "JsonSerializable",
+            "Kaly\\Time\\CivilDateInterface",
+            "Kaly\\Time\\ParsableCivilDateInterface",
+            "Stringable"
+        ],
+        "methods": {
+            "__toString": "public function __toString(): string",
+            "equals": "public function equals(Kaly\\Time\\CivilDate $other): bool",
+            "fromInstant": "public static function fromInstant(DateTimeInterface $instant, DateTimeZone $zone): static",
+            "isAfter": "public function isAfter(Kaly\\Time\\CivilDate $other): bool",
+            "isBefore": "public function isBefore(Kaly\\Time\\CivilDate $other): bool",
+            "isValid": "public static function isValid(string $value): bool",
+            "jsonSerialize": "public function jsonSerialize(): string",
+            "minusDays": "public function minusDays(int $days): static",
+            "minusMonths": "public function minusMonths(int $months): static",
+            "minusYears": "public function minusYears(int $years): static",
+            "parse": "public static function parse(string $value): ?static",
+            "plusDays": "public function plusDays(int $days): static",
+            "plusMonths": "public function plusMonths(int $months): static",
+            "plusYears": "public function plusYears(int $years): static",
+            "startOfDayIn": "public function startOfDayIn(DateTimeZone $zone): DateTimeImmutable",
+            "toString": "public function toString(): string"
+        }
+    },
     "Kaly\\Util\\Args": {
         "kind": "class",
         "modifiers": [
