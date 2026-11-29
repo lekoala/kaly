@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Kaly\Router;
 
-use Kaly\Util\Arr;
+use Kaly\Util\Lists;
 
 /**
  * Path helpers for Kaly routing semantics.
@@ -25,7 +25,7 @@ final class RoutePath
      */
     public static function segments(string $path): array
     {
-        return Arr::filterList(explode('/', $path), static fn(string $segment): bool => $segment !== '');
+        return Lists::filter(explode('/', $path), static fn(string $segment): bool => $segment !== '');
     }
 
     /**

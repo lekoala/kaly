@@ -57,7 +57,7 @@ final class Types
      */
     public static function instancesOf(mixed $value, string $type): array
     {
-        return Arr::instancesOfList(self::listOrEmpty($value), $type);
+        return Lists::instancesOf(self::listOrEmpty($value), $type);
     }
 
     /**

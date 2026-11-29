@@ -1985,13 +1985,10 @@
             "final"
         ],
         "methods": {
-            "filterList": "public static function filterList(array $values, callable $predicate): array // @template T; @param array<array-key,T> $values; @return list<T>",
-            "instancesOfList": "public static function instancesOfList(array $values, string $type): array // @template T of object; @param array<array-key,mixed> $values; @param class-string<T> $type; @return list<T>",
-            "mapAssoc": "public static function mapAssoc(callable $callback, array $array): array // @param array<mixed> $array; @return array<mixed>",
-            "mergeDistinct": "public static function mergeDistinct(array $arr1, array $arr2, bool $deep = true): array // @param array<array-key,mixed> $arr1; @param array<array-key,mixed> $arr2; @return array<array-key,mixed>",
-            "nonNullList": "public static function nonNullList(array $values): array // @template T; @param array<array-key,T|null> $values; @return list<T>",
-            "splitList": "public static function splitList(string $value, string $separator = ','): array // @return list<string>",
-            "uniqueList": "public static function uniqueList(array $values): array // @template T of int|string|\\UnitEnum; @param array<array-key,T> $values; @return list<T>"
+            "groupBy": "public static function groupBy(array $values, callable $key): array // @template T; @template K of array-key; @param array<array-key, T> $values; @param callable(T):K $key; @return array<(K is int ? K : K|int), list<T>>",
+            "indexBy": "public static function indexBy(array $values, callable $key): array // @template T; @template K of array-key; @param array<array-key, T> $values; @param callable(T):K $key; @return array<(K is int ? K : K|int), T>",
+            "mapAssoc": "public static function mapAssoc(callable $callback, array $array): array // @template K of array-key; @template T; @template U; @param callable(K, T):U $callback; @param array<K, T> $array; @return array<K, U>",
+            "mergeDistinct": "public static function mergeDistinct(array $arr1, array $arr2, bool $deep = true): array // @param array<array-key,mixed> $arr1; @param array<array-key,mixed> $arr2; @return array<array-key,mixed>"
         }
     },
     "Kaly\\Util\\Assert": {
@@ -2019,7 +2016,8 @@
             "same": "public static function same(mixed $value, mixed $expected, ?string $message = null): mixed // @template T; @param T $expected; @return T",
             "startsWith": "public static function startsWith(mixed $value, string $needle, ?string $message = null): string",
             "string": "public static function string(mixed $value, ?string $message = null): string",
-            "stringNotEmpty": "public static function stringNotEmpty(mixed $value, ?string $message = null): string // @return non-empty-string"
+            "stringNotEmpty": "public static function stringNotEmpty(mixed $value, ?string $message = null): string // @return non-empty-string",
+            "that": "public static function that(bool $condition, string $message): void"
         }
     },
     "Kaly\\Util\\Base64Url": {
@@ -2121,6 +2119,19 @@
             "encode": "public static function encode(mixed $value, int $flags = 0): string",
             "pretty": "public static function pretty(mixed $value): string",
             "validate": "public static function validate(string $json): bool"
+        }
+    },
+    "Kaly\\Util\\Lists": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "methods": {
+            "filter": "public static function filter(array $values, callable $predicate): array // @template T; @param array<array-key,T> $values; @param callable(T):bool $predicate; @return list<T>",
+            "instancesOf": "public static function instancesOf(array $values, string $type): array // @template T of object; @param array<array-key,mixed> $values; @param class-string<T> $type; @return list<T>",
+            "nonNull": "public static function nonNull(array $values): array // @template T; @param array<array-key,T|null> $values; @return list<T>",
+            "split": "public static function split(string $value, string $separator = ','): array // @return list<string>",
+            "unique": "public static function unique(array $values): array // @template T of int|string|\\UnitEnum; @param array<array-key,T> $values; @return list<T>"
         }
     },
     "Kaly\\Util\\Str": {

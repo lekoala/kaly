@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Kaly\Validation;
 
-use Kaly\Util\Arr;
+use Kaly\Util\Lists;
 
 /**
  * The collected outcome of validation, usable without HTTP.
@@ -39,7 +39,7 @@ final readonly class ValidationResult
      */
     public function for(?string $field): array
     {
-        return Arr::filterList($this->violations, static fn(Violation $violation): bool => $violation->field === $field);
+        return Lists::filter($this->violations, static fn(Violation $violation): bool => $violation->field === $field);
     }
 
     public function with(Violation ...$violations): self

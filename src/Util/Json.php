@@ -7,10 +7,9 @@ namespace Kaly\Util;
 use JsonException;
 
 /**
- * The JSON boundary: one place for encode/decode, strict by contract —
- * malformed input or the wrong outer shape throws, never falls back
- * silently. `decodeMap()`/`decodeList()` also give static analysis the outer
- * structure so callers stop negotiating with `mixed` immediately.
+ * The JSON boundary. Decoding malformed input or an unexpected outer
+ * container throws. `decodeMap()` and `decodeList()` use the outer JSON
+ * container to distinguish objects from arrays.
  * Field-level narrowing on decoded values belongs to `Types`.
  *
  * The `*Relaxed` family accepts informal input — unquoted keys and
@@ -23,6 +22,11 @@ use JsonException;
  */
 final class Json
 {
+    /**
+     * Replace invalid UTF-8 with U+FFFD by default. JSON_INVALID_UTF8_IGNORE
+     * drops invalid bytes. JSON_PARTIAL_OUTPUT_ON_ERROR takes precedence
+     * over throwing on encoding errors.
+     */
     public static function encode(mixed $value, int $flags = 0): string
     {
         return json_encode($value, $flags | JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
@@ -45,9 +49,10 @@ final class Json
     }
 
     /**
-     * @return array<array-key, mixed>
+     * Decode a JSON object into a PHP array. An empty object becomes [].
+     * PHP converts integer-string keys such as "0" into integer keys.
      *
-     * PHP converts integer-string object keys ({"0": "x"}) to int keys.
+     * @return array<array-key, mixed>
      */
     public static function decodeMap(string $json): array
     {

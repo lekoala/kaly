@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Kaly\Util;
 
-use Kaly\Ex;
-
 /**
- * Array helpers used by the framework and its consumers.
+ * Merge native arrays and transform them using meaningful keys.
  *
  * Reference implementations: nette/utils Arrays, yiisoft/arrays ArrayHelper.
  *
@@ -57,11 +55,14 @@ final class Arr
      *
      * Unlike array_map, the callback receives ($key, $value).
      *
-     * Example: Arr::mapAssoc(fn($key, $value) => [$key => $value], $items)
+     * Example: Arr::mapAssoc(fn($key, $value) => "$key=$value", $items)
      *
-     * @param callable $callback Receives ($key, $value)
-     * @param array<mixed> $array Input array
-     * @return array<mixed>
+     * @template K of array-key
+     * @template T
+     * @template U
+     * @param callable(K, T):U $callback
+     * @param array<K, T> $array
+     * @return array<K, U>
      */
     public static function mapAssoc(callable $callback, array $array): array
     {
@@ -73,127 +74,48 @@ final class Arr
     }
 
     /**
-     * Split a separated string into a trimmed, non-empty list.
-     *
-     * Each segment is trimmed and empty segments are dropped, so
-     * `'a,,b'` and `'a, ,b'` both give `['a', 'b']`.
-     *
-     * @return list<string>
-     */
-    public static function splitList(string $value, string $separator = ','): array
-    {
-        if ($separator === '') {
-            throw new Ex('Separator must not be empty');
-        }
-        if ($value === '') {
-            return [];
-        }
-        $parts = array_map(trim(...), explode($separator, $value));
-        return self::filterList($parts, static fn(string $part): bool => $part !== '');
-    }
-
-    /**
-     * Filter any array, returning a reindexed list.
-     *
-     * Unlike array_filter, keys are never preserved: the result is always
-     * reindexed, so it still serializes as a JSON array instead of an object.
-     * Associative inputs are accepted; their keys are discarded.
+     * Index values by the key selected for each value, in input order.
+     * Keys that PHP normalizes to the same array key are duplicates.
      *
      * @template T
-     * @param array<array-key,T> $values
-     * @param callable(T): bool $predicate
-     * @return list<T>
+     * @template K of array-key
+     * @param array<array-key, T> $values
+     * @param callable(T):K $key
+     * @return array<(K is int ? K : K|int), T>
+     * @throws \Kaly\Ex If a key is invalid or occurs more than once
      */
-    public static function filterList(array $values, callable $predicate): array
+    public static function indexBy(array $values, callable $key): array
     {
-        return array_values(array_filter($values, $predicate));
+        $result = [];
+        foreach ($values as $value) {
+            $itemKey = $key($value);
+            Assert::that(is_int($itemKey) || is_string($itemKey), 'Index keys must be integers or strings');
+            Assert::that(!array_key_exists($itemKey, $result), 'Index keys must be unique');
+            $result[$itemKey] = $value;
+        }
+        return $result;
     }
 
     /**
-     * Remove null values, returning a reindexed list.
-     *
-     * Only null is dropped: false, 0 and '' are values and stay. The
-     * narrowing is explicit so static analyzers carry T through.
+     * Group values by the key selected for each value.
+     * Groups appear in order of first occurrence and values stay in input order.
+     * Keys that PHP normalizes to the same array key share a group.
      *
      * @template T
-     * @param array<array-key,T|null> $values
-     * @return list<T>
+     * @template K of array-key
+     * @param array<array-key, T> $values
+     * @param callable(T):K $key
+     * @return array<(K is int ? K : K|int), list<T>>
+     * @throws \Kaly\Ex If a key is invalid
      */
-    public static function nonNullList(array $values): array
+    public static function groupBy(array $values, callable $key): array
     {
-        $result = [];
+        $groups = [];
         foreach ($values as $value) {
-            if ($value !== null) {
-                $result[] = $value;
-            }
+            $itemKey = $key($value);
+            Assert::that(is_int($itemKey) || is_string($itemKey), 'Group keys must be integers or strings');
+            $groups[$itemKey][] = $value;
         }
-        return $result;
-    }
-
-    /**
-     * Keep instances of a class or interface, returning a reindexed list.
-     *
-     * Associative inputs are accepted; their keys are discarded and the
-     * order is preserved. Matching subclasses are accepted.
-     *
-     * @template T of object
-     * @param array<array-key,mixed> $values
-     * @param class-string<T> $type
-     * @return list<T>
-     */
-    public static function instancesOfList(array $values, string $type): array
-    {
-        $result = [];
-        foreach ($values as $value) {
-            if ($value instanceof $type) {
-                $result[] = $value;
-            }
-        }
-        return $result;
-    }
-
-    /**
-     * Return unique values using strict equality, preserving the order of
-     * their first occurrence.
-     *
-     * The contract is limited to int, string and enum values: the types
-     * applications use for identifiers and statuses. Distinct types never
-     * compare equal, so 1 and '1' both stay. Unsupported values are rejected
-     * even when PHP assertions are disabled.
-     *
-     * @template T of int|string|\UnitEnum
-     * @param array<array-key,T> $values
-     * @return list<T>
-     */
-    public static function uniqueList(array $values): array
-    {
-        $seenInts = [];
-        $seenStrings = [];
-        $seenEnums = [];
-        $result = [];
-        foreach ($values as $value) {
-            if (is_int($value)) {
-                if (isset($seenInts[$value])) {
-                    continue;
-                }
-                $seenInts[$value] = true;
-            } elseif (is_string($value)) {
-                $key = 's' . $value;
-                if (isset($seenStrings[$key])) {
-                    continue;
-                }
-                $seenStrings[$key] = true;
-            } elseif ($value instanceof \UnitEnum) {
-                $id = spl_object_id($value);
-                if (isset($seenEnums[$id])) {
-                    continue;
-                }
-                $seenEnums[$id] = true;
-            } else {
-                throw new Ex('Only int, string and enum values can be deduplicated');
-            }
-            $result[] = $value;
-        }
-        return $result;
+        return $groups;
     }
 }

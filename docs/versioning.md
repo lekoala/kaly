@@ -205,7 +205,7 @@ the next review step, not something the snapshot decides.
 | Security | `Http\Csrf\Csrf`, `Http\Csp\Csp`, `Crypto\Hmac`, `Crypto\Secret`, `Auth\PasswordHasher`, `Auth\SessionAuthentication`, `Auth\PermissionSet` |
 | Views and i18n | `View\View`, `View\Adapter\{Twig,Latte,KalyTpl}Renderer`, `I18n\Translator`, `I18n\Locale` |
 | Tasks | `Task\DirectTaskDispatcher`, `Test\RecordingTaskDispatcher` |
-| Foundations | `Clock\SystemClock`, `Clock\FrozenClock`, `Log\FileLogger`, `Util\{Args,Arr,Assert,Cast,Dates,Fs,Json,Str,Types}` |
+| Foundations | `Clock\SystemClock`, `Clock\FrozenClock`, `Log\FileLogger`, `Util\{Args,Arr,Assert,Cast,Dates,Fs,Json,Lists,Str,Types}` |
 | Observability | `Debug\OpcacheStatus`, `Debug\Profile`, `Debug\ServerTiming` |
 | Tests | `Test\TestClient`, `Test\TestResponse`, `Test\MemorySessionProvider` |
 | Experimental | `Core\Preload` |

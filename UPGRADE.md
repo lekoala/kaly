@@ -4,6 +4,33 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## Unreleased
+
+### List transformations move to `Kaly\Util\Lists`
+
+The list helpers discard input keys and guarantee a zero-based result.
+That guarantee matters when encoding filtered results as JSON arrays.
+`Arr` handles merge and key-aware transformations, including the new
+`indexBy()` and `groupBy()`. For example, `Lists::unique([1, '1'])` keeps
+both values, while indexing by those values raises a duplicate-key error
+because PHP treats them as the same array key.
+
+Import `Kaly\Util\Lists` and replace these calls:
+
+| Previous call | Replacement |
+|---|---|
+| `Arr::filterList()` | `Lists::filter()` |
+| `Arr::nonNullList()` | `Lists::nonNull()` |
+| `Arr::instancesOfList()` | `Lists::instancesOf()` |
+| `Arr::uniqueList()` | `Lists::unique()` |
+| `Arr::splitList()` | `Lists::split()` |
+
+The moved methods keep their behavior and parameter names, including for
+named arguments. Existing calls to `Arr::mergeDistinct()` and
+`Arr::mapAssoc()` keep using `Arr`. With the stronger PHPDoc for
+`mapAssoc()`, a typed callback must accept the keys and values of the input
+array, in that order.
+
 ## 0.13: civil dates through contracts
 
 ### Brick types are no longer mapped automatically

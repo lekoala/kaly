@@ -10,11 +10,34 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use Kaly\Ex;
 use Kaly\Util\Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
 class AssertTest extends TestCase
 {
+    #[DataProvider('conditions')]
+    public function testThat(bool $condition, ?string $error): void
+    {
+        if ($error === null) {
+            $this->expectNotToPerformAssertions();
+        } else {
+            $this->expectException(Ex::class);
+            $this->expectExceptionMessage($error);
+        }
+
+        Assert::that($condition, 'Expected a true condition');
+    }
+
+    /** @return array<string, array{bool, ?string}> */
+    public static function conditions(): array
+    {
+        return [
+            'true' => [true, null],
+            'false' => [false, 'Expected a true condition'],
+        ];
+    }
+
     public function testNotNull(): void
     {
         $this->assertSame('0', Assert::notNull('0'));

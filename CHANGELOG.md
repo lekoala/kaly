@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **Breaking:** five list helpers move from `Kaly\Util\Arr` to
+  `Kaly\Util\Lists`: `filterList()` → `filter()`, `nonNullList()` → `nonNull()`,
+  `instancesOfList()` → `instancesOf()`, `uniqueList()` → `unique()` and
+  `splitList()` → `split()`. See [the migration guide](UPGRADE.md).
+- `Arr::indexBy()` rejects duplicate keys after PHP key normalization.
+  `Arr::groupBy()` collects values into ordered lists under their derived keys.
+  `Arr::mapAssoc()` now exposes its key and value types to static analysis.
+- `Assert::that()` throws `Kaly\Ex` for a false condition, including when PHP
+  assertions are disabled.
+- The JSON documentation explains object keys, invalid UTF-8 substitution and
+  partial encoding output.
+
 ## 0.13.1 - 2026-11-29
 
 - `CivilDate` arithmetic rejects a move beyond the supported range before calling

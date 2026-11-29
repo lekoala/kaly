@@ -8,6 +8,7 @@ use ArrayObject;
 use Kaly\Ex;
 use Kaly\Util\Arr;
 use Kaly\Util\Fs;
+use Kaly\Util\Lists;
 use Kaly\Util\Str;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -148,59 +149,85 @@ class UtilTest extends TestCase
         ]));
     }
 
-    public function testArrFilterListReindexesAsList(): void
+    public function testArrIndexByUsesDerivedKeysInInputOrder(): void
+    {
+        $this->assertSame(
+            [2 => '2', '01' => '01', 'alpha' => 'alpha'],
+            Arr::indexBy(['first' => '2', 'second' => '01', 4 => 'alpha'], static fn(string $value): string => $value),
+        );
+        $this->assertSame([], Arr::indexBy([], static fn(mixed $value): int => 1));
+    }
+
+    public function testArrIndexByRejectsDuplicateNormalizedKeysEvenWithNullValues(): void
+    {
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage('Index keys must be unique');
+
+        Arr::indexBy([null, '1'], static fn(?string $value): int|string => $value ?? 1);
+    }
+
+    public function testArrGroupByPreservesGroupAndValueOrder(): void
+    {
+        $this->assertSame(
+            [1 => [1, '1'], 'alpha' => ['alpha', 'alpha'], '01' => ['01']],
+            Arr::groupBy(['first' => 1, 'alpha', '1', '01', 'alpha'], static fn(int|string $value): int|string => $value),
+        );
+        $this->assertSame([], Arr::groupBy([], static fn(mixed $value): int => 1));
+    }
+
+    public function testListsFilterReindexesAsList(): void
     {
         // A raw array_filter would keep keys 1 and 3 here
         $this->assertSame(
             ['b', 'd'],
-            Arr::filterList(['a', 'b', 'c', 'd'], static fn(string $value): bool => $value === 'b' || $value === 'd'),
+            Lists::filter(['a', 'b', 'c', 'd'], static fn(string $value): bool => $value === 'b' || $value === 'd'),
         );
         // Associative inputs are accepted; their keys are discarded
         $this->assertSame(
             ['b', 'd'],
-            Arr::filterList(
+            Lists::filter(
                 ['first' => 'a', 'second' => 'b', 'third' => 'c', 'fourth' => 'd'],
                 static fn(string $value): bool => $value === 'b' || $value === 'd',
             ),
         );
-        $this->assertSame([], Arr::filterList([], static fn(mixed $value): bool => true));
+        $this->assertSame([], Lists::filter([], static fn(mixed $value): bool => true));
     }
 
-    public function testArrNonNullListDropsOnlyNull(): void
+    public function testListsNonNullDropsOnlyNull(): void
     {
-        $this->assertSame(['a', 0, false, ''], Arr::nonNullList(['a', null, 0, false, '', null]));
+        $this->assertSame(['a', 0, false, ''], Lists::nonNull(['a', null, 0, false, '', null]));
         // Associative inputs keep their order and are reindexed
-        $this->assertSame(['a', 'b'], Arr::nonNullList(['first' => 'a', 'skip' => null, 'second' => 'b']));
-        $this->assertSame([], Arr::nonNullList([]));
+        $this->assertSame(['a', 'b'], Lists::nonNull(['first' => 'a', 'skip' => null, 'second' => 'b']));
+        $this->assertSame([], Lists::nonNull([]));
     }
 
-    public function testArrInstancesOfListKeepsMatchingInstances(): void
+    public function testListsInstancesOfKeepsMatchingInstances(): void
     {
         $first = new stdClass();
         $subclass = new class extends stdClass {};
         $other = new ArrayObject();
         $this->assertSame(
             [$first, $subclass],
-            Arr::instancesOfList(['first' => $first, 'other' => $other, 'value' => 'nope', 'subclass' => $subclass], stdClass::class),
+            Lists::instancesOf(['first' => $first, 'other' => $other, 'value' => 'nope', 'subclass' => $subclass], stdClass::class),
         );
-        $this->assertSame([], Arr::instancesOfList([], stdClass::class));
+        $this->assertSame([], Lists::instancesOf([], stdClass::class));
     }
 
-    public function testArrUniqueListPreservesOrderAndStrictTypes(): void
+    public function testListsUniquePreservesOrderAndStrictTypes(): void
     {
-        $this->assertSame([1, '1', 2], Arr::uniqueList([1, '1', 1, 2, '1']));
-        $this->assertSame(['1', '01'], Arr::uniqueList(['1', '01', '1']));
-        $this->assertSame(['', 'a'], Arr::uniqueList(['', '', 'a']));
+        $this->assertSame([1, '1', 2], Lists::unique([1, '1', 1, 2, '1']));
+        $this->assertSame(['1', '01'], Lists::unique(['1', '01', '1']));
+        $this->assertSame(['', 'a'], Lists::unique(['', '', 'a']));
         // Associative inputs keep the order of first occurrence and are reindexed
-        $this->assertSame([1, 2], Arr::uniqueList(['first' => 1, 'second' => 1, 'third' => 2]));
-        $this->assertSame([], Arr::uniqueList([]));
+        $this->assertSame([1, 2], Lists::unique(['first' => 1, 'second' => 1, 'third' => 2]));
+        $this->assertSame([], Lists::unique([]));
     }
 
-    public function testArrUniqueListDeduplicatesEnumCasesByClass(): void
+    public function testListsUniqueDeduplicatesEnumCasesByClass(): void
     {
         $this->assertSame(
             [UtilUniqueStatus::Active, UtilOtherStatus::Active, UtilUniqueStatus::Inactive],
-            Arr::uniqueList([
+            Lists::unique([
                 UtilUniqueStatus::Active,
                 UtilOtherStatus::Active,
                 UtilUniqueStatus::Active,
@@ -208,14 +235,14 @@ class UtilTest extends TestCase
                 UtilOtherStatus::Active,
             ]),
         );
-        $this->assertSame([UtilPureFlag::On, UtilPureFlag::Off], Arr::uniqueList([UtilPureFlag::On, UtilPureFlag::Off, UtilPureFlag::On]));
+        $this->assertSame([UtilPureFlag::On, UtilPureFlag::Off], Lists::unique([UtilPureFlag::On, UtilPureFlag::Off, UtilPureFlag::On]));
     }
 
-    public function testArrUniqueListRejectsUnsupportedValues(): void
+    public function testListsUniqueRejectsUnsupportedValues(): void
     {
         foreach ([1.0, true, null, [], new stdClass()] as $value) {
             try {
-                Arr::uniqueList([$value]);
+                Lists::unique([$value]);
                 $this->fail('Unsupported values must be rejected');
             } catch (Ex $e) {
                 $this->assertSame('Only int, string and enum values can be deduplicated', $e->getMessage());
@@ -223,15 +250,15 @@ class UtilTest extends TestCase
         }
     }
 
-    public function testArrSplitList(): void
+    public function testListsSplit(): void
     {
-        $this->assertSame(['fr', 'en'], Arr::splitList('fr,en'));
-        $this->assertSame(['fr', 'en'], Arr::splitList(' fr , en '));
-        $this->assertSame(['a', 'b'], Arr::splitList('a,,b'));
-        $this->assertSame(['a', 'b'], Arr::splitList('a, ,b'));
-        $this->assertSame([], Arr::splitList(''));
-        $this->assertSame([], Arr::splitList(' , '));
-        $this->assertSame(['a', 'b'], Arr::splitList('a;b', ';'));
+        $this->assertSame(['fr', 'en'], Lists::split('fr,en'));
+        $this->assertSame(['fr', 'en'], Lists::split(' fr , en '));
+        $this->assertSame(['a', 'b'], Lists::split('a,,b'));
+        $this->assertSame(['a', 'b'], Lists::split('a, ,b'));
+        $this->assertSame([], Lists::split(''));
+        $this->assertSame([], Lists::split(' , '));
+        $this->assertSame(['a', 'b'], Lists::split('a;b', ';'));
     }
 
     public function testHasDotSegment(): void

@@ -21,6 +21,19 @@ class JsonTest extends TestCase
         $this->assertSame('null', Json::encode(null));
     }
 
+    public function testEncodeSubstitutesInvalidUtf8(): void
+    {
+        $this->assertSame('"\\ufffd"', Json::encode("\xFF"));
+    }
+
+    public function testEncodeAllowsPartialOutputWhenRequested(): void
+    {
+        $this->assertSame('[0,1]', Json::encode([INF, 1], JSON_PARTIAL_OUTPUT_ON_ERROR));
+
+        $this->expectException(JsonException::class);
+        Json::encode([INF, 1]);
+    }
+
     public function testDecodeAcceptsJsonNull(): void
     {
         $this->assertNull(Json::decode('null'));

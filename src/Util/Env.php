@@ -229,7 +229,7 @@ final class Env
             if ($separator === '') {
                 throw new Ex("Env variable `{$key}` is not an array");
             }
-            return Arr::splitList($value, $separator);
+            return Lists::split($value, $separator);
         }
         if (!is_array($value)) {
             throw new Ex("Env variable `{$key}` is not an array");
@@ -255,7 +255,7 @@ final class Env
             if ($separator === '') {
                 throw new Ex("Env variable `{$key}` is not an array");
             }
-            return Arr::splitList($value, $separator);
+            return Lists::split($value, $separator);
         }
         if (!is_array($value)) {
             throw new Ex("Env variable `{$key}` is not an array");

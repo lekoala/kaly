@@ -73,11 +73,12 @@ persistence codec.
 
 ## Values in, values out
 
-The boundary is deliberate: **Types narrows. Cast converts. Arr transforms.**
+**Types narrows. Cast converts. Assert guarantees. Lists and Arr transform.**
 
-- `Kaly\Util\Json` owns the JSON boundary: strict encode/decode with shape
-  assertions (`decodeMap()` / `decodeList()`), plus a small `*Relaxed`
-  family for hand-written config.
+- `Kaly\Util\Json` decodes JSON and provides a small `*Relaxed` family for
+  hand-written configuration. `decodeMap()` requires a top-level JSON object
+  and `decodeList()` requires a top-level JSON array. Both reject malformed
+  JSON with `JsonException`.
 - `Kaly\Util\Types` narrows one decoded field at a time (`stringOrNull()`,
   `nonEmptyStringOrNull()`, `listOrEmpty()`, `stringsOf()`, `arraysOf()`,
   `instancesOf()`, …). The `*Of()` members reject non-list inputs and return
@@ -85,31 +86,52 @@ The boundary is deliberate: **Types narrows. Cast converts. Arr transforms.**
   ids — stays in the domain.
 - `Kaly\Util\Cast` coerces loose input (form fields, env vars, url segments)
   and returns `null` on failure instead of throwing.
-- `Kaly\Util\Arr` transforms native arrays. `filterList()`, `nonNullList()`
-  and `instancesOfList()` accept a list or a map and always return a
-  reindexed `list<T>`; associative keys are discarded and order is preserved.
-  `uniqueList()` adds strict deduplication for int, string and enum values:
-  `1` and `'1'` stay distinct, and unsupported values are rejected rather than
-  converted. `splitList()` parses a separated string.
-- `Kaly\Util\Assert` guarantees an expected invariant: it returns the narrowed
-  value or throws `Kaly\Ex`. Reserve it for data expected to
-  be valid at that point (`$id = Assert::positiveInteger($data['id'] ?? null)`);
-  user-facing request validation with collected errors stays with
-  `Kaly\Validation\Validator`.
+- `Kaly\Util\Assert` guarantees invariants and throws `Kaly\Ex` on failure,
+  including when PHP assertions are disabled. Use the value returned by
+  type-specific methods, as in `$id = Assert::positiveInteger($data['id'] ?? null)`.
+  Use `Assert::that($min <= $max, 'Minimum must not exceed maximum')` for an
+  arbitrary condition. User-facing request validation with collected errors
+  stays with `Kaly\Validation\Validator`.
+- `Kaly\Util\Lists` returns zero-based lists. `filter()`, `nonNull()`,
+  `instancesOf()` and `unique()` accept any array, discard its keys and
+  preserve value order. `unique()` deduplicates int, string and enum values
+  by strict equality, so `1` and `'1'` stay distinct. Unsupported values
+  raise `Kaly\Ex`. `split()` splits a string, trims each part and drops empty
+  parts. `Lists::instancesOf()` accepts associative arrays while
+  `Types::instancesOf()` returns an empty list for these inputs.
+- `Kaly\Util\Arr` merges arrays with `mergeDistinct()` and maps values while
+  preserving their keys with `mapAssoc()`. `indexBy($values, $key)` and
+  `groupBy($values, $key)` derive keys from values. Both require int or string
+  keys and follow PHP's key normalization, so `1` and `'1'` identify the
+  same entry. `indexBy()` throws `Kaly\Ex` on a duplicate, including one whose
+  previous value is `null`. `groupBy()` returns lists in input order and
+  orders the groups by first occurrence.
 
 > Assert guarantees an expected invariant. It does not sanitize, coerce, filter, or validate user input.
 
-Default failure messages name the expected type and the received type, never
-the received value, so sensitive configuration does not leak into logs. Pass
-an explicit `?string $message` to replace the default, including `''`.
+Default messages for type assertions describe the failure without disclosing
+the received value. Pass a string to replace the default, including `''`.
+`Assert::that()` requires a message.
+
+### JSON object keys and encoding errors
+
+`Json::decodeMap('{}')` returns `[]` and `Json::decodeMap('{"0":"x"}')`
+returns `[0 => 'x']` because PHP converts integer-string object keys to integers.
+`Types::mapOrEmpty()` and `Assert::isMap()` check that a PHP array has only
+string keys. The JSON decoder checks the original container shape.
+
+`Json::encode()` replaces invalid UTF-8 with U+FFFD by default and throws
+`JsonException` for other encoding errors. The `JSON_INVALID_UTF8_IGNORE` flag
+drops invalid bytes. The `JSON_PARTIAL_OUTPUT_ON_ERROR` flag takes precedence
+over throwing and allows partial output.
 
 ## Environment, strings, files
 
 - `Kaly\Util\Env` reads deployment values for `module/config.php`. `App` loads
   `.env.local` before `.env`; process environment wins. Details in [App](app.md).
 - `Kaly\Util\Str` (multibyte case, slugs, encoding), `Kaly\Util\Fs`
-  (dot-segment guard, recursive helpers), `Kaly\Util\Arr`,
-  `Kaly\Util\Cast` and `Kaly\Util\Base64Url` round out the toolbox.
+  (dot-segment guard, recursive helpers) and `Kaly\Util\Base64Url` round out
+  the toolbox.
 - `Kaly\Util\Args` parses the arguments of a `bin/*.php` script against its
   declared options. See the [console recipe](recipes/console.md#arguments).
 

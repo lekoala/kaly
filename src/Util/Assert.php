@@ -11,11 +11,25 @@ use Kaly\Ex;
  *
  * It does not sanitize, coerce, filter, or validate user input: coercion is
  * `Cast`, silent fallback is `Types`, and user-facing violations are
- * `Validation\Validator`. Every method returns the narrowed value so callers
- * work with guaranteed types, and static analysis narrows them too.
+ * `Validation\Validator`. The type-specific methods return the narrowed value
+ * so callers can use it directly.
  */
 final class Assert
 {
+    /**
+     * Require a condition to hold, including when PHP assertions are disabled.
+     *
+     * @phpstan-assert true $condition
+     * @psalm-assert true $condition
+     * @throws Ex If the condition is false
+     */
+    public static function that(bool $condition, string $message): void
+    {
+        if (!$condition) {
+            throw new Ex($message);
+        }
+    }
+
     /**
      * @template T
      * @param T $value
