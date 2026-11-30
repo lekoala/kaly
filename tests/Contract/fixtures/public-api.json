@@ -1966,6 +1966,52 @@
             "toString": "public function toString(): string"
         }
     },
+    "Kaly\\Time\\CivilDateTime": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "implements": [
+            "JsonSerializable",
+            "Kaly\\Time\\CivilDateTimeInterface",
+            "Kaly\\Time\\ParsableCivilDateTimeInterface",
+            "Stringable"
+        ],
+        "methods": {
+            "__toString": "public function __toString(): string",
+            "equals": "public function equals(Kaly\\Time\\CivilDateTime $other): bool",
+            "isAfter": "public function isAfter(Kaly\\Time\\CivilDateTime $other): bool",
+            "isBefore": "public function isBefore(Kaly\\Time\\CivilDateTime $other): bool",
+            "isValid": "public static function isValid(string $value): bool",
+            "jsonSerialize": "public function jsonSerialize(): string",
+            "parse": "public static function parse(string $value): ?static",
+            "toString": "public function toString(): string"
+        }
+    },
+    "Kaly\\Time\\CivilTimeOfDay": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "implements": [
+            "JsonSerializable",
+            "Kaly\\Time\\CivilTimeOfDayInterface",
+            "Kaly\\Time\\ParsableCivilTimeOfDayInterface",
+            "Stringable"
+        ],
+        "methods": {
+            "__toString": "public function __toString(): string",
+            "equals": "public function equals(Kaly\\Time\\CivilTimeOfDay $other): bool",
+            "isAfter": "public function isAfter(Kaly\\Time\\CivilTimeOfDay $other): bool",
+            "isBefore": "public function isBefore(Kaly\\Time\\CivilTimeOfDay $other): bool",
+            "isValid": "public static function isValid(string $value): bool",
+            "jsonSerialize": "public function jsonSerialize(): string",
+            "parse": "public static function parse(string $value): ?static",
+            "toString": "public function toString(): string"
+        }
+    },
     "Kaly\\Util\\Args": {
         "kind": "class",
         "modifiers": [

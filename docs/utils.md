@@ -52,12 +52,8 @@ Conventions to know:
   case) or `±HH:MM`.
   Leap seconds and the unknown `-00:00` offset are rejected.
 
-What it is not: durations, arithmetic, calendars, humanization and rich
-`LocalDate` modeling stay out. Reach for `brick/date-time`, `bakame/tokei`
-or Carbon for richer temporal models. `Dates` itself keeps returning native
-`DateTimeImmutable` values; when the value is a day rather than an instant,
-use `Kaly\Time\CivilDate`, which the default `InputMapper` understands
-directly.
+For durations, intervals and richer calendar arithmetic, use
+`brick/date-time`, `bakame/tokei` or Carbon.
 
 ### Parsing vs. application conventions
 
@@ -70,6 +66,32 @@ boundary. Use `Dates::instant()` to validate supported RFC 3339 values, and
 native `DateTimeImmutable` operations for timezone conversion and formatting.
 Checking an exact canonical storage representation belongs in the application's
 persistence codec.
+
+## Civil values
+
+Kaly's civil types are immutable, validated representations independent of
+any timezone. Use them for application signatures and input DTOs.
+
+| Type | Canonical form | Example |
+| --- | --- | --- |
+| `Kaly\Time\CivilDate` | `YYYY-MM-DD` | `2026-11-29` |
+| `Kaly\Time\CivilTimeOfDay` | `HH:MM:SS` with an optional fraction | `09:30:00.12` |
+| `Kaly\Time\CivilDateTime` | a civil date and time joined with `T` | `2026-11-29T09:30:00.12` |
+
+`parse()` returns `null` for invalid input. An input time may omit seconds,
+which default to zero. Fractions follow the seconds and accept one to nine
+digits. The canonical form removes trailing fractional zeros and omits a zero
+fraction. `toString()`, string conversion and JSON serialization produce that
+form. Comparisons preserve the order and precision of the civil values.
+
+Both occurrences of an ambiguous local time share the same
+`CivilDateTime` representation. A local time skipped by a timezone transition
+can also be represented. Resolving it to an instant requires the application's
+timezone and resolution policy. Localized rendering via kaly-tpl can display
+less precision than the canonical form.
+
+The default `InputMapper` accepts these classes directly. The civil contracts
+also let applications use their own types or adapters.
 
 ## Values in, values out
 

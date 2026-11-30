@@ -268,8 +268,8 @@ so the kernel turns them into responses on its own.
 | `array` | a real array — `?tag[]=a&tag[]=b`, never a separator convention |
 | backed enum | a value matching one of its cases |
 | `Kaly\Time\CivilDate` | `YYYY-MM-DD`, year `0001`–`9999` |
-| a `ParsableCivilTimeOfDayInterface` implementation | `HH:MM`, optionally `:SS` and a fraction |
-| a `ParsableCivilDateTimeInterface` implementation | `YYYY-MM-DDTHH:MM`, optionally seconds and a fraction |
+| `Kaly\Time\CivilTimeOfDay` | `HH:MM` or `HH:MM:SS`, with up to nine fractional digits after seconds |
+| `Kaly\Time\CivilDateTime` | a civil date and time joined with uppercase `T` |
 
 Plus nullability and default values. A missing property falls back to its default, then
 to `null` if the type allows it, otherwise it is a 400.
@@ -279,13 +279,12 @@ its empty fields, so `?page=` means "no page", not "page is the empty string".
 
 Civil values implement an explicit contract from
 [`lekoala/kaly-contracts`](https://github.com/lekoala/kaly-contracts): the mapper calls
-`parse()` on the declared concrete class and maps `null` to a 400. Kaly ships
-`Kaly\Time\CivilDate`; a `time` or `datetime-local` field needs an application class
-implementing `ParsableCivilTimeOfDayInterface` or `ParsableCivilDateTimeInterface`
-(an adapter around Brick, Carbon or your own value object works). Civil values carry
-no timezone, so mapping never applies the PHP default timezone and never converts an
-instant. `DateTimeImmutable` stays unsupported: an instant and a civil value are
-different things.
+`parse()` on the declared concrete class and maps `null` to a 400. Use
+`Kaly\Time\CivilDate`, `CivilTimeOfDay` and `CivilDateTime` for HTML `date`,
+`time` and `datetime-local` fields. Application classes that implement the
+corresponding parsable interfaces also work. Mapping civil values is independent
+of the PHP default timezone. Declare the civil type that matches the input
+field's representation.
 
 Declaring the interface itself, an abstract class, or a class implementing more than
 one parsable civil contract is a programming error: it fails even when the field is

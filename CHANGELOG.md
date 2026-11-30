@@ -13,6 +13,10 @@
   assertions are disabled.
 - The JSON documentation explains object keys, invalid UTF-8 substitution and
   partial encoding output.
+- `Kaly\Time\CivilTimeOfDay` and `CivilDateTime` provide native types for
+  wall-clock times and local date-times. Their canonical strings preserve up
+  to nine fractional digits through comparison and JSON serialization. Both
+  work directly with `InputMapper` and the civil contracts in kaly-tpl.
 
 ## 0.13.1 - 2026-11-29
 

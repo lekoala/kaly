@@ -206,6 +206,7 @@ the next review step, not something the snapshot decides.
 | Views and i18n | `View\View`, `View\Adapter\{Twig,Latte,KalyTpl}Renderer`, `I18n\Translator`, `I18n\Locale` |
 | Tasks | `Task\DirectTaskDispatcher`, `Test\RecordingTaskDispatcher` |
 | Foundations | `Clock\SystemClock`, `Clock\FrozenClock`, `Log\FileLogger`, `Util\{Args,Arr,Assert,Cast,Dates,Fs,Json,Lists,Str,Types}` |
+| Civil values | `Time\{CivilDate,CivilTimeOfDay,CivilDateTime}` |
 | Observability | `Debug\OpcacheStatus`, `Debug\Profile`, `Debug\ServerTiming` |
 | Tests | `Test\TestClient`, `Test\TestResponse`, `Test\MemorySessionProvider` |
 | Experimental | `Core\Preload` |

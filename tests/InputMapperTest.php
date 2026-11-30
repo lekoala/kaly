@@ -14,6 +14,7 @@ use Kaly\Tests\Mocks\AmbiguousCivilInput;
 use Kaly\Tests\Mocks\CivilDateInput;
 use Kaly\Tests\Mocks\FullInput;
 use Kaly\Tests\Mocks\InterfaceCivilInput;
+use Kaly\Tests\Mocks\NativeCivilTimeInput;
 use Kaly\Tests\Mocks\OrderStatus;
 use Kaly\Tests\Mocks\PaginationInput;
 use Kaly\Tests\Mocks\Priority;
@@ -22,6 +23,7 @@ use Kaly\Tests\Mocks\TestCivilDateTime;
 use Kaly\Tests\Mocks\TestCivilTimeOfDay;
 use Kaly\Tests\Mocks\UnsupportedInput;
 use Kaly\Time\CivilDate;
+use Kaly\Util\Json;
 use Kaly\Validation\ValidationResult;
 use Kaly\Validation\Validator;
 use LogicException;
@@ -348,6 +350,23 @@ class InputMapperTest extends TestCase
         $this->assertSame('14:30:45.123', (string) $input->time);
         $this->assertSame('2024-02-29T14:30:45.123', (string) $input->dateTime);
         $this->assertNull($input->optional);
+    }
+
+    public function testNativeCivilTimeSurvivesInputMappingAndJsonAtFullPrecision(): void
+    {
+        $previous = date_default_timezone_get();
+        date_default_timezone_set('Europe/Brussels');
+
+        try {
+            $input = $this->mapResult([
+                'time' => '02:30:00.123456789',
+                'dateTime' => '2026-03-29T02:30:00.123456789',
+            ], class: NativeCivilTimeInput::class)->require();
+        } finally {
+            date_default_timezone_set($previous);
+        }
+
+        $this->assertSame('{"time":"02:30:00.123456789","dateTime":"2026-03-29T02:30:00.123456789"}', Json::encode($input));
     }
 
     public function testCivilDateTypesRejectNonWebRepresentations(): void

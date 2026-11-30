@@ -79,13 +79,14 @@ When the current time affects application behavior, inject
 `new DateTimeImmutable()` or `new DateTimeImmutable('now')`. Kaly binds it to
 `Kaly\Clock\SystemClock` by default, using the PHP default timezone;
 no application binding is required.
-Use `Kaly\Util\Dates` to parse and validate incoming dates and times, rather
-than relying on PHP's permissive date parsing. See [Utilities](utils.md).
+Use `Kaly\Util\Dates` for strict parsing into native `DateTimeImmutable`
+values. See [Utilities](utils.md).
 
-When the value is a calendar day rather than an instant, use
-`Kaly\Time\CivilDate`. It carries no timezone, compares and adds days without
-one, and names the zone explicitly at its two bridges: `fromInstant()` and
-`startOfDayIn()`. The input mapper and kaly-tpl understand its contract.
+Use `Kaly\Time\CivilDate` for a calendar day, `CivilTimeOfDay` for a clock
+reading, and `CivilDateTime` for a local date and time. Each value is defined
+independently of a timezone. `CivilDate::fromInstant()` and `startOfDayIn()`
+require an explicit zone. The input mapper and kaly-tpl understand all three
+civil contracts. See [Civil values](utils.md#civil-values) for their formats.
 
 Prefer application-supplied timestamps over database-generated timestamps
 when business behavior depends on them, so the injected clock also controls
