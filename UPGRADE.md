@@ -4,7 +4,7 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
-## Unreleased
+## 0.14: lists and native civil times
 
 ### List transformations move to `Kaly\Util\Lists`
 

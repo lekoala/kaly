@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.14.0 - 2026-11-30
 
 - **Breaking:** five list helpers move from `Kaly\Util\Arr` to
   `Kaly\Util\Lists`: `filterList()` → `filter()`, `nonNullList()` → `nonNull()`,
