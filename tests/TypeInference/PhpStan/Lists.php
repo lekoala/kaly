@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Kaly\Tests;
+namespace Kaly\Tests\TypeInference\PhpStan;
 
 use Kaly\Util\Lists;
 
