@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.16.0 - 2026-12-02
 
+- `Kaly\Http\Middleware\JsonBodyParser` decodes JSON request bodies into the
+  PSR-7 parsed body, for typed `RequestInput` actions on any runtime. It is an
+  opt-in routed middleware, leaves non-JSON and already parsed requests
+  untouched, preserves the raw stream, refuses malformed, empty, scalar and
+  `null` documents with a 400, and can refuse arrays when an operation only
+  accepts an object. `BadRequestException` now accepts a previous exception.
 - `Lists::nonEmptyStrings()` drops only empty strings while preserving
   whitespace and `'0'`. `Lists::split()` can preserve whitespace inside
   segments with `trim: false`, and both methods expose `non-empty-string`

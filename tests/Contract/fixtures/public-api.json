@@ -882,7 +882,7 @@
             "Throwable"
         ],
         "methods": {
-            "__construct": "public function __construct(string $message = 'Bad request')"
+            "__construct": "public function __construct(string $message = 'Bad request', ?Throwable $previous = null)"
         }
     },
     "Kaly\\Http\\Exception\\ForbiddenException": {
@@ -1217,6 +1217,20 @@
         ],
         "methods": {
             "__construct": "public function __construct(string $publicDir, Kaly\\Http\\FileResponseFactory $files)",
+            "process": "public function process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
+        }
+    },
+    "Kaly\\Http\\Middleware\\JsonBodyParser": {
+        "kind": "class",
+        "modifiers": [
+            "final",
+            "readonly"
+        ],
+        "implements": [
+            "Psr\\Http\\Server\\MiddlewareInterface"
+        ],
+        "methods": {
+            "__construct": "public function __construct(bool $allowArrays = true)",
             "process": "public function process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
         }
     },
