@@ -26,14 +26,13 @@ use Throwable;
  *
  * ```text
  * modules/shop/
- *   config.php     everything the module declares: services and routing
- *                  (required, may be empty)
+ *   config.php     services and inline routing (required, may be empty)
+ *   routes.php     optional routing declarations loaded after config.php
  *   src/           Shop\... classes, Shop\Controller\... controllers
  *   templates/     registered as @shop in the renderer
  * ```
  *
- * config.php is the only file booted per module, and the one place to look
- * at to know how the module behaves:
+ * A module can keep its routing next to its services in config.php:
  *
  * ```php
  * return static function (Module $module, Definitions $di): void {
@@ -437,7 +436,26 @@ final class Module implements RouteScope
             throw new Ex("Module '{$this->name}' config.php must return a function (Module \$module, Definitions \$di): void");
         }
 
+        $routesPath = $this->dir . '/routes.php';
+        if (is_file($routesPath)) {
+            $this->loadRoutes($routesPath);
+        }
+
         $this->definitions->lock();
+    }
+
+    private function loadRoutes(string $path): void
+    {
+        try {
+            $routes = $this->includeFile($path);
+            if (!$routes instanceof Closure) {
+                throw new Ex('routes.php must return a function (Module $module): void');
+            }
+
+            $routes($this);
+        } catch (Throwable $e) {
+            throw new Ex("Module '{$this->name}' routes.php failed: {$e->getMessage()}", 0, $e);
+        }
     }
 
     /**
@@ -472,7 +490,7 @@ final class Module implements RouteScope
         try {
             $result = $includer($file);
         } catch (Error $e) {
-            if (str_contains($e->getMessage(), '$this')) {
+            if ($file === $this->configPath() && str_contains($e->getMessage(), '$this')) {
                 throw new Ex(
                     "Module '{$this->name}' "
                     . basename($file)

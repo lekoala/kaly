@@ -14,8 +14,8 @@ one request -> one context -> the whole cycle -> one response
 
 ## Composition
 
-`App` owns the boot: modules declare services and routing in `config.php`,
-definitions merge by priority, the kernel is built once. There is no global
+`App` loads each module’s `config.php` and optional `routes.php`, merges
+definitions by priority and builds the kernel once. There is no global
 route file and no service locator at runtime: controllers receive services by
 constructor, actions receive url segments (plus one trailing input) by
 signature. See [Modules](modules.md) and [DI](di.md).

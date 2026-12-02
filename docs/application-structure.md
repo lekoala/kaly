@@ -9,8 +9,8 @@ nav_order: 4
 how to organize what goes inside one, where an integration belongs, and how a domain
 error becomes an HTTP response.
 
-The structure below is **recommended, never imposed**. Kaly knows only `config.php`,
-`src/`, `templates/` and `assets/`; the rest is a convention. It is worth following
+The structure below is **recommended, never imposed**. Kaly recognizes `config.php`,
+`routes.php`, `src/`, `templates/` and `assets/`; the rest is a convention. It is worth following
 when a module grows, because it keeps behaviour, orchestration, adapters and
 transport apart — the boundaries a human and an agent both navigate by.
 
@@ -30,8 +30,8 @@ modules/
 
 Not every module needs all four folders. Start with the one or two it actually has
 and let the others appear when a real boundary justifies them: a five-class module
-does not need twelve folders. The framework only sees `config.php`, `src/`,
-`templates/` and `assets/` (see [Modules](modules.md#layout)); the subfolders are a
+does not need twelve folders. The framework recognizes `config.php`, `routes.php`,
+`src/`, `templates/` and `assets/` (see [Modules](modules.md#layout)); the subfolders are a
 convention inside `src/`.
 
 The namespace defaults to the camelized folder name, so a class in

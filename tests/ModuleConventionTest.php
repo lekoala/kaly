@@ -12,9 +12,11 @@ use Kaly\Router\Router;
 use Kaly\Router\RouterInterface;
 use Kaly\Router\TrailingSlash;
 use Kaly\Tests\Support\HttpFactory;
+use Kaly\Tests\Support\RoutesAutoloadProbe;
 use Nyholm\Psr7\Uri;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
+use Throwable;
 
 /**
  * Modules configure themselves with a closure and are routable by convention
@@ -45,7 +47,7 @@ class ModuleConventionTest extends TestCase
         );
     }
 
-    public function testAModuleCanChooseItsMountOrOptOut(): void
+    public function testRoutesFileCanChooseTheMountAndConfigCanOptOut(): void
     {
         $app = App::create(__DIR__ . '/data/apps/private', false);
 
@@ -68,6 +70,53 @@ class ModuleConventionTest extends TestCase
         $this->expectExceptionMessage('config.php must return a function');
 
         (new Module(__DIR__ . '/data/modules/BadReturnModule'))->loadConfig();
+    }
+
+    public function testARoutesFileMustReturnAClosure(): void
+    {
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage("Module 'BadRoutesModule' routes.php failed: routes.php must return a function");
+
+        (new Module(__DIR__ . '/data/modules/BadRoutesModule'))->loadConfig();
+    }
+
+    public function testRoutesFilesAreLoadedOnceInModuleOrder(): void
+    {
+        RoutesAutoloadProbe::reset();
+
+        $app = App::create(__DIR__ . '/data/apps/routes-autoload', false);
+        $this->assertSame('alpha', (string) $this->get($app, '/alpha/from-routes')->getBody());
+        $this->assertSame('beta', (string) $this->get($app, '/beta/from-routes')->getBody());
+
+        $this->assertSame(['Alpha', 'Beta'], RoutesAutoloadProbe::$loaded);
+    }
+
+    public function testRoutesDeclaredInConfigAndRoutesFileCoexist(): void
+    {
+        $app = App::create(__DIR__ . '/data/apps/routes-autoload', false);
+
+        $this->assertSame('beta', (string) $this->get($app, '/beta/from-config')->getBody());
+        $this->assertSame('beta', (string) $this->get($app, '/beta/from-routes')->getBody());
+    }
+
+    public function testAModuleWithoutRoutesFileIsValid(): void
+    {
+        $app = App::create(__DIR__ . '/data/apps/routes-autoload', false);
+
+        $this->assertSame(404, $this->get($app, '/gamma/')->getStatusCode());
+    }
+
+    public function testACollisionBetweenConfigAndRoutesIsNotSilentlyMasked(): void
+    {
+        $reported = null;
+        $app = App::create(__DIR__ . '/data/apps/routes-conflict', false);
+        $app->onError(static function (Throwable $exception) use (&$reported): void {
+            $reported = $exception;
+        });
+
+        $this->assertSame(500, $this->get($app, '/duplicate/same')->getStatusCode());
+        $this->assertInstanceOf(Ex::class, $reported);
+        $this->assertStringContainsString("Colliding routes '/same'", $reported->getMessage());
     }
 
     public function testDefinitionsAreLockedAfterTheConfig(): void

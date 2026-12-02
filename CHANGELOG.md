@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Breaking:** Kaly now discovers `routes.php` next to each module's `config.php`
+  and runs it after the config. Remove manual inclusions to avoid declaring the
+  same routes twice. See [the migration guide](UPGRADE.md).
+
 ## 0.14.0 - 2026-11-30
 
 - **Breaking:** five list helpers move from `Kaly\Util\Arr` to

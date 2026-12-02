@@ -109,7 +109,7 @@ overhead per request. See [Runtime](runtime.md#worker-mode) for the entry points
 `boot()` will:
 
 - configure error handling and, in debug mode, ensure the conventional directories exist;
-- discover the modules and run their `config.php`;
+- discover modules by `config.php` and run each config and optional `routes.php`;
 - build the definitions (modules, then framework defaults, then `configure()` hooks),
   the DI container and the injector;
 - build the router from the modules;
@@ -456,8 +456,9 @@ business clock must stay UTC.
 All folders in the modules dir with a `config.php` are modules. Config files return a
 closure run during bootstrap, which configures the module and provides definitions for
 the DI container. Each `config.php` is the local composition root for its module's
-services and routes. Files run in a deterministic order (sorted by folder name);
-their definitions are then merged by priority (lower first). An explicit priority
+services and can declare routes. Kaly runs an optional `routes.php` after each
+config. Modules run in sorted folder order and their definitions are then merged
+by priority (lower first). An explicit priority
 set by the module controls that merge order. Every module is routable by convention
 under its name.
 
