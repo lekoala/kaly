@@ -60,6 +60,7 @@
         "lekoala/kaly-tpl": "Lightweight native PHP templates, through Kaly\\View\\Adapter\\KalyTplRenderer (^0.6 for civil date and money formatting)",
         "nyholm/psr7": "Recommended PSR-7 implementation for your application",
         "nesbot/carbon": "Rich DateTime-compatible date and time manipulation",
+        "phpunit/phpunit": "Required only for the fluent Kaly\\Test\\TestResponse assertions",
         "spomky-labs/otphp": "TOTP/HOTP second-factor authentication",
         "symfony/http-client": "Full featured HTTP client, PSR-18 through Psr18Client, through the http-client recipe",
         "symfony/mailer": "Email delivery through SMTP, sendmail or supported providers",
@@ -91,8 +92,10 @@
             "@mago:lint",
             "@mago:guard",
             "@format:check",
-            "@api:check"
+            "@api:check",
+            "@test:consumer"
         ],
+        "test:consumer": "@php tools/consumer-proof.php",
         "phpunit": "@php -d zend.assertions=1 vendor/bin/phpunit",
         "phpunit:prod": "@php -d zend.assertions=-1 vendor/bin/phpunit",
         "phpunit:only": "@php -d zend.assertions=1 vendor/bin/phpunit --group only",
