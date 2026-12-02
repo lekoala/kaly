@@ -21,11 +21,11 @@ final class RoutePath
     /**
      * The non-empty segments of a route path.
      *
-     * @return list<string>
+     * @return list<non-empty-string>
      */
     public static function segments(string $path): array
     {
-        return Lists::filter(explode('/', $path), static fn(string $segment): bool => $segment !== '');
+        return Lists::split($path, '/', trim: false);
     }
 
     /**

@@ -14,6 +14,7 @@ class RoutePathTest extends TestCase
         $this->assertSame([], RoutePath::segments('/'));
         $this->assertSame(['foo'], RoutePath::segments('/foo/'));
         $this->assertSame(['foo', 'bar'], RoutePath::segments('/foo//bar/'));
+        $this->assertSame(['foo ', ' bar'], RoutePath::segments('/foo // bar/'));
     }
 
     public function testJoin(): void

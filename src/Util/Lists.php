@@ -12,23 +12,26 @@ use Kaly\Ex;
 final class Lists
 {
     /**
-     * Split a separated string into a list of trimmed, non-empty parts.
+     * Split a separated string into a list of non-empty parts.
      *
-     * Each segment is trimmed and empty segments are dropped, so
-     * `'a,,b'` and `'a, ,b'` both give `['a', 'b']`.
+     * Each segment is trimmed by default and empty segments are dropped, so
+     * `'a,,b'` and `'a, ,b'` both give `['a', 'b']`. With `$trim` disabled,
+     * whitespace inside segments is preserved and only empty strings are dropped.
      *
-     * @return list<string>
+     * @return list<non-empty-string>
      */
-    public static function split(string $value, string $separator = ','): array
+    public static function split(string $value, string $separator = ',', bool $trim = true): array
     {
         if ($separator === '') {
             throw new Ex('Separator must not be empty');
         }
-        if ($value === '') {
-            return [];
+
+        $parts = explode($separator, $value);
+        if ($trim) {
+            $parts = array_map(trim(...), $parts);
         }
-        $parts = array_map(trim(...), explode($separator, $value));
-        return self::filter($parts, static fn(string $part): bool => $part !== '');
+
+        return self::nonEmptyStrings($parts);
     }
 
     /**
@@ -66,6 +69,24 @@ final class Lists
                 $result[] = $value;
             }
         }
+        return $result;
+    }
+
+    /**
+     * Remove empty strings, preserving whitespace and "0".
+     *
+     * @param array<array-key,string> $values
+     * @return list<non-empty-string>
+     */
+    public static function nonEmptyStrings(array $values): array
+    {
+        $result = [];
+        foreach ($values as $value) {
+            if ($value !== '') {
+                $result[] = $value;
+            }
+        }
+
         return $result;
     }
 
