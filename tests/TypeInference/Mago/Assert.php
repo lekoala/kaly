@@ -28,8 +28,10 @@ function assertPositiveIntegerMagoType(mixed $input): void
     requireAssertPositiveInteger(Assert::positiveInteger($input));
 }
 
-function assertNotNullMagoType(?stdClass $maybe): void
+function assertNotNullMagoInputNarrowing(?stdClass $maybe): void
 {
+    // Mago does not evaluate the conditional return type, so this covers the
+    // input assertion rather than passing Assert::notNull($maybe) directly.
     Assert::notNull($maybe);
     requireAssertStdClass($maybe);
 }

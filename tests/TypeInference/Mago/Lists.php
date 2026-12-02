@@ -7,8 +7,8 @@ namespace Kaly\Tests\TypeInference\Mago;
 use Kaly\Util\Lists;
 
 /**
- * Mago analysis fixture: the parameter type accepts exactly the documented
- * list shape, so analysis fails if the Lists helpers widen their result type.
+ * Mago analysis fixture: the parameter type requires the documented result
+ * type, so analysis fails if the Lists helpers widen it.
  *
  * @param list<non-empty-string> $values
  */
