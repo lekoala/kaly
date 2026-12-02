@@ -64,6 +64,11 @@ matter. A malformed body on `POST /api/products/7/` must not turn a 405 into a
 The middleware is opt-in: an application that only receives HTML forms never
 pays for it, and an API can compose it with its own error-format policy.
 
+When an operation refuses a representation, the standard exceptions are
+available: `UnsupportedMediaTypeException` (415) for a body the operation does
+not accept, and `NotAcceptableException` (406) when no acceptable response
+representation can be produced.
+
 ```php
 $client->get('/api/products/7/')
     ->assertStatus(200)

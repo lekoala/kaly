@@ -55,6 +55,21 @@ class TestClientUploadTest extends TestCase
         $this->assertSame(UPLOAD_ERR_NO_FILE, $missing->getError());
     }
 
+    public function testCreateRequestCarriesUploadsBeforeSending(): void
+    {
+        $image = new UploadedFile(Stream::create('photo'), 5, UPLOAD_ERR_OK, 'photo.jpg', 'image/jpeg');
+        $request = $this->client->createRequest('POST', '/media', [
+            'form' => ['title' => 'Photo'],
+            'files' => ['image' => $image],
+        ]);
+
+        $this->assertSame(['title' => 'Photo'], $request->getParsedBody());
+        $this->assertSame(['image' => $image], $request->getUploadedFiles());
+
+        $this->client->send($request)->assertStatus(200);
+        $this->assertSame($image, $this->probe->requests[0]->getUploadedFiles()['image']);
+    }
+
     public function testFilesCanBeSentWithoutForm(): void
     {
         $files = ['image' => new UploadedFile(Stream::create('photo'), 5, UPLOAD_ERR_OK)];

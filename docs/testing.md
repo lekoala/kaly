@@ -51,6 +51,31 @@ The `$options` vocabulary is closed: `headers`, `query`, `form`, `files`, `json`
 following — a single body kind per request. Anything else fails loudly instead
 of being silently ignored.
 
+## Building a request before sending it
+
+`createRequest()` returns the initial PSR-7 request without sending it. This is
+the request the client built: URI, query parameters, headers, cookies, parsed
+body and uploads. `send()` accepts any PSR-7 request and returns the response.
+
+```php
+$request = $client->createRequest('POST', '/orders', ['json' => ['name' => 'Bike']]);
+$request = $request->withHeader('X-Request-Id', 'req-1');
+$response = $client->send($request);
+```
+
+A query string already present in the URI reaches `getQueryParams()`, exactly
+like a server would expose it; the `query` option merges over it. `send()` does
+not follow redirects: `request()` owns that policy, and `followRedirect()` still
+works on the last response.
+
+The request returned by `createRequest()` is the **initial** one. Middlewares may
+replace it with another instance; a routed probe is the way to observe that
+transformed request. The client does not mutate the initial object.
+
+`send()` stores the response cookies like `request()`, but it does not merge the
+client cookie store silently: a caller-built request carries the cookies it
+already has.
+
 For uploads, pass PSR-7 `UploadedFileInterface` objects in `files`, optionally
 alongside `form`:
 
@@ -238,4 +263,3 @@ Two rules draw the boundary:
   requires it, and no assertion machinery of ours mirrors a test engine.
 - `TestClient` is an **in-process HTTP client, not a browser emulator**: no
   history, no DOM. What would need a browser stays out.
-

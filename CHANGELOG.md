@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.17.0 - 2026-12-02
+
+- `UnsupportedMediaTypeException` (415) and `NotAcceptableException` (406)
+  complete the HTTP exception family for representation policy.
+- `TestClient::createRequest()` builds the initial PSR-7 request without
+  sending it, and `TestClient::send()` sends a caller-owned PSR-7 request.
+  `request()` keeps its redirect, cookie and upload behaviour. Query parameters
+  carried directly by the URI now reach `getQueryParams()`, and options merge
+  over them.
+
 ## 0.16.1 - 2026-12-02
 
 - `JsonBodyParser` now keeps the request body readable for a non-seekable

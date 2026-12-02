@@ -75,6 +75,21 @@ class TestClientCookieTest extends TestCase
         $this->assertSame('theme=dark; language=fr', $next->getHeaderLine('Cookie'));
     }
 
+    public function testCreateRequestAppliesStoredAndExplicitCookies(): void
+    {
+        $this->probe->response = new Response(200, ['Set-Cookie' => ['theme=dark', 'language=fr']]);
+        $this->client->get('/seed');
+        $this->probe->response = new Response();
+
+        $request = $this->client->createRequest('GET', '/inspect', ['cookies' => ['theme' => 'light']]);
+        $this->assertSame(['theme' => 'light', 'language' => 'fr'], $request->getCookieParams());
+        $this->assertSame('theme=light; language=fr', $request->getHeaderLine('Cookie'));
+
+        $this->client->send($request)->assertStatus(200);
+        $this->assertSame(['theme' => 'light', 'language' => 'fr'], $this->probe->requests[1]->getCookieParams());
+        $this->assertSame('theme=light; language=fr', $this->probe->requests[1]->getHeaderLine('Cookie'));
+    }
+
     public function testClearingTheStoreRemovesBothRequestRepresentations(): void
     {
         $this->probe->response = new Response(200, ['Set-Cookie' => 'theme=dark']);
