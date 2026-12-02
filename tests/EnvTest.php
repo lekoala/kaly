@@ -278,6 +278,14 @@ class EnvTest extends TestCase
         $this->assertFalse(Env::has('KALY_BEFORE_INVALID'));
     }
 
+    public function testMultilineQuotedValuesAreRejected(): void
+    {
+        $this->expectException(\Kaly\Ex::class);
+        $this->expectExceptionMessageMatches('/^Failed to parse `.+`: syntax error, .+ on line 3$/');
+
+        Env::parse($this->writeTempEnv("MESSAGE=\"first line\n# second line\nlast line\"\n"));
+    }
+
     public function testSyntaxErrorReportsLine(): void
     {
         $this->expectException(\Kaly\Ex::class);

@@ -440,6 +440,8 @@ in a shared file. A few consequences worth knowing:
   `VALUE=abc # note` yields the literal `abc # note`.
 - Quotes: only double quotes are interpreted and stripped. Single quotes are kept
   literally, and a `;` inside them still starts a comment. Prefer double quotes.
+- Multiline values are not supported: a newline ends the entry even inside double
+  quotes, so the native parser reports a syntax error.
 - Shell syntax is not supported: `export KEY=value` is rejected as an invalid
   environment variable name.
 - Empty vs absent: `Env::get()` returns its default (`null`) for an empty value, so an

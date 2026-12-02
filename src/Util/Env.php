@@ -47,7 +47,7 @@ final class Env
 
         // Dotenv files use full-line # comments. Rewrite them in place as INI
         // comments so parse errors keep the line numbers of the original file.
-        $contents = preg_replace('/(?:^|(?<=\r))([ \t]*)#/m', '$1;', $contents) ?? $contents;
+        $contents = preg_replace('/(*ANYCRLF)^([ \t]*)#/m', '$1;', $contents) ?? $contents;
 
         error_clear_last();
         $result = @parse_ini_string($contents, false, INI_SCANNER_RAW);
