@@ -29,6 +29,37 @@ a 500 that leaks nothing. Input and validation failures carry an `errors` list
 of `{field, code, message}` entries instead of a free-form `detail`, with
 `field: null` for global errors.
 
+## JSON request bodies
+
+PSR-7 leaves the parsed body to the server, and a SAPI only parses form bodies.
+A typed `RequestInput` therefore needs a JSON body decoded into
+`getParsedBody()` before the dispatcher maps it. `JsonBodyParser` is the
+explicit, opt-in middleware for that:
+
+```php
+use Kaly\Http\Middleware\JsonBodyParser;
+
+$app->middleware()->routed(new JsonBodyParser());
+```
+
+Run it in the **routed** band, not before routing. The route decides whether the
+URL exists and whether the method is allowed; only then does the representation
+matter. A malformed body on `POST /api/products/7/` must not turn a 405 into a
+400.
+
+- `application/json` and `application/*+json` are parsed, nested objects become
+  associative arrays, and the raw stream stays readable.
+- An already parsed body wins; the middleware never overwrites a server or
+  upstream decision.
+- An empty body, invalid JSON, and a scalar or `null` document are a 400.
+- Arrays are accepted by default. An operation whose schema is an object only
+  can refuse them explicitly: `new JsonBodyParser(allowArrays: false)`.
+- Content-Type policy stays the application's: the parser deliberately does
+  not reject other media types.
+
+The middleware is opt-in: an application that only receives HTML forms never
+pays for it, and an API can compose it with its own error-format policy.
+
 ```php
 $client->get('/api/products/7/')
     ->assertStatus(200)
