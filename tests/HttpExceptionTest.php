@@ -11,9 +11,11 @@ use Kaly\Http\Exception\ForbiddenException;
 use Kaly\Http\Exception\HttpException;
 use Kaly\Http\Exception\HttpExceptionInterface;
 use Kaly\Http\Exception\MethodNotAllowedException;
+use Kaly\Http\Exception\NotAcceptableException;
 use Kaly\Http\Exception\NotFoundException;
 use Kaly\Http\Exception\RedirectException;
 use Kaly\Http\Exception\TooManyRequestsException;
+use Kaly\Http\Exception\UnsupportedMediaTypeException;
 use Kaly\Http\Input\InputException;
 use Kaly\Http\Input\ValidationException;
 use Kaly\Router\RouteNotFoundException;
@@ -47,6 +49,8 @@ class HttpExceptionTest extends TestCase
             new ForbiddenException(),
             new MethodNotAllowedException(['GET']),
             new TooManyRequestsException(),
+            new UnsupportedMediaTypeException(),
+            new NotAcceptableException(),
             $this->unmappedInput(),
             $this->invalidInput(),
             new RedirectException('/x'),
@@ -66,6 +70,8 @@ class HttpExceptionTest extends TestCase
         $this->assertSame(403, (new ForbiddenException())->status());
         $this->assertSame(405, (new MethodNotAllowedException())->status());
         $this->assertSame(429, (new TooManyRequestsException())->status());
+        $this->assertSame(415, (new UnsupportedMediaTypeException())->status());
+        $this->assertSame(406, (new NotAcceptableException())->status());
         $this->assertSame(400, $this->unmappedInput()->status());
         $this->assertSame(422, $this->invalidInput()->status());
         $this->assertSame(307, (new RedirectException('/x'))->status());
@@ -88,6 +94,8 @@ class HttpExceptionTest extends TestCase
         $this->assertSame('', (new ForbiddenException())->getResponseBody());
         $this->assertSame('', (new MethodNotAllowedException(['GET']))->getResponseBody());
         $this->assertSame('', (new TooManyRequestsException(30))->getResponseBody());
+        $this->assertSame('Unsupported media type', (new UnsupportedMediaTypeException())->getResponseBody());
+        $this->assertSame('Not acceptable', (new NotAcceptableException())->getResponseBody());
 
         $this->assertSame('This value must not be blank', $this->unmappedInput()->getResponseBody());
         $this->assertSame('This value must not be blank', $this->invalidInput()->getResponseBody());

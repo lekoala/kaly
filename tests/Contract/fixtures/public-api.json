@@ -970,6 +970,21 @@
             "getResponseBody": "public function getResponseBody(): string"
         }
     },
+    "Kaly\\Http\\Exception\\NotAcceptableException": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "extends": "Kaly\\Http\\Exception\\HttpException",
+        "implements": [
+            "Kaly\\Http\\Exception\\HttpExceptionInterface",
+            "Stringable",
+            "Throwable"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $message = 'Not acceptable', ?Throwable $previous = null)"
+        }
+    },
     "Kaly\\Http\\Exception\\NotFoundException": {
         "kind": "class",
         "extends": "Kaly\\Http\\Exception\\HttpException",
@@ -1034,6 +1049,21 @@
         "methods": {
             "__construct": "public function __construct(string $challenge, string $message = 'Unauthorized')",
             "getResponseBody": "public function getResponseBody(): string"
+        }
+    },
+    "Kaly\\Http\\Exception\\UnsupportedMediaTypeException": {
+        "kind": "class",
+        "modifiers": [
+            "final"
+        ],
+        "extends": "Kaly\\Http\\Exception\\HttpException",
+        "implements": [
+            "Kaly\\Http\\Exception\\HttpExceptionInterface",
+            "Stringable",
+            "Throwable"
+        ],
+        "methods": {
+            "__construct": "public function __construct(string $message = 'Unsupported media type', ?Throwable $previous = null)"
         }
     },
     "Kaly\\Http\\FileResponseFactory": {
@@ -1924,6 +1954,7 @@
         "methods": {
             "clearCookies": "public function clearCookies(): void",
             "cookies": "public function cookies(): array // @return array<string,string>",
+            "createRequest": "public function createRequest(string $method, string $uri, array $options = []): Psr\\Http\\Message\\ServerRequestInterface // @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>} $options",
             "delete": "public function delete(string $uri, array $options = []): Kaly\\Test\\TestResponse // @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>,maxRedirects?:int} $options",
             "followRedirect": "public function followRedirect(): Kaly\\Test\\TestResponse",
             "for": "public static function for(Kaly\\Core\\App $app): Kaly\\Test\\TestClient",
@@ -1931,7 +1962,8 @@
             "patch": "public function patch(string $uri, array $options = []): Kaly\\Test\\TestResponse // @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>,maxRedirects?:int} $options",
             "post": "public function post(string $uri, array $options = []): Kaly\\Test\\TestResponse // @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>,maxRedirects?:int} $options",
             "put": "public function put(string $uri, array $options = []): Kaly\\Test\\TestResponse // @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>,maxRedirects?:int} $options",
-            "request": "public function request(string $method, string $uri, array $options = []): Kaly\\Test\\TestResponse // @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>,maxRedirects?:int} $options"
+            "request": "public function request(string $method, string $uri, array $options = []): Kaly\\Test\\TestResponse // @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>,maxRedirects?:int} $options",
+            "send": "public function send(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Test\\TestResponse"
         }
     },
     "Kaly\\Test\\TestResponse": {

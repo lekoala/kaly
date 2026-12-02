@@ -8,6 +8,7 @@ use Kaly\Core\App;
 use LogicException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestFactoryInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UploadedFileInterface;
@@ -80,27 +81,13 @@ final class TestClient
      */
     public function request(string $method, string $uri, array $options = []): TestResponse
     {
-        $unknown = array_diff(array_keys($options), ['headers', 'query', 'form', 'files', 'json', 'body', 'cookies', 'maxRedirects']);
-        if ($unknown !== []) {
-            throw new \InvalidArgumentException('Unknown request options: ' . implode(', ', $unknown));
-        }
-        $bodies = array_intersect(['json', 'form', 'body'], array_keys($options));
-        if (count($bodies) > 1) {
-            throw new \InvalidArgumentException('Only one of json, form or body may be given, got: ' . implode(', ', $bodies));
-        }
-        if (array_key_exists('files', $options)) {
-            if (array_key_exists('json', $options) || array_key_exists('body', $options)) {
-                throw new \InvalidArgumentException('files may only be combined with form');
-            }
-            self::assertUploadedFiles($options['files']);
-        }
         $maxRedirects = $options['maxRedirects'] ?? 0;
         if (!is_int($maxRedirects) || $maxRedirects < 0) {
             throw new \InvalidArgumentException('maxRedirects must be an integer >= 0');
         }
         unset($options['maxRedirects']);
 
-        $response = $this->send($method, $uri, $options);
+        $response = $this->send($this->createRequest($method, $uri, $options));
 
         $hops = 0;
         while ($maxRedirects > 0 && $this->isRedirect($response->response())) {
@@ -109,6 +96,66 @@ final class TestClient
             }
             $response = $this->hop($response->response());
         }
+        return $response;
+    }
+
+    /**
+     * Build the PSR-7 request that request() would send.
+     *
+     * This is the initial request: cookies from the client store, query
+     * parameters merged from the URI and the options, the selected body kind
+     * and the uploaded files are already applied. Middlewares may transform it
+     * later; that transformed request is observable from the application, not
+     * from this client.
+     *
+     * @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>} $options
+     */
+    public function createRequest(string $method, string $uri, array $options = []): ServerRequestInterface
+    {
+        return $this->buildRequest($method, $uri, $options, false);
+    }
+
+    /**
+     * Send a PSR-7 request and get the response with fluent assertions.
+     *
+     * Redirects are not followed; request() owns that policy. The response
+     * cookies are stored exactly like request() does.
+     */
+    public function send(ServerRequestInterface $request): TestResponse
+    {
+        $request = $this->withUriQueryParams($request);
+
+        $stream = $request->getBody();
+        $streamBody = (bool) ($request->getAttribute('kaly.test.stream_body') ?? false);
+        $body = null;
+        if (!$streamBody) {
+            if ($stream->isSeekable()) {
+                $stream->rewind();
+                $body = $stream->getContents();
+                $stream->rewind();
+            } else {
+                $streamBody = true;
+            }
+        }
+
+        $sentHeaders = [];
+        foreach ($request->getHeaders() as $name => $values) {
+            $sentHeaders[(string) $name] = implode(', ', $values);
+        }
+        $this->lastRequest = [
+            'method' => $request->getMethod(),
+            'uri' => (string) $request->getUri(),
+            'headers' => $sentHeaders,
+            'body' => $body,
+            'streamBody' => $streamBody,
+            'parsedBody' => $request->getParsedBody(),
+            'files' => $request->getUploadedFiles(),
+        ];
+
+        $response = new TestResponse($this->handler->handle($request));
+        $this->storeCookies($response->response());
+        $this->lastResponse = $response;
+
         return $response;
     }
 
@@ -190,8 +237,29 @@ final class TestClient
     // A linear request builder: the volume reflects the number of supported
     // option shapes, not intertwined control flow.
     // @mago-expect lint:halstead
-    private function send(string $method, string $uri, array $options): TestResponse
+    private function buildRequest(string $method, string $uri, array $options, bool $internal): ServerRequestInterface
     {
+        $allowed = ['headers', 'query', 'form', 'files', 'json', 'body', 'cookies'];
+        if ($internal) {
+            $allowed[] = 'parsedBody';
+        }
+        $unknown = array_diff(array_keys($options), $allowed);
+        if ($unknown !== []) {
+            throw new \InvalidArgumentException('Unknown request options: ' . implode(', ', $unknown));
+        }
+        $bodies = array_intersect(['json', 'form', 'body'], array_keys($options));
+        if (count($bodies) > 1) {
+            throw new \InvalidArgumentException('Only one of json, form or body may be given, got: ' . implode(', ', $bodies));
+        }
+        if (!$internal && array_key_exists('files', $options)) {
+            if (array_key_exists('json', $options) || array_key_exists('body', $options)) {
+                throw new \InvalidArgumentException('files may only be combined with form');
+            }
+        }
+        if (array_key_exists('files', $options)) {
+            self::assertUploadedFiles($options['files']);
+        }
+
         $headers = $options['headers'] ?? [];
         $merged = array_merge($this->cookies, $options['cookies'] ?? []);
         foreach ($merged as $name => $value) {
@@ -212,15 +280,19 @@ final class TestClient
             $request = $request->withHeader('Cookie', implode('; ', $pairs));
         }
         $request = $request->withCookieParams($merged);
-        if (!empty($options['query'] ?? [])) {
-            $current = [];
-            parse_str($request->getUri()->getQuery(), $current);
-            $mergedQuery = array_merge($current, $options['query']);
+
+        // The URI can already carry a query string. It is part of the request,
+        // not an option, and must reach getQueryParams() like a server would
+        // expose it. Options query parameters merge over it.
+        $current = [];
+        parse_str($request->getUri()->getQuery(), $current);
+        $mergedQuery = array_merge($current, $options['query'] ?? []);
+        if ($mergedQuery !== []) {
             $request = $request->withUri($request->getUri()->withQuery(http_build_query($mergedQuery)))->withQueryParams($mergedQuery);
+        } else {
+            $request = $request->withQueryParams([]);
         }
 
-        $body = null;
-        $streamBody = false;
         if (array_key_exists('json', $options)) {
             $body = (string) json_encode($options['json']);
             $request = $request->withHeader('Content-Type', 'application/json')->withBody($this->streams->createStream($body));
@@ -240,39 +312,43 @@ final class TestClient
         } elseif (array_key_exists('body', $options)) {
             $given = $options['body'];
             if ($given instanceof StreamInterface) {
-                $streamBody = true;
-                $request = $request->withBody($given);
+                // A caller-owned stream is not replayed on redirect, even when
+                // it happens to be seekable: its lifecycle belongs to the caller.
+                $request = $request->withBody($given)->withAttribute('kaly.test.stream_body', true);
             } else {
-                $body = $given;
-                $request = $request->withBody($this->streams->createStream($body));
+                $request = $request->withBody($this->streams->createStream($given));
             }
         }
-        if (array_key_exists('parsedBody', $options) && $options['parsedBody'] !== null) {
+        if ($internal && array_key_exists('parsedBody', $options) && $options['parsedBody'] !== null) {
             // Internal replay (307/308): restore the parsed representation the
             // server would have built, alongside the raw body
             $request = $request->withParsedBody($options['parsedBody']);
         }
 
-        $request = $request->withUploadedFiles($options['files'] ?? []);
+        return $request->withUploadedFiles($options['files'] ?? []);
+    }
 
-        $sentHeaders = [];
-        foreach ($request->getHeaders() as $name => $values) {
-            $sentHeaders[(string) $name] = implode(', ', $values);
+    /**
+     * @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>,parsedBody?:array<array-key,mixed>|object|null} $options
+     */
+    private function sendOptions(string $method, string $uri, array $options): TestResponse
+    {
+        return $this->send($this->buildRequest($method, $uri, $options, true));
+    }
+
+    /**
+     * A manually built PSR-7 request may carry its query in the URI only.
+     */
+    private function withUriQueryParams(ServerRequestInterface $request): ServerRequestInterface
+    {
+        if ($request->getQueryParams() !== []) {
+            return $request;
         }
-        $this->lastRequest = [
-            'method' => $method,
-            'uri' => (string) $request->getUri(),
-            'headers' => $sentHeaders,
-            'body' => $body,
-            'streamBody' => $streamBody,
-            'parsedBody' => $request->getParsedBody(),
-            'files' => $request->getUploadedFiles(),
-        ];
 
-        $response = new TestResponse($this->handler->handle($request));
-        $this->storeCookies($response->response());
-        $this->lastResponse = $response;
-        return $response;
+        $parsed = [];
+        parse_str($request->getUri()->getQuery(), $parsed);
+
+        return $parsed === [] ? $request : $request->withQueryParams($parsed);
     }
 
     /**
@@ -329,7 +405,7 @@ final class TestClient
             }
         }
 
-        return $this->send($nextMethod, $uri, $options);
+        return $this->sendOptions($nextMethod, $uri, $options);
     }
 
     private function resolveLocation(string $base, string $location): string
