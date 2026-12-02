@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.0 - 2026-12-02
 
 - **Breaking:** Kaly now discovers `routes.php` next to each module's `config.php`
   and runs it after the config. Remove manual inclusions to avoid declaring the

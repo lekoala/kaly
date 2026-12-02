@@ -4,9 +4,7 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
-## Unreleased
-
-### Module routes.php is loaded automatically
+## 0.15: module routes.php is loaded automatically
 
 Remove the manual `require` and closure call from `config.php`. Kaly loads the
 sibling `routes.php` after the config and calls its existing

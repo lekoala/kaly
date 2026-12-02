@@ -126,6 +126,34 @@ $definitions->set(
 $app->middleware()->incoming(ProfilerMiddleware::class);
 ```
 
+### Excimer through Trap
+
+If you prefer a sampling profiler, [`buggregator/trap`](https://github.com/buggregator/trap)
+collects Excimer samples and converts them to the XHProf payload Buggregator
+expects. Only `ext-excimer` is needed; the XHProf extension is not.
+
+```bash
+composer require --dev buggregator/trap
+```
+
+```php
+use Buggregator\Trap\Client\Profiler\Clock;
+use Buggregator\Trap\Client\Profiler\Excimer;
+use Buggregator\Trap\Client\Profiler\Format;
+
+$result = trap()::profile(new Excimer(period: 0.001, clock: Clock::Wall))
+    ->name($request->getMethod() . ' ' . $request->getUri()->getPath())
+    ->tags(['trace_id' => $traceId])
+    ->sample(0.1)
+    ->toServer($endpoint, Format::XHProf)
+    ->run(fn(): mixed => $handler->handle($request));
+```
+
+Excimer samples stacks; after conversion, XHProf's `ct` values are sample
+counts, not exact function-call counts. Use `Clock::Wall` for latency and I/O,
+`Clock::Cpu` for compute-heavy work. Keep Trap a development dependency and
+make the endpoint drive a no-op implementation in production.
+
 Profiled requests should not run concurrently on the shared instance (see [Runtime](runtime.md)): sample with a `when:` condition or enable the middleware per environment, not on every production request.
 
 ## Boot failures
