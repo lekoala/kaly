@@ -204,16 +204,38 @@ class EnvTest extends TestCase
         $this->assertFalse(Env::has('KALY_PARSED_ONLY'));
     }
 
+    public function testFullLineHashCommentsAreIgnored(): void
+    {
+        $file = $this->writeTempEnv(
+            "# A comment\n"
+            . "# EXAMPLE=value\n"
+            . "#EXAMPLE=value\n"
+            . "  # INDENTED_EXAMPLE=value\n"
+            . "; A native INI comment\n"
+            . "KALY_HASH_COMMENTS=ok\n",
+        );
+
+        $this->assertSame(['KALY_HASH_COMMENTS' => 'ok'], Env::parse($file));
+    }
+
+    public function testHashCommentsDoNotShiftSyntaxErrorLines(): void
+    {
+        $this->expectException(\Kaly\Ex::class);
+        $this->expectExceptionMessageMatches('/^Failed to parse `.+`: syntax error, .+ on line 4$/');
+
+        Env::parse($this->writeTempEnv("# EXAMPLE=value\n#EXAMPLE=value\nKALY_OK=1\n[broken\n"));
+    }
+
     public function testInvalidFileLoadsNothing(): void
     {
         $this->unsetProcessEnv('KALY_BEFORE_INVALID');
-        $file = $this->writeTempEnv("KALY_BEFORE_INVALID=value\n# Example: TIMEOUT=30\n");
+        $file = $this->writeTempEnv("KALY_BEFORE_INVALID=value\nINVALID.KEY=value\n");
 
         try {
             Env::load($file);
             $this->fail('An invalid file must be rejected');
         } catch (\Kaly\Ex $e) {
-            $this->assertStringContainsString('Invalid environment variable name `# Example: TIMEOUT`', $e->getMessage());
+            $this->assertStringContainsString('Invalid environment variable name `INVALID.KEY`', $e->getMessage());
         }
         $this->assertFalse(Env::has('KALY_BEFORE_INVALID'));
     }

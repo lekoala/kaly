@@ -424,17 +424,20 @@ public function testVersionedEnvIsValid(): void
 }
 ```
 
-The file naming convention follows Symfony, but the syntax is PHP's
-`parse_ini_file` with `INI_SCANNER_RAW`, not Symfony Dotenv syntax. There is no variable
-interpolation. A few consequences worth knowing:
+The file naming convention follows Symfony, but the syntax is PHP's native INI
+parser in raw mode plus one normalization: full-line `#` comments are rewritten
+as INI comments without changing line numbers. This is not Symfony Dotenv syntax,
+and there is no variable interpolation.
 
-- Comments: use `;`. It starts a comment either on its own line or at the end of a
-  value, even when the comment contains `=` (`; Example: TIMEOUT=30`).
-- `#` is not a reliable comment marker. A leading `#` line is ignored only when it
-  contains no `=`: `# Example: TIMEOUT=30` is parsed as an assignment to the key
-  `# Example: TIMEOUT`, which the loader then rejects as an invalid name. An inline
-  `#` is part of the value (secrets containing `#` are therefore kept intact, but
-  `"value" # note` yields the literal `"value" # note`).
+Kaly and Docker Compose can share a compatible subset: `KEY=value` entries, blank
+lines, full-line `#` comments and double-quoted values. Their parsers are not
+identical. In particular, inline comments and single quotes differ, so avoid both
+in a shared file. A few consequences worth knowing:
+
+- Comments: both `#` and `;` are ignored on their own line, even when the comment
+  contains `=` (`# Example: TIMEOUT=30`). `;` also starts an inline comment.
+- Inline `#` is part of the value: secrets containing `#` are kept intact, and
+  `VALUE=abc # note` yields the literal `abc # note`.
 - Quotes: only double quotes are interpreted and stripped. Single quotes are kept
   literally, and a `;` inside them still starts a comment. Prefer double quotes.
 - Shell syntax is not supported: `export KEY=value` is rejected as an invalid
