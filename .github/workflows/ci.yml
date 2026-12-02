@@ -142,6 +142,39 @@ jobs:
       - name: PHPUnit without assertions
         run: composer phpunit:prod
 
+  consumer-proof:
+    name: PHPUnit-free consumer
+    needs: lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-consumer-${{ hashFiles('consumer-proof/composer.json') }}
+          restore-keys: ${{ runner.os }}-composer-consumer-
+
+      - name: Consumer proof without PHPUnit
+        run: php tools/consumer-proof.php
+
   lowest-dependencies:
     name: Lowest dependencies
     needs: lint

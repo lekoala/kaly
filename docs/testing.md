@@ -70,7 +70,22 @@ or a raw `body`. Construct the uploaded objects using your PSR-7 implementation.
 
 `TestResponse` offers `assertStatus()`, `assertHeader()`, `assertLocation()`,
 `assertBody()` and `assertJson()`: plain PHPUnit assertions, so failures are real
-PHPUnit errors with the usual diffs. `response()` goes back to plain PSR-7.
+PHPUnit errors with the usual diffs. These methods are a PHPUnit facade and
+require `phpunit/phpunit` in the consuming project's development dependencies.
+
+`response()` is the framework-independent boundary: it goes back to plain
+PSR-7. `TestClient`, its request simulation, cookie store, redirect handling
+and `response()` do not require PHPUnit. Another test engine can therefore
+consume the response directly — here one exposing an `expect()` API:
+
+```php
+$response = $client->get('/')->response();
+
+expect($response->getStatusCode())->toBe(200);
+```
+
+Kaly does not provide an assertion-engine abstraction. PSR-7 is the shared
+contract; each test engine owns its assertions.
 
 ## Stateful flows: cookies and redirects
 
@@ -219,8 +234,8 @@ after each run.
 Two rules draw the boundary:
 
 - `Kaly\Test` is provided by Kaly but is **not part of the production runtime**:
-  PHPUnit stays a development dependency, and no assertion machinery of ours
-  ever mirrors it.
+  PHPUnit only backs the fluent `TestResponse` facade, request simulation never
+  requires it, and no assertion machinery of ours mirrors a test engine.
 - `TestClient` is an **in-process HTTP client, not a browser emulator**: no
   history, no DOM. What would need a browser stays out.
 

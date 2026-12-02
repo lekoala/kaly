@@ -5,6 +5,7 @@
 # Not part of the distributed package
 /.github export-ignore
 /benchmarks export-ignore
+/consumer-proof export-ignore
 /demos export-ignore
 /docs export-ignore
 /tests export-ignore
