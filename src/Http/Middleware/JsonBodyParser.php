@@ -7,8 +7,10 @@ namespace Kaly\Http\Middleware;
 use JsonException;
 use Kaly\Http\Exception\BadRequestException;
 use Kaly\Http\MediaType;
+use LogicException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use stdClass;
@@ -20,11 +22,17 @@ use stdClass;
  * bodies. Run this middleware after routing, so a JSON body can never turn a
  * 404 or a 405 into a 400: the route's existence and method are decided first,
  * the representation second. It only acts on JSON media types, leaves an
- * already parsed body untouched, and keeps the raw stream readable.
+ * already parsed body untouched, and keeps the request body readable.
+ *
+ * A seekable stream is rewound before and after reading. A non-seekable body
+ * cannot be restored in place, so it is buffered into a new stream through the
+ * PSR-17 factory; without a factory the middleware refuses the request before
+ * consuming anything rather than silently breaking the raw body.
  *
  * A scalar or null JSON document cannot be a parsed body and is a 400. Arrays
- * are accepted by default; an application whose operation only accepts an
- * object disables them explicitly.
+ * are accepted by default; an operation whose schema is an object disables them
+ * explicitly. This option only applies to bodies the middleware decodes itself:
+ * an already parsed body has already passed another parser and is left alone.
  *
  * Opt-in, disabled by default: an application that only receives HTML forms
  * never pays for it. Content-Type policy (which media types an operation
@@ -39,6 +47,7 @@ final readonly class JsonBodyParser implements MiddlewareInterface
 
     public function __construct(
         private bool $allowArrays = true,
+        private ?StreamFactoryInterface $streams = null,
     ) {}
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -47,23 +56,34 @@ final readonly class JsonBodyParser implements MiddlewareInterface
             return $handler->handle($request);
         }
 
-        return $handler->handle($request->withParsedBody($this->parse($request)));
-    }
-
-    /**
-     * @return array<array-key,mixed>
-     */
-    private function parse(ServerRequestInterface $request): array
-    {
         $stream = $request->getBody();
+        $streams = null;
         if ($stream->isSeekable()) {
             $stream->rewind();
+        } else {
+            $streams = $this->streams ?? throw new LogicException(
+                'JsonBodyParser requires a PSR-17 stream factory to parse a non-seekable request body',
+            );
         }
+
         $raw = $stream->getContents();
         if ($stream->isSeekable()) {
             $stream->rewind();
         }
 
+        $request = $request->withParsedBody($this->parse($raw));
+        if ($streams !== null) {
+            $request = $request->withBody($streams->createStream($raw));
+        }
+
+        return $handler->handle($request);
+    }
+
+    /**
+     * @return array<array-key,mixed>
+     */
+    private function parse(string $raw): array
+    {
         if (trim($raw) === '') {
             throw new BadRequestException('The JSON request body is empty');
         }

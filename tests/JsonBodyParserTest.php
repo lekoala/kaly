@@ -6,6 +6,9 @@ namespace Kaly\Tests;
 
 use Kaly\Http\Exception\BadRequestException;
 use Kaly\Http\Middleware\JsonBodyParser;
+use Kaly\Tests\Support\NonSeekableStream;
+use LogicException;
+use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use Nyholm\Psr7\ServerRequest;
 use Nyholm\Psr7\Stream;
@@ -68,6 +71,44 @@ class JsonBodyParserTest extends TestCase
         (new JsonBodyParser())->process($request, $this->handler());
 
         $this->assertSame('{"name":"Ada"}', (string) $request->getBody());
+    }
+
+    public function testTheCursorIsRewoundBeforeParsing(): void
+    {
+        $stream = Stream::create('   {"name":"Ada"}');
+        $stream->seek(3);
+        $request = $this->request('unused')->withBody($stream);
+
+        (new JsonBodyParser())->process($request, $this->handler());
+
+        $this->assertNotNull($this->seen);
+        $this->assertSame(['name' => 'Ada'], $this->seen->getParsedBody());
+        $this->assertSame(0, $stream->tell());
+    }
+
+    public function testANonSeekableBodyIsBufferedThroughTheFactory(): void
+    {
+        $request = $this->request('unused')->withBody(new NonSeekableStream('{"name":"Ada"}'));
+
+        (new JsonBodyParser(streams: new Psr17Factory()))->process($request, $this->handler());
+
+        $this->assertNotNull($this->seen);
+        $this->assertSame(['name' => 'Ada'], $this->seen->getParsedBody());
+        $this->assertSame('{"name":"Ada"}', (string) $this->seen->getBody());
+    }
+
+    public function testANonSeekableBodyIsRefusedWithoutAFactory(): void
+    {
+        $original = new NonSeekableStream('{"name":"Ada"}');
+        $request = $this->request('unused')->withBody($original);
+
+        try {
+            (new JsonBodyParser())->process($request, $this->handler());
+            $this->fail('A non-seekable body must not be consumed silently');
+        } catch (LogicException $exception) {
+            $this->assertStringContainsString('stream factory', $exception->getMessage());
+            $this->assertSame(0, $original->tell());
+        }
     }
 
     public function testANonJSONBodyIsUntouched(): void

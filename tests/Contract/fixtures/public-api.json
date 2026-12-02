@@ -1230,7 +1230,7 @@
             "Psr\\Http\\Server\\MiddlewareInterface"
         ],
         "methods": {
-            "__construct": "public function __construct(bool $allowArrays = true)",
+            "__construct": "public function __construct(bool $allowArrays = true, ?Psr\\Http\\Message\\StreamFactoryInterface $streams = null)",
             "process": "public function process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
         }
     },

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.1 - 2026-12-02
+
+- `JsonBodyParser` now keeps the request body readable for a non-seekable
+  stream: it buffers the bytes through an injected PSR-17 stream factory, and
+  refuses the request before reading anything when no factory is configured.
+  A seekable body is rewound before parsing. The documentation also states
+  that `allowArrays` constrains only the bodies the middleware decodes.
+
 ## 0.16.0 - 2026-12-02
 
 - `Kaly\Http\Middleware\JsonBodyParser` decodes JSON request bodies into the
