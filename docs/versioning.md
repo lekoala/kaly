@@ -38,7 +38,7 @@ The public surface is derived, not maintained by hand. In order of priority:
 
 1. what `docs/` explicitly presents to applications;
 2. what an application must *implement* (interfaces, extension points);
-3. what the witness application uses **among the promised APIs**.
+3. what the [witness application](https://github.com/lekoala/kaly-demo-app) uses **among the promised APIs**.
 
 The witness application confirms, it does not promote: if it touches an
 `@internal` or experimental symbol, that is a friction to resolve, not a reason

@@ -59,6 +59,17 @@ provided for Latte, kaly-tpl and Twig.
 composer require lekoala/kaly nyholm/psr7
 ```
 
+## Reference application
+
+[`kaly-demo-app`](https://github.com/lekoala/kaly-demo-app) is the reference
+application for Kaly: two modules, PostgreSQL, Doctrine DBAL and Migrations,
+`kaly-tasks`, `kaly-tpl`, `kaly-tests`, `kaly-mago`, and an opt-in Buggregator
+development scenario. It consumes published Kaly packages and is the place to
+see the composition, testing and static-analysis conventions in practice.
+
+It is an application repository, not a Composer package: it is not published on
+Packagist and is meant to be cloned and run.
+
 ## Agent skill for applications
 
 Kaly ships the [`kaly` skill](skills/kaly/SKILL.md) and its five references in

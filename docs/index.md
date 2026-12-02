@@ -47,4 +47,5 @@ Use the sidebar to browse the guides. Start with
 - [Utilities](utils.md)
 - [Benchmarks](benchmarks.md)
 - [Versioning](versioning.md)
+- [Reference application](https://github.com/lekoala/kaly-demo-app)
 
