@@ -218,6 +218,44 @@ class EnvTest extends TestCase
         $this->assertSame(['KALY_HASH_COMMENTS' => 'ok'], Env::parse($file));
     }
 
+    public function testHashCommentsWithCrOnlyLineEndingsAreIgnored(): void
+    {
+        $file = $this->writeTempEnv("KALY_CR_BEFORE=ok\r# EXAMPLE=value\rKALY_CR_AFTER=done\r");
+
+        $this->assertSame(
+            [
+                'KALY_CR_BEFORE' => 'ok',
+                'KALY_CR_AFTER' => 'done',
+            ],
+            Env::parse($file),
+        );
+    }
+
+    public function testHashCommentAfterUtf8BomIsIgnored(): void
+    {
+        $file = $this->writeTempEnv("\xEF\xBB\xBF# EXAMPLE=value\nKALY_BOM_VALUE=ok\n");
+
+        $this->assertSame(['KALY_BOM_VALUE' => 'ok'], Env::parse($file));
+    }
+
+    public function testReadsRelativeFileFromIncludePath(): void
+    {
+        $directory = sys_get_temp_dir() . '/kaly-env-include-' . uniqid();
+        $this->assertTrue(mkdir($directory));
+        file_put_contents($directory . '/settings.env', "KALY_INCLUDE_PATH_VALUE=ok\n");
+        $previousIncludePath = set_include_path($directory);
+
+        try {
+            $this->assertSame(['KALY_INCLUDE_PATH_VALUE' => 'ok'], Env::parse('settings.env'));
+        } finally {
+            if (is_string($previousIncludePath)) {
+                set_include_path($previousIncludePath);
+            }
+            unlink($directory . '/settings.env');
+            rmdir($directory);
+        }
+    }
+
     public function testHashCommentsDoNotShiftSyntaxErrorLines(): void
     {
         $this->expectException(\Kaly\Ex::class);

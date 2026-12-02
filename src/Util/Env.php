@@ -35,15 +35,19 @@ final class Env
     public static function parse(string $envFile): array
     {
         error_clear_last();
-        $contents = @file_get_contents($envFile);
+        $contents = @file_get_contents($envFile, true);
         if ($contents === false) {
             $reason = trim(error_get_last()['message'] ?? 'unknown error');
             throw new Ex("Failed to parse `{$envFile}`: {$reason}");
         }
 
+        if (str_starts_with($contents, "\xEF\xBB\xBF")) {
+            $contents = substr($contents, 3);
+        }
+
         // Dotenv files use full-line # comments. Rewrite them in place as INI
         // comments so parse errors keep the line numbers of the original file.
-        $contents = preg_replace('/^([ \t]*)#/m', '$1;', $contents) ?? $contents;
+        $contents = preg_replace('/(?:^|(?<=\r))([ \t]*)#/m', '$1;', $contents) ?? $contents;
 
         error_clear_last();
         $result = @parse_ini_string($contents, false, INI_SCANNER_RAW);
