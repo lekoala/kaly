@@ -71,6 +71,15 @@ class TestClientTest extends TestCase
         $this->client->send($request)->assertStatus(200)->assertBody('hello:2');
     }
 
+    public function testCreateRequestPreservesTheOriginalQueryString(): void
+    {
+        $uri = '/test-module/input/search/?tag=a&tag=b';
+        $request = $this->client->createRequest('GET', $uri);
+
+        $this->assertSame($uri, (string) $request->getUri());
+        $this->assertSame(['tag' => 'b'], $request->getQueryParams());
+    }
+
     public function testCreateRequestMergesUriAndOptionQueryParameters(): void
     {
         $request = $this->client->createRequest('GET', '/test-module/input/search/?q=hello', ['query' => ['page' => 2]]);

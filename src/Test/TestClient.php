@@ -283,14 +283,17 @@ final class TestClient
 
         // The URI can already carry a query string. It is part of the request,
         // not an option, and must reach getQueryParams() like a server would
-        // expose it. Options query parameters merge over it.
+        // expose it. Without a query option the URI is kept byte for byte:
+        // rebuild it only when the caller actually merges parameters, because
+        // http_build_query() would normalize duplicates and encoding.
         $current = [];
         parse_str($request->getUri()->getQuery(), $current);
-        $mergedQuery = array_merge($current, $options['query'] ?? []);
-        if ($mergedQuery !== []) {
-            $request = $request->withUri($request->getUri()->withQuery(http_build_query($mergedQuery)))->withQueryParams($mergedQuery);
+        $provided = $options['query'] ?? null;
+        if ($provided === null || $provided === []) {
+            $request = $request->withQueryParams($current);
         } else {
-            $request = $request->withQueryParams([]);
+            $mergedQuery = array_merge($current, $provided);
+            $request = $request->withUri($request->getUri()->withQuery(http_build_query($mergedQuery)))->withQueryParams($mergedQuery);
         }
 
         if (array_key_exists('json', $options)) {
