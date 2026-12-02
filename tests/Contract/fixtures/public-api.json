@@ -1743,7 +1743,7 @@
             "decode": "public static function decode(string $segment): string",
             "encode": "public static function encode(string $value, string $context): string",
             "join": "public static function join(string ...$parts): string",
-            "segments": "public static function segments(string $path): array // @return list<string>",
+            "segments": "public static function segments(string $path): array // @return list<non-empty-string>",
             "withTrailingSlash": "public static function withTrailingSlash(string $path): string",
             "withoutTrailingSlash": "public static function withoutTrailingSlash(string $path): string"
         }
@@ -2175,8 +2175,9 @@
         "methods": {
             "filter": "public static function filter(array $values, callable $predicate): array // @template T; @param array<array-key,T> $values; @param callable(T):bool $predicate; @return list<T>",
             "instancesOf": "public static function instancesOf(array $values, string $type): array // @template T of object; @param array<array-key,mixed> $values; @param class-string<T> $type; @return list<T>",
+            "nonEmptyStrings": "public static function nonEmptyStrings(array $values): array // @param array<array-key,string> $values; @return list<non-empty-string>",
             "nonNull": "public static function nonNull(array $values): array // @template T; @param array<array-key,T|null> $values; @return list<T>",
-            "split": "public static function split(string $value, string $separator = ','): array // @return list<string>",
+            "split": "public static function split(string $value, string $separator = ',', bool $trim = true): array // @return list<non-empty-string>",
             "unique": "public static function unique(array $values): array // @template T of int|string|\\UnitEnum; @param array<array-key,T> $values; @return list<T>"
         }
     },

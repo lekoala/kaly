@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `Lists::nonEmptyStrings()` drops only empty strings while preserving
+  whitespace and `'0'`. `Lists::split()` can preserve whitespace inside
+  segments with `trim: false`, and both methods expose `non-empty-string`
+  list types to static analysis. `RoutePath::segments()` uses the stricter
+  contract.
+
 ## 0.15.1 - 2026-12-02
 
 ### Fixed

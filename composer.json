@@ -91,6 +91,7 @@
             "@phpstan",
             "@mago:lint",
             "@mago:guard",
+            "@mago:types",
             "@format:check",
             "@api:check",
             "@test:consumer"
@@ -109,6 +110,7 @@
         "phpstan:tests": "phpstan analyse tests demos -c phpstan-tests.neon --memory-limit=-1",
         "mago:lint": "mago lint --minimum-report-level warning src tests demos",
         "mago:guard": "mago guard --minimum-report-level error",
+        "mago:types": "mago analyze tests/ListsMagoTypeInference.php",
         "mago:format": "mago fmt",
         "format:check": "mago fmt --check",
         "fmt": "@mago:format",

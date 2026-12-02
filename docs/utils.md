@@ -116,9 +116,11 @@ also let applications use their own types or adapters.
   stays with `Kaly\Validation\Validator`.
 - `Kaly\Util\Lists` returns zero-based lists. `filter()`, `nonNull()`,
   `instancesOf()` and `unique()` accept any array, discard its keys and
-  preserve value order. `unique()` deduplicates int, string and enum values
-  by strict equality, so `1` and `'1'` stay distinct. Unsupported values
-  raise `Kaly\Ex`. `split()` splits a string, trims each part and drops empty
+  preserve value order. `nonEmptyStrings()` accepts strings and drops only
+  `''`, preserving whitespace and `'0'`. `unique()` deduplicates int, string
+  and enum values by strict equality, so `1` and `'1'` stay distinct.
+  Unsupported values raise `Kaly\Ex`. `split()` splits a string, trims each
+  part and drops empty parts; `trim: false` preserves whitespace inside the
   parts. `Lists::instancesOf()` accepts associative arrays while
   `Types::instancesOf()` returns an empty list for these inputs.
 - `Kaly\Util\Arr` merges arrays with `mergeDistinct()` and maps values while

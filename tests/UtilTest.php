@@ -201,6 +201,14 @@ class UtilTest extends TestCase
         $this->assertSame([], Lists::nonNull([]));
     }
 
+    public function testListsNonEmptyStringsDropsOnlyEmptyStrings(): void
+    {
+        $this->assertSame(['a', '0', ' '], Lists::nonEmptyStrings(['a', '', '0', ' ', '']));
+        // Associative inputs keep their order and are reindexed
+        $this->assertSame(['a', 'b'], Lists::nonEmptyStrings(['first' => 'a', 'skip' => '', 'second' => 'b']));
+        $this->assertSame([], Lists::nonEmptyStrings([]));
+    }
+
     public function testListsInstancesOfKeepsMatchingInstances(): void
     {
         $first = new stdClass();
@@ -259,6 +267,19 @@ class UtilTest extends TestCase
         $this->assertSame([], Lists::split(''));
         $this->assertSame([], Lists::split(' , '));
         $this->assertSame(['a', 'b'], Lists::split('a;b', ';'));
+    }
+
+    public function testListsSplitCanPreserveWhitespace(): void
+    {
+        $this->assertSame(['a', 'b'], Lists::split('/a/b/', '/', trim: false));
+        $this->assertSame(['a', 'b'], Lists::split('/a//b/', '/', trim: false));
+        $this->assertSame(['a', '0', 'b'], Lists::split('/a/0/b', '/', trim: false));
+        $this->assertSame(['a', ' ', 'b'], Lists::split('/a/ /b', '/', trim: false));
+        $this->assertSame(['a', 'foo ', 'b'], Lists::split('/a/foo /b', '/', trim: false));
+        $this->assertSame([], Lists::split('/', '/', trim: false));
+
+        $this->assertSame(['a', 'b'], Lists::split('/a/ /b', '/'));
+        $this->assertSame(['a', 'foo', 'b'], Lists::split('/a/foo /b', '/'));
     }
 
     public function testHasDotSegment(): void
