@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.1 - 2026-12-02
+
+### Fixed
+
+- `.env` files accept full-line `#` comments, including commented-out
+  assignments such as `# SENTRY_DSN=...`, instead of treating them as
+  variables. Parsing still reports the original file line on a syntax error.
+
 ## 0.15.0 - 2026-12-02
 
 - **Breaking:** Kaly now discovers `routes.php` next to each module's `config.php`
