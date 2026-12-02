@@ -60,6 +60,10 @@ function runCommand(array $command, string $cwd): void
 
 function removeDirectory(string $directory): void
 {
+    if (is_link($directory)) {
+        unlink($directory);
+        return;
+    }
     if (!is_dir($directory)) {
         return;
     }
