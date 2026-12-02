@@ -204,18 +204,86 @@ class EnvTest extends TestCase
         $this->assertFalse(Env::has('KALY_PARSED_ONLY'));
     }
 
+    public function testFullLineHashCommentsAreIgnored(): void
+    {
+        $file = $this->writeTempEnv(
+            "# A comment\n"
+            . "# EXAMPLE=value\n"
+            . "#EXAMPLE=value\n"
+            . "  # INDENTED_EXAMPLE=value\n"
+            . "; A native INI comment\n"
+            . "KALY_HASH_COMMENTS=ok\n",
+        );
+
+        $this->assertSame(['KALY_HASH_COMMENTS' => 'ok'], Env::parse($file));
+    }
+
+    public function testHashCommentsWithCrOnlyLineEndingsAreIgnored(): void
+    {
+        $file = $this->writeTempEnv("KALY_CR_BEFORE=ok\r# EXAMPLE=value\rKALY_CR_AFTER=done\r");
+
+        $this->assertSame(
+            [
+                'KALY_CR_BEFORE' => 'ok',
+                'KALY_CR_AFTER' => 'done',
+            ],
+            Env::parse($file),
+        );
+    }
+
+    public function testHashCommentAfterUtf8BomIsIgnored(): void
+    {
+        $file = $this->writeTempEnv("\xEF\xBB\xBF# EXAMPLE=value\nKALY_BOM_VALUE=ok\n");
+
+        $this->assertSame(['KALY_BOM_VALUE' => 'ok'], Env::parse($file));
+    }
+
+    public function testReadsRelativeFileFromIncludePath(): void
+    {
+        $directory = sys_get_temp_dir() . '/kaly-env-include-' . uniqid();
+        $this->assertTrue(mkdir($directory));
+        file_put_contents($directory . '/settings.env', "KALY_INCLUDE_PATH_VALUE=ok\n");
+        $previousIncludePath = set_include_path($directory);
+
+        try {
+            $this->assertSame(['KALY_INCLUDE_PATH_VALUE' => 'ok'], Env::parse('settings.env'));
+        } finally {
+            if (is_string($previousIncludePath)) {
+                set_include_path($previousIncludePath);
+            }
+            unlink($directory . '/settings.env');
+            rmdir($directory);
+        }
+    }
+
+    public function testHashCommentsDoNotShiftSyntaxErrorLines(): void
+    {
+        $this->expectException(\Kaly\Ex::class);
+        $this->expectExceptionMessageMatches('/^Failed to parse `.+`: syntax error, .+ on line 4$/');
+
+        Env::parse($this->writeTempEnv("# EXAMPLE=value\n#EXAMPLE=value\nKALY_OK=1\n[broken\n"));
+    }
+
     public function testInvalidFileLoadsNothing(): void
     {
         $this->unsetProcessEnv('KALY_BEFORE_INVALID');
-        $file = $this->writeTempEnv("KALY_BEFORE_INVALID=value\n# Example: TIMEOUT=30\n");
+        $file = $this->writeTempEnv("KALY_BEFORE_INVALID=value\nINVALID.KEY=value\n");
 
         try {
             Env::load($file);
             $this->fail('An invalid file must be rejected');
         } catch (\Kaly\Ex $e) {
-            $this->assertStringContainsString('Invalid environment variable name `# Example: TIMEOUT`', $e->getMessage());
+            $this->assertStringContainsString('Invalid environment variable name `INVALID.KEY`', $e->getMessage());
         }
         $this->assertFalse(Env::has('KALY_BEFORE_INVALID'));
+    }
+
+    public function testMultilineQuotedValuesAreRejected(): void
+    {
+        $this->expectException(\Kaly\Ex::class);
+        $this->expectExceptionMessageMatches('/^Failed to parse `.+`: syntax error, .+ on line 3$/');
+
+        Env::parse($this->writeTempEnv("MESSAGE=\"first line\n# second line\nlast line\"\n"));
     }
 
     public function testSyntaxErrorReportsLine(): void
