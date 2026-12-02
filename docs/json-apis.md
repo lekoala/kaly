@@ -39,7 +39,7 @@ explicit, opt-in middleware for that:
 ```php
 use Kaly\Http\Middleware\JsonBodyParser;
 
-$app->middleware()->routed(new JsonBodyParser());
+$app->middleware()->routed(new JsonBodyParser(streams: $streamFactory));
 ```
 
 Run it in the **routed** band, not before routing. The route decides whether the
@@ -47,13 +47,17 @@ URL exists and whether the method is allowed; only then does the representation
 matter. A malformed body on `POST /api/products/7/` must not turn a 405 into a
 400.
 
-- `application/json` and `application/*+json` are parsed, nested objects become
-  associative arrays, and the raw stream stays readable.
+- `application/json` and `application/*+json` are parsed and nested objects
+  become associative arrays. A seekable body is rewound and stays readable.
+  A non-seekable body is buffered into a new stream through the PSR-17 stream
+  factory; without a factory the middleware refuses it before consuming it.
 - An already parsed body wins; the middleware never overwrites a server or
   upstream decision.
 - An empty body, invalid JSON, and a scalar or `null` document are a 400.
 - Arrays are accepted by default. An operation whose schema is an object only
-  can refuse them explicitly: `new JsonBodyParser(allowArrays: false)`.
+  can refuse them explicitly: `new JsonBodyParser(allowArrays: false)`. That
+  option applies to bodies the middleware decodes; an already parsed body is
+  left intact and must have been constrained by whoever parsed it.
 - Content-Type policy stays the application's: the parser deliberately does
   not reject other media types.
 
