@@ -64,7 +64,8 @@ $response = $client->send($request);
 ```
 
 A query string already present in the URI reaches `getQueryParams()`, exactly
-like a server would expose it; the `query` option merges over it. `send()` does
+like a server would expose it, and the URI keeps its original bytes. The `query`
+option merges over it and rebuilds the query string only then. `send()` does
 not follow redirects: `request()` owns that policy, and `followRedirect()` still
 works on the last response.
 

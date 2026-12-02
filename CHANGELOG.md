@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.1 - 2026-12-02
+
+- `TestClient::createRequest()` preserves the original URI query string when no
+  `query` option is given, while still exposing the parsed query parameters.
+  Rebuilding only happens when the caller merges query parameters.
+
 ## 0.17.0 - 2026-12-02
 
 - `UnsupportedMediaTypeException` (415) and `NotAcceptableException` (406)
