@@ -21,7 +21,8 @@
             "__construct": "public function __construct(array $sources = []) // @param array<string,string> $sources",
             "all": "public function all(): array // @return array<string,string>",
             "get": "public function get(string $namespace): string",
-            "has": "public function has(string $namespace): bool"
+            "has": "public function has(string $namespace): bool",
+            "with": "public function with(string $namespace, string $dir): Kaly\\Asset\\AssetSources"
         }
     },
     "Kaly\\Asset\\AssetView": {
@@ -240,6 +241,7 @@
         },
         "methods": {
             "__construct": "public function __construct(string $dir, bool $loadEnv = true)",
+            "addAssetSource": "public function addAssetSource(string $namespace, string $dir): Kaly\\Core\\App",
             "boot": "public function boot(): Kaly\\Core\\App",
             "composerInfo": "public function composerInfo(): array // @return array{name?:string,autoload?:array{psr-4?:array<string,string|list<string>>}}",
             "configure": "public function configure(Closure $configure): Kaly\\Core\\App",

@@ -185,3 +185,8 @@ Development serving and production publishing are distinct concerns.
 
 Generate asset URLs through the provided asset helper rather than manually
 constructing `/assets/...` paths when the application uses Kaly assets.
+
+Register package asset directories with `App::addAssetSource()` before boot.
+Do not rebind `AssetSources` merely to add one package namespace: that replaces
+the application and module sources, and Kaly rejects combining that custom
+replacement with additive contributions.

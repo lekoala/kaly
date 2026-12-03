@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.18.0 - 2026-12-03
+
+- `App::addAssetSource()` lets packages contribute a browser-ready asset
+  directory before boot without replacing the application and module
+  namespaces. Contributions merge into the immutable registry shared by
+  `Assets`, `AssetServer` and `AssetPublisher`; identical directories are
+  idempotent and conflicting namespaces fail explicitly.
+- `AssetSources::with()` exposes the same additive immutable primitive for
+  direct composition. A custom `AssetSources` container definition remains a
+  full replacement and cannot be combined with `addAssetSource()`.
+- The views documentation now recommends kaly-tpl `^0.6` and uses the
+  decamelized module namespace convention in template examples.
+
 ## 0.17.1 - 2026-12-02
 
 - `TestClient::createRequest()` preserves the original URI query string when no

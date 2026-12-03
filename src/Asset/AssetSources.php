@@ -29,13 +29,23 @@ final class AssetSources
     ) {
         $normalized = [];
         foreach ($this->sources as $namespace => $dir) {
-            $namespace = trim((string) $namespace);
-            if ($namespace === '' || !preg_match('/^[a-z0-9][a-z0-9-]*$/D', $namespace)) {
-                throw new Ex("Invalid asset namespace '{$namespace}'");
-            }
-            $normalized[$namespace] = Fs::dir($dir);
+            $normalized = self::add($normalized, (string) $namespace, $dir);
         }
         $this->sources = $normalized;
+    }
+
+    /**
+     * Return a copy with one added source. Registering the same normalized
+     * directory again is idempotent; a different directory is a configuration
+     * error because no package may silently replace another source.
+     */
+    public function with(string $namespace, string $dir): self
+    {
+        $sources = self::add($this->sources, $namespace, $dir);
+        if ($sources === $this->sources) {
+            return $this;
+        }
+        return new self($sources);
     }
 
     /**
@@ -62,5 +72,26 @@ final class AssetSources
             throw new Ex("Unknown asset namespace '@{$namespace}'");
         }
         return $this->sources[$namespace];
+    }
+
+    /**
+     * @param array<string,string> $sources
+     * @return array<string,string>
+     */
+    private static function add(array $sources, string $namespace, string $dir): array
+    {
+        $namespace = trim($namespace);
+        if ($namespace === '' || !preg_match('/^[a-z0-9][a-z0-9-]*$/D', $namespace)) {
+            throw new Ex("Invalid asset namespace '{$namespace}'");
+        }
+        $dir = Fs::dir($dir);
+        if (array_key_exists($namespace, $sources)) {
+            if ($sources[$namespace] === $dir) {
+                return $sources;
+            }
+            throw new Ex("Asset namespace '@{$namespace}' is already registered with a different directory");
+        }
+        $sources[$namespace] = $dir;
+        return $sources;
     }
 }
