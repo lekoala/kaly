@@ -129,6 +129,18 @@ class AppAssetSourcesTest extends TestCase
         }
     }
 
+    public function testNumericPackageNamespaceIsPreserved(): void
+    {
+        $this->seedApp($this->base);
+        $app = App::create($this->base, false)->addAssetSource('123', $this->editorAssets($this->base))->boot();
+
+        try {
+            $this->assertSame($this->editorAssets($this->base), $app->container()->get(AssetSources::class)->get('123'));
+        } finally {
+            $app->shutdown();
+        }
+    }
+
     public function testTwoApplicationsInOneProcessDoNotShareContributions(): void
     {
         $oneBase = $this->base . '/one';

@@ -589,7 +589,8 @@ final class App implements RequestHandlerInterface
             }
         }
         foreach ($this->assetContributions->all() as $namespace => $dir) {
-            $sources = $sources->with($namespace, $dir);
+            // PHP casts numeric-string array keys to integers
+            $sources = $sources->with((string) $namespace, $dir);
         }
         return $sources;
     }

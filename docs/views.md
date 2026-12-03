@@ -240,10 +240,11 @@ $definitions->set(RendererInterface::class, new TwigRenderer($twig));
 ## Module templates
 
 When the configured renderer implements `TemplatePathRegistryInterface`, Kaly registers each
-module `templates/` directory under the module id (the decamelized module name), so
-`modules/Shop/templates/page.*` is referenced as `@shop/page`. This is automatic with
-`kaly-tpl`, Latte (`LatteRenderer` resolves
-namespaces through its loader) and Twig (`TwigRenderer` registers them on a
-`FilesystemLoader`, which is the default setup). A renderer backed by another loader
-(a Twig `ArrayLoader`, a Latte `StringLoader`) cannot register paths: use plain names
-with those.
+module `templates/` directory under the module id (the decamelized module name): the `@shop`
+namespace points to `modules/Shop/templates/`. A page is referenced with the engine's native
+name, such as `@shop/page` for kaly-tpl or `@shop/page.latte` for Latte.
+
+This registration is automatic with `kaly-tpl`, Latte (`LatteRenderer` resolves namespaces
+through its loader) and Twig (`TwigRenderer` registers them on a `FilesystemLoader`, which is
+the default setup). A renderer backed by another loader (a Twig `ArrayLoader`, a Latte
+`StringLoader`) cannot register paths: use plain names with those.
