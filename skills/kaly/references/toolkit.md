@@ -39,20 +39,68 @@ installed version already has it, and read its page in the package's `docs/`.
 
 ## Values, input and validation
 
+The utility boundary is precise:
+
+```text
+Types narrows. Cast converts. Assert guarantees.
+Lists returns zero-based lists. Arr transforms keyed arrays.
+```
+
+- `Kaly\Util\Types` narrows one decoded `mixed` field at a time
+  (`stringOrNull()`, `nonEmptyStringOrNull()`, `listOrEmpty()`,
+  `stringsOf()`, `arraysOf()`, `instancesOf()`). Domain semantics do not
+  belong there.
+- `Kaly\Util\Cast` converts loose input leniently and returns `null` on
+  failure (`intOrNull()`, `boolOrNull()`...).
+- `Kaly\Util\Assert` guarantees invariants and throws `Kaly\Ex` on failure,
+  including when PHP assertions are disabled. It is not user-input validation.
+- `Kaly\Util\Lists` transforms values into reindexed zero-based lists:
+  `filter()`, `nonNull()`, `nonEmptyStrings()`, `instancesOf()`, `unique()`,
+  `split()`. Keys are discarded, preserving value order.
+- `Kaly\Util\Arr` works with meaningful keys: `mergeDistinct()`,
+  `mapAssoc()`, `indexBy()` and `groupBy()`. Use `Arr` for keyed lookups and
+  grouping, `Lists` for list transformations.
+
+```php
+Lists::filter($values, $predicate);
+Lists::nonNull($values);
+Lists::unique($values);
+
+Arr::indexBy($records, $key);
+Arr::groupBy($records, $key);
+```
+
 - `Kaly\Util\Env` reads deployment values with typed accessors
   (`getString`, `getInt`, `getBool`, `getList`...). `Env::parse()` validates
   a `.env.example` in a test without touching the environment.
 - `Kaly\Util\Json` encodes and decodes with exceptions and typed shapes
   (`decodeMap`, `decodeList`); do not call `json_decode()` and check errors by
   hand.
-- `Kaly\Util\Assert` narrows mixed values (`string`, `isMap`, `instanceOf`...),
-  `Kaly\Util\Cast` converts input leniently (`intOrNull`...).
-- `Kaly\Util\Dates` parses dates, times and instants strictly; follow the
-  time conventions of the application structure reference.
-- `Kaly\Util\Base64Url`, `Str`, `Arr` and `Fs` cover encoding, slugs, lists
-  and paths.
+- `Kaly\Util\Base64Url`, `Str` and `Fs` cover encoding, slugs and paths.
 - `Kaly\Validation\Validator` collects violations into a `ValidationResult`;
-  parsing input is not validating it.
+  parsing input is not validating it. Read the input-and-forms reference for
+  HTTP input mapping and validation.
+
+## Time values
+
+`Kaly\Util\Dates` strictly parses common date, time and RFC 3339 instant
+representations into `DateTimeImmutable`. Use it at parsing boundaries when an
+instant or native date object is the right representation.
+
+Use Kaly's civil values when the application means a calendar or wall-clock
+value independent of a timezone:
+
+- `Kaly\Time\CivilDate`: one calendar day (`YYYY-MM-DD`);
+- `Kaly\Time\CivilTimeOfDay`: a wall-clock time (`HH:MM:SS`, optional fraction);
+- `Kaly\Time\CivilDateTime`: a civil date and time joined with `T`.
+
+They are validated immutable values, compare as civil values, serialize to
+their canonical representation, and are accepted directly by the default input
+mapper. A civil value and an instant never convert implicitly: conversions name
+the timezone explicitly. Use a real instant (`DateTimeImmutable`, often through
+`ClockInterface`) for timestamps, expiration, ordering across timezones and
+machine time. Use a richer temporal library only when the application needs
+calendar operations beyond the primitive.
 
 ## HTTP responses
 
@@ -72,7 +120,21 @@ installed version already has it, and read its page in the package's `docs/`.
 
 ## Tests
 
-- `Kaly\Test\TestClient::for($app)` drives full cycles, with cookies and
-  redirects.
+- `Kaly\Test\TestClient::for($app)` drives full in-process HTTP cycles, with
+  cookies and explicit redirect following.
+- Use `createRequest()` when the test must inspect or modify the initial PSR-7
+  request before sending it:
+
+```php
+$request = $client->createRequest('POST', '/orders', ['json' => ['name' => 'Bike']]);
+$request = $request->withHeader('X-Request-ID', 'test-request');
+$response = $client->send($request);
+```
+
+  `send()` accepts any PSR-7 server request (`ServerRequestInterface`), stores
+  response cookies like `request()`, and never follows redirects automatically.
+  `request()` owns convenience construction and optional redirect following.
 - `Kaly\Clock\FrozenClock`, `Kaly\Test\MemorySessionProvider` and
   `Kaly\Test\RecordingTaskDispatcher` replace time, sessions and tasks.
+- Use the optional `kaly-tests` package for resource-aware validation suites;
+  it is a development tool, not a requirement for ordinary application tests.

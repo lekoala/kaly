@@ -68,6 +68,16 @@ Keep custom error pages at the exception-handler boundary; preserve routing's
 Read [HTTP and routing](references/http-and-routing.md) when changing routes,
 middleware, canonical URLs, error pages, static files, downloads or assets.
 
+## Input, validation and forms
+
+Type the HTTP boundary with `RequestInput` DTOs. Route scalars identify the
+resource, the input carries query string and parsed body values, and optional
+`ValidatableInput` rules collect violations. Mapping failures are 400 and
+validation failures are 422; neither is a routing 404.
+
+Read [input and forms](references/input-and-forms.md) when handling submitted
+data, JSON request bodies, validation errors or server-rendered forms.
+
 ## Shared services and request state
 
 Constructor-inject service dependencies. The container is application-scoped;
@@ -97,14 +107,34 @@ mutated request state.
 Read [auth and security](references/auth-and-security.md) when changing
 identity, permissions, login, sessions or browser security.
 
-## Bundled building blocks
+## Bundled building blocks and ecosystem
 
-Before writing a helper, check what Kaly already ships: signatures
-(`Crypto\Secret`, `Crypto\Hmac`), password hashing, validation, typed
-`Env`/`Json`/`Assert`/`Dates` utilities, HTTP exceptions, file downloads,
-profiling and `Server-Timing`, request ids, task dispatch and test doubles.
-Sign what the application issues with `Hmac`, never a raw `hash_hmac()` over
-`APP_SECRET`; a third-party webhook signature follows the provider's format.
+Before writing a helper or adding a dependency, check what Kaly already ships:
+signatures (`Crypto\Secret`, `Crypto\Hmac`), password hashing, typed request
+input and validation, civil date/time values, typed `Env`/`Json`/`Assert`/
+`Cast`/`Types`/`Dates`/`Lists` utilities, HTTP exceptions, file downloads,
+profiling and `Server-Timing`, request ids, task dispatch, feedback messages
+and test doubles. Sign what the application issues with `Hmac`, never a raw
+`hash_hmac()` over `APP_SECRET`; a third-party webhook signature follows the
+provider's format.
+
+Use this orientation before reaching outside the ecosystem:
+
+| Need | First solution to inspect |
+| --- | --- |
+| map submitted input | Kaly `RequestInput` |
+| validate typed input | Kaly `ValidatableInput` |
+| render HTML forms | `kaly-forms` |
+| show user feedback | Kaly `Message` / `Flash` |
+| process work in the background | `kaly-tasks` plus the chosen service |
+| test an HTTP journey | Kaly `TestClient` |
+| organize validation suites | `kaly-tests` |
+| check DI definitions | `kaly-mago` |
+
+These packages are composable options, not a mandatory stack. Before adding a
+client HTTP library, form system, translation engine, rate limiter, queue or
+other integration, read the corresponding recipe in the installed package's
+`docs/recipes/`.
 
 Read the [toolkit](references/toolkit.md) when signing or verifying anything,
 handling secrets, measuring performance, debugging, parsing values, or

@@ -77,20 +77,116 @@ Do not assume that a larger priority means "earlier".
 
 ## Routing
 
-Every URL belongs to one module.
+Every URL belongs to one module. Inside that module, resolvers run by priority:
+the explicit route table around `0`, custom resolvers at their configured
+priority, and convention routing at `1000`. Convention routing is therefore the
+final resolver only when no custom resolver uses a higher priority.
 
-Prefer the simplest routing mechanism that expresses the contract:
+### Prefer the native convention for ordinary actions
 
-1. explicit route table for explicitly designed routes;
-2. custom resolver for runtime/domain-backed routing;
-3. convention routing for conventional controller/action URLs.
+Use convention routing when the URL does not need a specially designed shape.
+Do not declare an explicit route merely to reproduce the URL the convention
+already provides.
+
+```php
+namespace Shop\Controller;
+
+use Kaly\View\View;
+use Psr\Http\Message\ResponseInterface;
+
+final class ProductsController
+{
+    public function __construct(
+        private ProductRepository $products,
+    ) {}
+
+    // GET /shop/products
+    public function index(): View
+    {
+        // ...
+    }
+
+    // GET /shop/products/edit/42
+    public function edit(string $id): View
+    {
+        // ...
+    }
+
+    // POST /shop/products/edit/42
+    public function editPost(string $id, EditProductInput $input): ResponseInterface
+    {
+        // ...
+    }
+}
+```
+
+Convention rules that matter:
+
+- with convention routing enabled, public non-static controller methods are
+  the HTTP surface; keep helpers `protected` or `private`;
+- the URL names the base action (`/edit/42`), never the HTTP verb suffix;
+- bare actions answer `GET` and `HEAD` only;
+- writes must carry the HTTP suffix (`editPost`, `savePut`, `deleteDelete`);
+- scalar action parameters come from route segments and are strictly coerced;
+- services belong to the constructor, never to action parameters;
+- at most one trailing `RequestInput` carries query string and parsed body;
+- an action owned by explicit routing has no conventional URL.
+
+Prefer constructor injection even in conventional controllers. Controllers are
+created per request and may also receive the PSR-7 request or `HttpContext`.
+
+### Explicit routes, custom resolvers and the convention
+
+Choose the simplest mechanism that expresses the contract:
+
+1. convention routing for ordinary controller/action URLs;
+2. explicit route tables for intentionally designed URLs and route-specific
+   HTTP policy;
+3. custom resolvers for runtime or domain-backed routing, such as CMS pages.
+
+Use explicit routing when the URL layout itself is a designed contract, when
+methods or middleware differ per route, or when the action must not remain
+reachable conventionally. A route declaration takes ownership of its action:
+the convention neither resolves nor generates a URL for it.
 
 Do not introduce a custom resolver merely to emulate a catch-all controller.
-
 A resolver returning no route means "not mine"; the next resolver may run.
-
 A method mismatch for a known route is authoritative: preserve `405` rather
 than falling through and reinterpreting the URL elsewhere.
+
+### Module routing files and middleware
+
+A module is discovered because it has `config.php`; it may also have an
+optional `routes.php`, loaded after `config.php`:
+
+```php
+// modules/Shop/routes.php
+use Kaly\Core\Module;
+use Kaly\Router\Routes;
+use Shop\Controller\CartController;
+use Shop\Middleware\ShopAreaMiddleware;
+
+return static function (Module $module): void {
+    $module
+        ->mount('shop')
+        ->middleware(ShopAreaMiddleware::class)
+        ->routes(static function (Routes $routes): void {
+            $routes->get('/cart', [CartController::class, 'index'])->name('cart');
+        });
+};
+```
+
+`routes.php` receives the module only, never the DI definitions. When it
+exists, all module routing belongs there: `mount()`, `localized()`,
+`routes()`, `claim()`, `resolver()`, `withoutConventionRouting()` and module
+middleware. `config.php` then declares services. Without `routes.php`, keep
+small routing declarations in `config.php`. A module routed only by convention
+may declare no routes at all.
+
+Module middleware covers the module's tables, claims and conventional routes.
+Middleware runs outermost first immediately before the controller: module,
+then table groups, then route. An action with its own HTTP policy deserves an
+explicit route; a policy for the whole module belongs on `$module->middleware(...)`.
 
 ## Canonical URLs
 
