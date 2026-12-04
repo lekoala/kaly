@@ -251,6 +251,36 @@ class InputMapperTest extends TestCase
         $this->assertSame('conflicting_values', $violations[0]->code);
     }
 
+    public function testAConflictOnAnIgnoredFieldIsABadRequest(): void
+    {
+        $result = $this->mapResult(['name' => 'x', 'ignored' => 'query'], ['ignored' => 'body']);
+
+        $this->assertFalse($result->isValid());
+        $this->assertSame(400, $result->status());
+        $this->assertSame('query', $result->values()['ignored']);
+
+        $violations = $result->validation()->violations();
+        $this->assertCount(1, $violations);
+        $this->assertSame('ignored', $violations[0]->field);
+        $this->assertSame('conflicting_values', $violations[0]->code);
+    }
+
+    public function testEquivalentDuplicatesOnAnIgnoredFieldAreAccepted(): void
+    {
+        $result = $this->mapResult(['name' => 'x', 'ignored' => '2'], ['ignored' => 2]);
+
+        $this->assertTrue($result->isValid());
+        $this->assertInstanceOf(FullInput::class, $result->input());
+    }
+
+    public function testOrdinaryIgnoredFieldsAreAccepted(): void
+    {
+        $result = $this->mapResult(['name' => 'x', 'ignored' => 'query'], ['other' => 'body']);
+
+        $this->assertTrue($result->isValid());
+        $this->assertInstanceOf(FullInput::class, $result->input());
+    }
+
     public function testValidationRunsAfterMapping(): void
     {
         $result = $this->mapResult(['page' => '2'], null, PaginationInput::class);

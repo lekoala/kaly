@@ -68,13 +68,7 @@ final class InputMapper implements InputMapperInterface
     {
         $constructor = (new ReflectionClass($class))->getConstructor();
         $parameters = $constructor?->getParameters() ?? [];
-        $fields = array_map(static fn(ReflectionParameter $parameter): string => $parameter->getName(), $parameters);
         [$data, $violations] = $this->merged($request);
-        $violations = array_values(array_filter($violations, static fn(Violation $violation): bool => in_array(
-            $violation->field,
-            $fields,
-            true,
-        )));
         $conflicts = array_map(static fn(Violation $violation): ?string => $violation->field, $violations);
         $form = !str_contains(strtolower($request->getHeaderLine('Content-Type')), 'json');
 

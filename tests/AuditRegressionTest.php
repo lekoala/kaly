@@ -180,11 +180,13 @@ class AuditRegressionTest extends TestCase
         $this->assertSame(0.8, AcceptLanguage::parse('en-GB;q=0, *;q=0.8')->qualityFor('en'));
     }
 
-    public function testInputConflictsOnlyAffectDeclaredFieldsAndProduceOneViolation(): void
+    public function testInputConflictsProduceOneViolationAndJsonEmptyStringsAreInvalid(): void
     {
         $mapper = new InputMapper();
         $request = (new ServerRequest('POST', '/'))->withQueryParams(['unknown' => 'a'])->withParsedBody(['unknown' => 'b']);
-        $this->assertTrue($mapper->mapResult($request, PaginationInput::class)->isValid());
+        $violations = $mapper->mapResult($request, PaginationInput::class)->validation()->violations();
+        $this->assertCount(1, $violations);
+        $this->assertSame('conflicting_values', $violations[0]->code);
         $request = $request->withQueryParams(['page' => 'bad'])->withParsedBody(['page' => '2']);
         $violations = $mapper->mapResult($request, PaginationInput::class)->validation()->violations();
         $this->assertCount(1, $violations);
