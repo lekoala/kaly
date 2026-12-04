@@ -64,6 +64,25 @@ They should:
 
 Do not put substantial business logic in controllers.
 
+## Module composition
+
+A module exists because its directory contains `config.php`. That file is the
+composition root: it receives the `Module` and its `Definitions`, declares
+module services, and either contains a small routing declaration or leaves
+routing to `routes.php`.
+
+`routes.php` is optional and runs after `config.php`. When present, it owns all
+routing declarations for the module — mount, localization, route tables,
+claims, resolvers, convention routing and module middleware — while
+`config.php` keeps services. When absent, keep those declarations in
+`config.php`. Conventional controller/action URLs do not need to be listed in
+either file.
+
+Module templates and assets are module resources, not application-wide shared
+state. The module may expose conventional controllers from its own
+`{Module}\Controller` namespace while keeping application, domain and
+infrastructure code in the layers the application actually needs.
+
 ## Persistence
 
 Kaly intentionally ships no database and no ORM.

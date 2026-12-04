@@ -27,6 +27,9 @@ change: evolve a capability through a separate optional interface instead.
   a compilation step — eg route table normalization. Otherwise, let normal
   execution expose invalid application code; the framework is not a static
   analyzer of the application.
+- When adding, changing or removing an application-facing primitive or
+  architectural convention, review the bundled application-development skill
+  and update its references when relevant.
 
 ## Architecture
 

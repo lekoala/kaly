@@ -7,25 +7,42 @@
 
 [![Latest Version](https://img.shields.io/packagist/v/lekoala/kaly)](https://packagist.org/packages/lekoala/kaly) [![Total Downloads](https://img.shields.io/packagist/dt/lekoala/kaly)](https://packagist.org/packages/lekoala/kaly) [![License](https://img.shields.io/packagist/l/lekoala/kaly)](https://packagist.org/packages/lekoala/kaly) [![PHP Version Require](https://img.shields.io/packagist/php-v/lekoala/kaly)](https://packagist.org/packages/lekoala/kaly)
 
-> A small modular PSR HTTP framework with convention-based routing and first-class dependency injection
+> A small modular PSR HTTP framework with convention-based routing, first-class dependency injection and a composable ecosystem
 
 Kaly is an opinionated but lightweight application framework built on PHP standards:
 
 - **PSR based:** PSR-7 messages, PSR-11 container, PSR-15 middleware.
-- **Dependency injection:** powered by [kaly-di](https://github.com/lekoala/kaly-di), autowiring and explicit definitions.
-- **Hierarchical routing:** every url belongs to one module, which resolves it with conventions (controllers map to URIs), its own route table or a custom resolver — all declared in its `config.php`.
-- **Modular architecture:** each module has its own config, controllers, templates and assets.
-- **Middleware support:** plain PSR-15 middleware, applied in bands (incoming, routed, outgoing).
-- **Multilingual support:** built-in locale detection.
-- **Renderer agnostic:** Latte (recommended), [kaly-tpl](https://github.com/lekoala/kaly-tpl) (lightweight native PHP) or Twig, through tiny adapters.
-- **No database, no ORM, no forms:** Kaly stays a small HTTP framework.
+- **Dependency injection:** powered by [kaly-di](https://github.com/lekoala/kaly-di),
+  autowiring and explicit definitions.
+- **Hierarchical routing:** every url belongs to one module, resolved by
+  convention-based controller/action URLs, an explicit route table or a custom
+  resolver. `config.php` can hold small routing declarations, while an optional
+  `routes.php` can own all module routing; conventional URLs need no declaration.
+- **Typed request input and validation:** map HTTP input to typed PHP objects,
+  with explicit validation and structured violations.
+- **Modular architecture:** each module has its own config, controllers,
+  templates and assets.
+- **Middleware support:** plain PSR-15 middleware, applied in bands
+  (incoming, routed, outgoing).
+- **Internationalization:** request-locale resolution, translation contracts,
+  typed translation values and localized rendering.
+- **User feedback:** semantic, translatable messages for ordinary responses,
+  AJAX fragments and session-backed flash messages.
+- **Renderer agnostic:** Latte (recommended),
+  [kaly-tpl](https://github.com/lekoala/kaly-tpl) (lightweight native PHP) or
+  Twig, through tiny adapters.
+- **Optional forms:** [kaly-forms](https://github.com/lekoala/kaly-forms)
+  provides server-rendered forms without coupling form rendering to request
+  handling or validation.
+- **Persistence agnostic:** bring your own database, ORM or repository
+  implementation. Kaly does not impose a persistence layer.
 - **Auth and browser security bundled:** request identity with permissions,
   session login, CSRF, CSP nonces and method override (see
   [docs/auth.md](docs/auth.md) and [docs/security.md](docs/security.md)).
 - **Rate limiting:** compose a PSR-15 middleware with a shared limiter;
   [Symfony RateLimiter](https://symfony.com/doc/current/rate_limiter.html) is
   recommended (see the [rate limiting recipe](docs/recipes/rate-limiting.md)).
-- **No HTTP client bundled:** outgoing calls go through any PSR-18 client, such as
+- **HTTP-client agnostic:** outgoing calls go through any PSR-18 client, such as
   Buzz or Symfony HttpClient (see the [HTTP client recipe](docs/recipes/http-client.md)).
 
 ## Stability
@@ -70,9 +87,43 @@ see the composition, testing and static-analysis conventions in practice.
 It is an application repository, not a Composer package: it is not published on
 Packagist and is meant to be cloned and run.
 
+## Ecosystem
+
+Kaly keeps its HTTP core small and complements it with focused, independently
+versioned packages. Use only the building blocks your application needs.
+
+### Foundations
+
+| Package | Purpose |
+| --- | --- |
+| [kaly-di](https://github.com/lekoala/kaly-di) | Lightweight dependency injection with autowiring and explicit definitions. |
+| [kaly-contracts](https://github.com/lekoala/kaly-contracts) | Shared interoperability contracts between packages. |
+
+### Optional building blocks
+
+| Package | Purpose |
+| --- | --- |
+| [kaly-tpl](https://github.com/lekoala/kaly-tpl) | Lightweight native PHP template engine. |
+| [kaly-forms](https://github.com/lekoala/kaly-forms) | Server-rendered HTML forms with reusable fields and presentation profiles. |
+| [kaly-tasks](https://github.com/lekoala/kaly-tasks) | Background tasks, queues and workers. |
+
+### Development tools
+
+| Package | Purpose |
+| --- | --- |
+| [kaly-tests](https://github.com/lekoala/kaly-tests) | Lightweight testing, resource-aware execution and validation evidence. |
+| [kaly-mago](https://github.com/lekoala/kaly-mago) | Static analysis of Kaly dependency injection definitions. |
+
+Kaly does not require a particular database, ORM, template engine, form library,
+queue backend or test runner. Its packages compose through small explicit
+contracts rather than a mandatory application stack.
+
+See the [integration recipes](docs/recipes/) for examples of composing these
+packages with Kaly and third-party libraries.
+
 ## Agent skill for applications
 
-Kaly ships the [`kaly` skill](skills/kaly/SKILL.md) and its five references in
+Kaly ships the [`kaly` skill](skills/kaly/SKILL.md) and its references in
 `vendor/lekoala/kaly/skills/kaly/`. It guides agents working on applications
 that consume Kaly. The bundle is included in Composer packages; installation
 does not change the application's agent configuration.
@@ -132,6 +183,9 @@ final class IndexController
 A module is any folder of `modules/` with a `config.php` (it may be empty):
 without it the folder is invisible and its urls 404. Any other
 module is routable under its name (`modules/Shop` answers on `/shop/...`).
+The controller above needs no route declaration: its public `index()` action is
+the conventional root action. Declare explicit routes in `config.php`, or in an
+optional `routes.php` when the routing declarations deserve their own file.
 See [UPGRADE.md](UPGRADE.md) when updating.
 
 ## Documentation
