@@ -53,6 +53,23 @@ class AppAssetSourcesTest extends TestCase
         return $base . '/vendor/audit/assets';
     }
 
+    private function seedModuleWithCustomAssetSources(string $base): void
+    {
+        Fs::putFile($base . '/modules/Admin/config.php', <<<'PHP'
+            <?php
+
+            declare(strict_types=1);
+
+            use Kaly\Asset\AssetSources;
+            use Kaly\Core\Module;
+            use Kaly\Di\Definitions;
+
+            return static function (Module $module, Definitions $di): void {
+                $di->set(AssetSources::class, new AssetSources(['custom' => dirname(__DIR__, 2) . '/custom-assets']));
+            };
+            PHP);
+    }
+
     public function testApplicationWithoutContributionKeepsConventionalSources(): void
     {
         $this->seedApp($this->base);
@@ -132,10 +149,31 @@ class AppAssetSourcesTest extends TestCase
     public function testNumericPackageNamespaceIsPreserved(): void
     {
         $this->seedApp($this->base);
-        $app = App::create($this->base, false)->addAssetSource('123', $this->editorAssets($this->base))->boot();
+        $app = App::create($this->base, false)->debug()->addAssetSource('123', $this->editorAssets($this->base))->boot();
 
         try {
-            $this->assertSame($this->editorAssets($this->base), $app->container()->get(AssetSources::class)->get('123'));
+            $sources = $app->container()->get(AssetSources::class);
+            $this->assertSame($this->editorAssets($this->base), $sources->get('123'));
+
+            $assets = $app->container()->get(AssetsInterface::class);
+            $this->assertSame('/_assets/123/editor.js', $assets->url('@123/editor.js'));
+
+            $server = $app->container()->get(AssetServer::class);
+            $response = $server->process(
+                new ServerRequest('GET', '/_assets/123/editor.js'),
+                new PredefinedResponseHandler(new Response(404)),
+            );
+            try {
+                $this->assertSame(200, $response->getStatusCode());
+                $this->assertSame('editor', (string) $response->getBody());
+            } finally {
+                $response->getBody()->close();
+            }
+
+            $publisher = $app->container()->get(AssetPublisher::class);
+            $this->assertMatchesRegularExpression('/^[0-9a-f]{10}$/D', $publisher->contentHash());
+            $this->assertSame('v1', $publisher->publish('v1'));
+            $this->assertSame('editor', Fs::getFile($this->base . '/public/assets/v1/123/editor.js'));
         } finally {
             $app->shutdown();
         }
@@ -193,6 +231,16 @@ class AppAssetSourcesTest extends TestCase
         $app->boot();
     }
 
+    public function testConflictingAppNamespaceIsRejected(): void
+    {
+        $this->seedApp($this->base);
+        $app = App::create($this->base, false)->addAssetSource('app', $this->editorAssets($this->base));
+
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage("Asset namespace '@app' is already registered with a different directory");
+        $app->boot();
+    }
+
     public function testConflictingPackageNamespacesAreRejected(): void
     {
         $this->seedApp($this->base);
@@ -236,19 +284,7 @@ class AppAssetSourcesTest extends TestCase
 
     public function testModuleAssetSourcesBindingKeepsHistoricalReplacementBehavior(): void
     {
-        Fs::putFile($this->base . '/modules/Admin/config.php', <<<'PHP'
-            <?php
-
-            declare(strict_types=1);
-
-            use Kaly\Asset\AssetSources;
-            use Kaly\Core\Module;
-            use Kaly\Di\Definitions;
-
-            return static function (Module $module, Definitions $di): void {
-                $di->set(AssetSources::class, new AssetSources(['custom' => dirname(__DIR__, 2) . '/custom-assets']));
-            };
-            PHP);
+        $this->seedModuleWithCustomAssetSources($this->base);
         $app = App::create($this->base, false)->boot();
 
         try {
@@ -256,6 +292,17 @@ class AppAssetSourcesTest extends TestCase
         } finally {
             $app->shutdown();
         }
+    }
+
+    public function testModuleAssetSourcesBindingCannotBeCombinedWithContributions(): void
+    {
+        $this->seedApp($this->base);
+        $this->seedModuleWithCustomAssetSources($this->base);
+        $app = App::create($this->base, false)->addAssetSource('editor', $this->editorAssets($this->base));
+
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage('App::addAssetSource cannot be combined with a custom AssetSources definition');
+        $app->boot();
     }
 
     public function testCustomAssetSourcesBindingCannotBeCombinedWithContributions(): void
