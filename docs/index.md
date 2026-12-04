@@ -27,6 +27,7 @@ Use the sidebar to browse the guides. Start with
 - [Routing](routing.md)
 - [Request input](input.md)
 - [Forms](forms.md)
+- [Feedback](feedback.md)
 - [JSON APIs](json-apis.md)
 - [Auth](auth.md)
 - [Second factors](two-factor.md)

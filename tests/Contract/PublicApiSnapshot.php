@@ -44,6 +44,9 @@ final class PublicApiSnapshot
      */
     private const EXPERIMENTAL = [
         \Kaly\Core\Preload::class => true,
+        \Kaly\Core\Feedback\Flash::class => true,
+        \Kaly\Core\Feedback\Message::class => true,
+        \Kaly\Core\Feedback\MessageType::class => true,
     ];
 
     /**

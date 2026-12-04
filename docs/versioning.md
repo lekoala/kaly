@@ -31,6 +31,8 @@ report: either Kaly exposes a supported API for the need, or the usage goes away
 ### Experimental
 
 - `Kaly\Core\Preload`: the recording and the generated script may change shape.
+- `Kaly\Core\Feedback\{MessageType,Message,Flash}`: the user-feedback
+  representation and storage format are being proven with consumers.
 
 ## Deriving the public surface
 
@@ -209,7 +211,7 @@ the next review step, not something the snapshot decides.
 | Civil values | `Time\{CivilDate,CivilTimeOfDay,CivilDateTime}` |
 | Observability | `Debug\OpcacheStatus`, `Debug\Profile`, `Debug\ServerTiming` |
 | Tests | `Test\TestClient`, `Test\TestResponse`, `Test\MemorySessionProvider` |
-| Experimental | `Core\Preload` |
+| Experimental | `Core\Preload`, `Core\Feedback\{MessageType,Message,Flash}` |
 
 All symbols are under `Kaly\`.
 

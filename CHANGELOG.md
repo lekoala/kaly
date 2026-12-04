@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `Kaly\Core\Feedback` adds experimental `MessageType`, `Message` and `Flash`
+  primitives for ordered user feedback. Messages preserve literal and
+  catalog-backed content for presentation-time translation, while `Flash`
+  stores serialization-safe arrays and consumes them explicitly once.
+
 ## 0.18.0 - 2026-12-03
 
 - `App::addAssetSource()` lets packages contribute a browser-ready asset
