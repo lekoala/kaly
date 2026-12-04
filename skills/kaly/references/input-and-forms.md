@@ -143,16 +143,20 @@ if (!$result->isValid()) {
 $input = $result->require();
 ```
 
-`values()` are the submitted values before coercion, so the form can be
-rebuilt exactly. `require()` returns the typed input on success. Inject the
-mapper into the controller constructor; do not read query or body arrays in
-application services.
+`values()` are the merged submitted values before coercion, so the form can
+normally be rebuilt with what the client sent. When the query string and body
+contradict each other for one key, the query value is retained: there is no
+single representation faithful to both sources. `require()` returns the typed
+input on success. Inject the mapper into the controller constructor; do not read
+query or body arrays in application services.
 
 ## JSON bodies
 
 PSR-7 does not require a server to parse JSON bodies. `JsonBodyParser` is the
 opt-in middleware that decodes `application/json` and `application/*+json`
-into the parsed body. Register it in the routed band so routing and method
+into the parsed body for `POST`, `PUT`, `PATCH` and `DELETE` requests. Other
+methods, including `GET`, are not decoded and therefore provide no parsed JSON
+body to the input mapper. Register it in the routed band so routing and method
 matching happen before representation parsing:
 
 ```php
@@ -161,10 +165,13 @@ use Kaly\Http\Middleware\JsonBodyParser;
 $app->middleware()->routed(new JsonBodyParser(streams: $streamFactory));
 ```
 
-An already parsed body wins. Empty bodies, invalid JSON and scalar or `null`
-documents are a 400. Arrays are accepted by default; use
-`new JsonBodyParser(allowArrays: false)` when an operation requires an object.
-Content-Type policy remains the application's decision.
+An already parsed body wins and is not rechecked by this middleware. Empty
+bodies, invalid JSON and scalar or `null` documents are a 400. Arrays are
+accepted by default; use `new JsonBodyParser(allowArrays: false)` when an
+operation requires an object. That option applies only to a body decoded by
+this middleware: when an earlier parser may already have supplied the body,
+validate that representation separately. Content-Type policy remains the
+application's decision.
 
 ## Forms presentation
 

@@ -219,9 +219,11 @@ always displayable. `field: null` is a global error.
 ## Mapping and validation both accumulate
 
 `InputMapper::mapResult()` never throws for client errors: it returns an
-`InputResult` with the submitted values, the DTO when it could be built, and
-the collected result. Mapping errors (a 400) and refused values (a 422) never
-mix — without a DTO there is nothing to validate:
+`InputResult` with the merged values before coercion, the DTO when it could be
+built, and the collected result. When the query string and body contradict each
+other for one key, `values()` retains the query value: no single merged result
+can faithfully represent both sources. Mapping errors (a 400) and refused values
+(a 422) never mix — without a DTO there is nothing to validate:
 
 ```php
 $result = $mapper->mapResult($request, RegisterInput::class);

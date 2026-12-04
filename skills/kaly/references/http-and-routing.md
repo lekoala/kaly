@@ -79,7 +79,8 @@ Do not assume that a larger priority means "earlier".
 
 Every URL belongs to one module. Inside that module, resolvers run by priority:
 the explicit route table around `0`, custom resolvers at their configured
-priority, and convention routing last at `1000`.
+priority, and convention routing at `1000`. Convention routing is therefore the
+final resolver only when no custom resolver uses a higher priority.
 
 ### Prefer the native convention for ordinary actions
 
@@ -160,6 +161,11 @@ optional `routes.php`, loaded after `config.php`:
 
 ```php
 // modules/Shop/routes.php
+use Kaly\Core\Module;
+use Kaly\Router\Routes;
+use Shop\Controller\CartController;
+use Shop\Middleware\ShopAreaMiddleware;
+
 return static function (Module $module): void {
     $module
         ->mount('shop')

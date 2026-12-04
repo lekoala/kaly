@@ -131,9 +131,9 @@ $request = $request->withHeader('X-Request-ID', 'test-request');
 $response = $client->send($request);
 ```
 
-  `send()` accepts any PSR-7 request, stores response cookies like `request()`,
-  and never follows redirects automatically. `request()` owns convenience
-  construction and optional redirect following.
+  `send()` accepts any PSR-7 server request (`ServerRequestInterface`), stores
+  response cookies like `request()`, and never follows redirects automatically.
+  `request()` owns convenience construction and optional redirect following.
 - `Kaly\Clock\FrozenClock`, `Kaly\Test\MemorySessionProvider` and
   `Kaly\Test\RecordingTaskDispatcher` replace time, sessions and tasks.
 - Use the optional `kaly-tests` package for resource-aware validation suites;

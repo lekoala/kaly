@@ -6,6 +6,9 @@
   composable ecosystem, native convention routing, typed input and validation,
   civil values, translation contracts, feedback primitives and the optional
   `routes.php` module file.
+- Composer distribution archives now include `docs/`, so the installed source,
+  documentation and bundled application-development skill stay version-aligned
+  and accessible offline.
 - `Kaly\Core\Feedback` adds experimental `MessageType`, `Message` and `Flash`
   primitives for ordered user feedback. Messages preserve literal and
   catalog-backed content for presentation-time translation, while `Flash`
