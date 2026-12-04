@@ -42,6 +42,10 @@ collision with a `Kaly\Ex` before the engine runs. When calling `render()`
 directly, a name present in both arrays resolves to the value in `$shared`.
 With an empty `$shared` array, these names can be used as ordinary locals.
 
+`$url(...)` generates a named route. Use `$url->for([Controller::class, 'action'], $params)`
+for a conventional controller/action url. Both are bound to the locale of the
+render.
+
 With kaly-tpl, application locals remain isolated between templates: pass
 application data explicitly to partials and layouts when they need it.
 

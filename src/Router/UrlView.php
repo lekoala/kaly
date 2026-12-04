@@ -25,4 +25,16 @@ final readonly class UrlView
     {
         return $this->router->url($name, $params, $this->locale);
     }
+
+    /**
+     * The conventional url of a controller action, generated for the locale of
+     * this render.
+     *
+     * @param string|array<mixed> $handler [Controller::class, 'action'], Controller::class or 'Controller::action'
+     * @param array<array-key,mixed> $params Action arguments, in order
+     */
+    public function for(string|array $handler, array $params = []): string
+    {
+        return $this->router->urlFor($handler, $params, $this->locale);
+    }
 }

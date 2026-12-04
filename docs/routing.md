@@ -373,7 +373,12 @@ Templates get the same generator as `$url`, alongside the `$i18n` translator
 
 ```html
 <a href="<?= $url('shop:product', ['slug' => $slug]) ?>">...</a>
+<a href="<?= $url->for([CartController::class, 'add'], [42]) ?>">...</a>
 ```
+
+`$url(...)` generates a named route; `$url->for(...)` generates the
+conventional url of a controller action. Both use the locale captured for the
+render.
 
 ## Route middlewares
 

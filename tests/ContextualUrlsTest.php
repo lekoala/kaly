@@ -9,6 +9,7 @@ use Kaly\Router\Route;
 use Kaly\Router\Router;
 use Kaly\Router\Routes;
 use Kaly\Router\TrailingSlash;
+use Kaly\Router\UrlView;
 use Kaly\Tests\Mocks\RouteHandlerFixture;
 use Kaly\Tests\Support\HttpFactory;
 use Nyholm\Psr7\Uri;
@@ -67,5 +68,21 @@ class ContextualUrlsTest extends TestCase
         $router = $this->router();
         $this->assertSame('/fr/boutique/article/7/', $router->url('mapped-module:item', ['id' => 7]));
         $this->assertSame('/en/shop/post/7/', $router->url('mapped-module:item', ['id' => 7], 'en'));
+    }
+
+    public function testUrlViewForGeneratesConventionalUrlsWithTheRenderLocale(): void
+    {
+        require_once __DIR__ . '/modules/TestModule/src/Controller/IndexController.php';
+
+        $module = (new \Kaly\Core\Module(__DIR__ . '/modules/LangModule'))
+            ->namespace('TestModule')
+            ->mount('lang-module')
+            ->localized();
+        $router = new Router([$module], null, ['fr', 'en'], TrailingSlash::Add, true);
+
+        $url = new UrlView($router, 'fr');
+
+        $this->assertSame('/fr/lang-module/', $url->for(['TestModule\Controller\IndexController', 'index']));
+        $this->assertSame('/fr/lang-module/index/typed-int/7/', $url->for(['TestModule\Controller\IndexController', 'typedInt'], [7]));
     }
 }

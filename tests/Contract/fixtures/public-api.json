@@ -1901,7 +1901,8 @@
         ],
         "methods": {
             "__construct": "public function __construct(Kaly\\Router\\RouterInterface $router, string $locale)",
-            "__invoke": "public function __invoke(string $name, array $params = []): string // @param array<string,mixed> $params"
+            "__invoke": "public function __invoke(string $name, array $params = []): string // @param array<string,mixed> $params",
+            "for": "public function for(array|string $handler, array $params = []): string // @param string|array<mixed> $handler; @param array<array-key,mixed> $params"
         }
     },
     "Kaly\\Task\\DirectTaskDispatcher": {

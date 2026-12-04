@@ -76,6 +76,10 @@ capabilities are ordinary variables:
 `$url('account')` generates the url, `$v->url(...)` escapes it for a URL
 context: keep the two distinct.
 
+`$url->for([ProductsController::class, 'edit'], [$id])` generates the
+conventional url of a controller action with the same render locale. Use the
+explicit `for()` method; `__invoke()` remains the named-route shorthand.
+
 Use `$v->date($date)`, `$v->time($date)` and `$v->datetime($date)` for localized
 display. Keep persistence and serialization formats at their own boundaries;
 the view formatter handles presentation styles such as `short` and `medium`.

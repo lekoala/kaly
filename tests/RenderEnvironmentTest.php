@@ -20,6 +20,8 @@ use Kaly\Http\Session\SessionInterface;
 use Kaly\Http\Session\SessionProviderInterface;
 use Kaly\I18n\LocalizedTranslator;
 use Kaly\I18n\Translator;
+use Kaly\Router\Route;
+use Kaly\Router\RouterInterface;
 use Kaly\Router\UrlView;
 use Kaly\View\RendererInterface;
 use Kaly\View\View;
@@ -122,6 +124,36 @@ class RenderEnvironmentTest extends TestCase
         $url = $renderer->url;
         assert($url instanceof UrlView);
         $this->assertSame('fr:home', $url('home'));
+    }
+
+    public function testUrlViewGeneratesConventionalUrlsWithTheRenderLocale(): void
+    {
+        $router = new class implements RouterInterface {
+            public function match(ServerRequestInterface $request): Route
+            {
+                throw new \LogicException('The stub router only generates urls');
+            }
+
+            public function url(string $name, array $params = [], ?string $locale = null): string
+            {
+                return '';
+            }
+
+            public function urlFor(string|array $handler, array $params = [], ?string $locale = null): string
+            {
+                $stringify = static fn(mixed $value): string => is_scalar($value) ? (string) $value : '';
+                $action = is_array($handler) ? implode('::', array_map($stringify, $handler)) : $handler;
+                $arguments = implode(',', array_map($stringify, $params));
+
+                return ($locale ?? '-') . ':for:' . $action . ':' . $arguments;
+            }
+        };
+
+        $url = new UrlView($router, 'fr');
+
+        $this->assertSame('fr:for:ProductsController::index:', $url->for(['ProductsController', 'index']));
+        $this->assertSame('fr:for:ProductsController::edit:42', $url->for(['ProductsController', 'edit'], ['42']));
+        $this->assertSame('fr:for:ProductsController:', $url->for('ProductsController'));
     }
 
     public function testUrlCapabilityIsAvailableWithoutRouting(): void
