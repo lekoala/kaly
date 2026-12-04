@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.19.0 - 2026-12-04
 
 - The README and bundled application-development skill now describe the
   composable ecosystem, native convention routing, typed input and validation,
@@ -17,7 +17,10 @@
   catalog-backed content for presentation-time translation, while `Flash`
   stores serialization-safe arrays under a configurable key, discards malformed
   persisted rows and consumes valid messages explicitly once.
-
+- `UrlView::for()` exposes conventional controller/action URL
+  generation in templates, using the locale bound to the render.
+  Named route generation through `$url(...)` remains unchanged.
+  
 ## 0.18.0 - 2026-12-03
 
 - `App::addAssetSource()` lets packages contribute a browser-ready asset
