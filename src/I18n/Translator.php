@@ -243,6 +243,7 @@ final class Translator implements TranslatorInterface
             throw new Ex('No locale set for translation');
         }
         $locales = array_unique([$locale, Locale::language($locale), $this->defaultLocale, Locale::language($this->defaultLocale)]);
+        $parameters = $this->replacementParameters($parameters);
         foreach ($locales as $candidate) {
             $catalog = $this->getCatalog($domain, $candidate);
             if (array_key_exists($message, $catalog) && is_scalar($catalog[$message])) {
@@ -252,6 +253,22 @@ final class Translator implements TranslatorInterface
 
         // A missing key returns the id itself, formatted with the parameters
         return strtr($message, $parameters);
+    }
+
+    /**
+     * @param array<string,mixed> $parameters
+     * @return array<string,scalar|\Stringable|null>
+     */
+    private function replacementParameters(array $parameters): array
+    {
+        $replacements = [];
+        foreach ($parameters as $name => $value) {
+            if (!is_scalar($value) && !$value instanceof \Stringable && $value !== null) {
+                throw new Ex("Translation parameter '{$name}' must be scalar or stringable");
+            }
+            $replacements[$name] = $value;
+        }
+        return $replacements;
     }
 
     public function getDefaultLocale(): string
