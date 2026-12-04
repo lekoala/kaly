@@ -9,6 +9,9 @@
 - Composer distribution archives now include `docs/`, so the installed source,
   documentation and bundled application-development skill stay version-aligned
   and accessible offline.
+- `InputMapper` now rejects contradictory query string and parsed body values
+  even when the input DTO ignores that key, matching the documented merge
+  contract. Equivalent duplicates and ordinary ignored fields remain accepted.
 - `Kaly\Core\Feedback` adds experimental `MessageType`, `Message` and `Flash`
   primitives for ordered user feedback. Messages preserve literal and
   catalog-backed content for presentation-time translation, while `Flash`
