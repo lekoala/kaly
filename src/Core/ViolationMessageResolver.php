@@ -26,8 +26,6 @@ final readonly class ViolationMessageResolver
     {
         $message = $this->translator->translate($violation->messageId, $violation->parameters, $violation->domain);
 
-        // The engine returns the id itself when a key is missing: for a
-        // violation that means the fallback wins.
-        return $message === $violation->messageId ? $violation->fallback : $message;
+        return MissingTranslation::resolve($violation->messageId, $violation->parameters, $message, $violation->fallback);
     }
 }
