@@ -202,8 +202,8 @@ arbitrary PHP objects. A catalog-backed entry looks like:
 
 This representation is suitable for native PHP sessions and JSON-oriented
 backends. Message parameters are portable when they contain only null, finite
-numbers, strings, booleans and nested arrays; objects make the message
-non-portable and `Flash` refuses them.
+numbers, strings or booleans; arrays and objects make the message non-portable
+because translation parameters are scalar values and `Flash` refuses them.
 
 The API is experimental while consumers prove the representation. See
 [Versioning](versioning.md#experimental).

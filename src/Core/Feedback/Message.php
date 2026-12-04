@@ -155,7 +155,7 @@ final readonly class Message implements Translatable
         return (
             $this->kind !== self::KIND_TRANSLATABLE
             && self::isStringKeyedArray($this->parameters)
-            && self::isPortableValue($this->parameters)
+            && self::hasPortableParameters($this->parameters)
         );
     }
 
@@ -224,7 +224,7 @@ final readonly class Message implements Translatable
         if (!is_string($messageId) || $messageId === '' || !is_array($parameters)) {
             throw new Ex('Invalid translated feedback message');
         }
-        if (!self::isStringKeyedArray($parameters) || !self::isPortableValue($parameters)) {
+        if (!self::isStringKeyedArray($parameters) || !self::hasPortableParameters($parameters)) {
             throw new Ex('Invalid translated feedback message');
         }
         if ($domain !== null && !is_string($domain) || $fallback !== null && !is_string($fallback)) {
@@ -289,22 +289,24 @@ final readonly class Message implements Translatable
         return true;
     }
 
+    /**
+     * @param array<string,mixed> $parameters
+     */
+    private static function hasPortableParameters(array $parameters): bool
+    {
+        foreach ($parameters as $value) {
+            if (!self::isPortableValue($value)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static function isPortableValue(mixed $value): bool
     {
         if ($value === null || is_string($value) || is_int($value) || is_bool($value)) {
             return true;
         }
-        if (is_float($value)) {
-            return is_finite($value);
-        }
-        if (!is_array($value)) {
-            return false;
-        }
-        foreach ($value as $nested) {
-            if (!self::isPortableValue($nested)) {
-                return false;
-            }
-        }
-        return true;
+        return is_float($value) && is_finite($value);
     }
 }

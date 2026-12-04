@@ -201,6 +201,13 @@ class FeedbackTest extends TestCase
         (new Flash())->add(new ArraySession(), $message);
     }
 
+    public function testArrayParametersAreNotPortable(): void
+    {
+        $message = Message::translation(MessageType::Success, 'product.saved', parameters: ['%name%' => ['Acme']]);
+
+        $this->assertFalse($message->isPortable());
+    }
+
     public function testLiteralMessagesRejectTranslationOnlyData(): void
     {
         $this->expectException(InvalidArgumentException::class);
