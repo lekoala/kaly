@@ -133,6 +133,7 @@ final class App implements RequestHandlerInterface
      * @var list<Module>
      */
     private array $modules = [];
+    private AssetSources $assetContributions;
     private ?Container $container = null;
     private ?Kernel $kernel = null;
 
@@ -153,6 +154,7 @@ final class App implements RequestHandlerInterface
         $this->paths = new Paths($dir);
         $this->hooks = new Hooks();
         $this->middleware = new Registry();
+        $this->assetContributions = new AssetSources();
 
         if ($loadEnv && !Env::getBool(self::IGNORE_DOT_ENV)) {
             $local = $this->paths->base . '/.env.local';
@@ -276,6 +278,23 @@ final class App implements RequestHandlerInterface
         $this->assertNotBooted('routing');
         $this->trailingSlash = $trailingSlash;
         $this->localePrefixes = $localePrefixes;
+        return $this;
+    }
+
+    /**
+     * Contribute a browser-ready asset directory under a new namespace.
+     *
+     * Contributions are merged into the conventional registry at boot, after
+     * `assets/` and the module `assets/` directories. Adding the same
+     * normalized directory again is idempotent; a namespace already registered
+     * for another directory fails instead of replacing it. A custom
+     * `AssetSources` container definition remains a full replacement and
+     * cannot be combined with this additive API.
+     */
+    public function addAssetSource(string $namespace, string $dir): self
+    {
+        $this->assertNotBooted('asset sources');
+        $this->assetContributions = $this->assetContributions->with($namespace, $dir);
         return $this;
     }
 
@@ -556,6 +575,42 @@ final class App implements RequestHandlerInterface
     }
 
     /**
+     * The application `assets/` directory under `app`, every module directory,
+     * then the explicit package contributions. `app` always exists
+     * conceptually, even when the directory is missing: sources are only read
+     * by the publisher and the dev server, never by url().
+     */
+    private function buildAssetSources(): AssetSources
+    {
+        $sources = new AssetSources(['app' => $this->paths->assets()]);
+        foreach ($this->modules as $module) {
+            if ($module->hasAssets()) {
+                $sources = $sources->with($module->id(), $module->assetsDir());
+            }
+        }
+        foreach ($this->assetContributions->all() as $namespace => $dir) {
+            // PHP casts numeric-string array keys to integers
+            $sources = $sources->with((string) $namespace, $dir);
+        }
+        return $sources;
+    }
+
+    /**
+     * A custom AssetSources binding stays supported alone, but combining it
+     * with the additive API would silently discard one side of the
+     * configuration.
+     */
+    private function assertUnambiguousAssetSources(Definitions $definitions, ?AssetSources $defaultAssetSources): void
+    {
+        if ($this->assetContributions->all() === []) {
+            return;
+        }
+        if ($defaultAssetSources === null || $definitions->get(AssetSources::class) !== $defaultAssetSources) {
+            throw new Ex('App::addAssetSource cannot be combined with a custom AssetSources definition');
+        }
+    }
+
+    /**
      * Modules first (by priority), then the framework registrations and
      * defaults, then the configure hooks as the last explicit pass before
      * the lock. Locked once built.
@@ -644,18 +699,13 @@ final class App implements RequestHandlerInterface
             $definitions->parameter(FileServer::class, 'publicDir', $this->paths->publicDir());
         }
 
-        // Asset sources: the application `assets/` dir under `app`, plus
-        // every module that has one. `app` always exists conceptually, even
-        // when the directory is missing (sources are only read by the
-        // publisher and the dev server, never by url()).
+        // Asset sources use one immutable registry shared by url generation,
+        // development serving and publishing. A custom definition is the
+        // historical full-replacement escape hatch.
+        $defaultAssetSources = null;
         if (!$definitions->has(AssetSources::class)) {
-            $sources = ['app' => $this->paths->assets()];
-            foreach ($this->modules as $module) {
-                if ($module->hasAssets()) {
-                    $sources[$module->id()] = $module->assetsDir();
-                }
-            }
-            $definitions->set(AssetSources::class, new AssetSources($sources));
+            $defaultAssetSources = $this->buildAssetSources();
+            $definitions->set(AssetSources::class, $defaultAssetSources);
         }
 
         // Assets resolves out of the box: dev mode follows debug (dev urls
@@ -724,6 +774,8 @@ final class App implements RequestHandlerInterface
         // intentionally (a module service or a framework default alike),
         // while set()/bind() declare something new.
         $this->hooks->configure($definitions);
+
+        $this->assertUnambiguousAssetSources($definitions, $defaultAssetSources);
 
         if ($definitions->has(ErrorViewInterface::class) && !$definitions->has(ErrorPageInterface::class)) {
             $definitions->bind(ErrorPageInterface::class, ViewErrorPage::class);

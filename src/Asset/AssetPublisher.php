@@ -76,6 +76,8 @@ final class AssetPublisher
         Fs::ensureDir($pending);
         try {
             foreach ($this->sources->all() as $namespace => $dir) {
+                // PHP casts numeric-string array keys to integers
+                $namespace = (string) $namespace;
                 $this->publishNamespace($namespace, $dir, $pending);
             }
             if (!@rename($pending, $dest)) {
@@ -147,6 +149,8 @@ final class AssetPublisher
         $sources = $this->sources->all();
         ksort($sources);
         foreach ($sources as $namespace => $dir) {
+            // PHP casts numeric-string array keys to integers
+            $namespace = (string) $namespace;
             foreach ($this->collect($namespace, $dir) as $relative => $file) {
                 hash_update($ctx, $namespace . "\0" . $relative . "\0");
                 hash_update_file($ctx, $file);

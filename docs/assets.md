@@ -52,6 +52,53 @@ Bare specifiers such as `import "@lekoala/calendar"` are not Kaly's problem:
 if Bun or another tool resolves them, its output must land browser-ready in
 `assets/` (or `modules/*/assets/`).
 
+## Package sources
+
+A Composer library can expose a browser-ready asset directory without owning
+the whole registry. The application registers that contribution explicitly,
+before boot:
+
+```php
+$app = App::create(__DIR__)
+    ->addAssetSource('editor', Editor::assetsDir())
+    ->addAssetSource('audit', AuditBundle::assetsDir());
+```
+
+At boot, Kaly merges the application `assets/` directory, the module
+`assets/` directories and these contributions into one immutable
+`AssetSources` registry. `Assets`, `AssetServer` and `AssetPublisher` all use
+that final registry, so `@editor/editor.js` can be linked, served in
+development and published in production.
+
+Registration is additive and deterministic:
+
+| Situation | Result |
+| --- | --- |
+| new namespace | added |
+| same namespace, same normalized directory | idempotent |
+| same namespace, different directory | `Kaly\Ex` |
+| invalid namespace | `Kaly\Ex` |
+| contribution after boot | `LogicException` |
+
+There is no silent replacement and no priority between packages. The `app`
+namespace belongs to the application and a module namespace belongs to the
+module that has an `assets/` directory; package contributions must use a free
+namespace or exactly the same directory.
+
+For direct composition outside `App`, `AssetSources` stays immutable and
+exposes the same primitive:
+
+```php
+$sources = $sources->with('editor', Editor::assetsDir());
+```
+
+Binding or rebinding `AssetSources` in the container remains the historical
+full-replacement escape hatch for applications that intentionally own the
+whole map. It cannot be combined with `addAssetSource()`: boot rejects that
+ambiguous configuration instead of discarding either the custom map or the
+additive contributions. Build the complete custom map explicitly when this
+replacement is intentional.
+
 ## Development
 
 The application opts in to serving sources directly, typically in debug mode:
@@ -127,7 +174,7 @@ fails.
 | --- | --- |
 | `Kaly\Asset\AssetsInterface` | `url(string $asset): string` |
 | `Kaly\Asset\Assets` | dev (`/_assets/...`) and prod (`/assets/<version>/...`) URLs |
-| `Kaly\Asset\AssetSources` | namespace => directory map shared by all three consumers |
+| `Kaly\Asset\AssetSources` | immutable namespace => directory map shared by all three consumers |
 | `Kaly\Asset\AssetPublisher` | build-time copy + `.version` |
 | `Kaly\Asset\Middleware\AssetServer` | dev serving, opt-in |
 
