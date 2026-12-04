@@ -206,6 +206,14 @@ class TypedTranslationTest extends TestCase
         $this->assertSame('Fallback text', $resolver->resolve($violation));
     }
 
+    public function testViolationResolverFallsBackForParameterizedMissingIdentifiers(): void
+    {
+        $resolver = new ViolationMessageResolver(new LocalizedTranslator($this->translator(), 'fr'));
+        $violation = new Violation('name', 'custom_code', 'untranslated.%field%', 'Fallback text', ['%field%' => 'name'], 'app');
+
+        $this->assertSame('Fallback text', $resolver->resolve($violation));
+    }
+
     public function testResolvePropagatesNonNullDomain(): void
     {
         $spy = new SpyTranslator();

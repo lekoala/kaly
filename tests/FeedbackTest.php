@@ -114,6 +114,18 @@ class FeedbackTest extends TestCase
         $this->assertSame('missing.key', $message->translate(new LocalizedTranslator($this->translator(), 'en')));
     }
 
+    public function testMissingTranslationFallbackRecognizesParameterizedIdentifiers(): void
+    {
+        $message = Message::translation(
+            MessageType::Warning,
+            'missing.%name%',
+            parameters: ['%name%' => 'Acme'],
+            fallback: 'The operation partially succeeded',
+        );
+
+        $this->assertSame('The operation partially succeeded', $message->translate(new LocalizedTranslator($this->translator(), 'en')));
+    }
+
     public function testCustomTranslatableWorksImmediatelyButIsNotPortable(): void
     {
         $translatable = new class() implements Translatable {
@@ -214,13 +226,125 @@ class FeedbackTest extends TestCase
         Message::success('Literal', parameters: ['%name%' => 'Acme']);
     }
 
-    public function testMalformedStoredMessagesAreRejected(): void
+    public function testConfigurableStorageKeysIsolateFeedbackQueues(): void
     {
         $session = new ArraySession();
-        $session->set(Flash::SESSION_KEY, [['type' => 'unknown', 'kind' => 'literal', 'text' => 'x']]);
+        $application = new Flash();
+        $admin = new Flash('_admin_feedback');
 
+        $application->add($session, Message::success('Application saved'));
+        $admin->add($session, Message::error('Admin failed'));
+
+        $adminMessages = $admin->consume($session);
+        $this->assertSame([MessageType::Error], array_map(static fn(Message $message): MessageType => $message->type, $adminMessages));
+        $this->assertFalse($session->has('_admin_feedback'));
+
+        $applicationMessages = $application->consume($session);
+        $this->assertSame(
+            [MessageType::Success],
+            array_map(static fn(Message $message): MessageType => $message->type, $applicationMessages),
+        );
+    }
+
+    public function testMalformedStoredMessagesAreDiscardedDuringConsumption(): void
+    {
+        $session = new ArraySession();
+        $valid = Message::success('Valid')->toArray();
+        $session->set(Flash::SESSION_KEY, [
+            'garbage',
+            $valid,
+            ['type' => 'unknown', 'kind' => 'literal', 'text' => 'x'],
+        ]);
+
+        $messages = (new Flash())->consume($session);
+
+        $this->assertCount(1, $messages);
+        $this->assertSame('Valid', $messages[0]->translate(new LocalizedTranslator($this->translator(), 'en')));
+        $this->assertFalse($session->has(Flash::SESSION_KEY));
+    }
+
+    public function testAddPreservesValidStoredMessagesAndDropsMalformedRows(): void
+    {
+        $session = new ArraySession();
+        $flash = new Flash();
+        $session->set(Flash::SESSION_KEY, [
+            Message::success('Valid')->toArray(),
+            ['type' => 'unknown', 'kind' => 'literal', 'text' => 'x'],
+        ]);
+
+        $flash->add($session, Message::error('New'));
+
+        $this->assertSame(
+            [MessageType::Success, MessageType::Error],
+            array_map(static fn(Message $message): MessageType => $message->type, $flash->consume($session)),
+        );
+    }
+
+    public function testNonArrayStoredFeedbackIsDiscarded(): void
+    {
+        $session = new ArraySession();
+        $session->set(Flash::SESSION_KEY, 'corrupted');
+        $flash = new Flash();
+
+        $this->assertSame([], $flash->consume($session));
+        $this->assertFalse($session->has(Flash::SESSION_KEY));
+
+        $session->set(Flash::SESSION_KEY, 'corrupted');
+        $flash->add($session, Message::success('Recovered'));
+        $this->assertCount(1, $flash->consume($session));
+    }
+
+    public function testConsumingMissingFeedbackDoesNotStartASession(): void
+    {
+        $session = new ArraySession();
+
+        $this->assertSame([], (new Flash())->consume($session));
+        $this->assertFalse($session->isActive());
+
+        (new Flash())->add($session, Message::success('Saved'));
+        $this->assertTrue($session->isActive());
+    }
+
+    public function testCircularArrayParametersAreNotPortable(): void
+    {
+        $parameters = [];
+        $parameters['%value%'] = &$parameters;
+        $message = Message::translation(MessageType::Success, 'product.saved', parameters: $parameters);
+
+        $this->assertFalse($message->isPortable());
+    }
+
+    public function testInvalidUtf8IsNotPortable(): void
+    {
+        $this->assertFalse(Message::success("invalid\xB1\x31")->isPortable());
+        $this->assertFalse(Message::translation(MessageType::Success, 'product.saved', parameters: ['%name%' => "\xB1\x31"])->isPortable());
+    }
+
+    public function testNonFiniteNumbersAreNotPortable(): void
+    {
+        foreach ([INF, NAN] as $value) {
+            $message = Message::translation(MessageType::Success, 'product.saved', parameters: ['%value%' => $value]);
+            $this->assertFalse($message->isPortable());
+        }
+    }
+
+    public function testNullAndScalarParametersArePortable(): void
+    {
+        $message = Message::translation(MessageType::Success, 'product.saved', parameters: [
+            '%null%' => null,
+            '%int%' => 1,
+            '%float%' => 1.5,
+            '%bool%' => true,
+            '%string%' => 'Acme',
+        ]);
+
+        $this->assertTrue($message->isPortable());
+    }
+
+    public function testEmptyStorageKeyIsRejected(): void
+    {
         $this->expectException(Ex::class);
-        (new Flash())->consume($session);
+        new Flash('');
     }
 }
 

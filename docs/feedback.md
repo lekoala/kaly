@@ -27,7 +27,10 @@ $message = Message::success('Product saved.');
 ```
 
 A typed `TranslationKey` is translated at presentation time with the locale of
-that presentation. Parameters travel with the message:
+that presentation. Parameters travel with the message. Immediate translation
+follows the `TranslatorInterface` parameter bag; deferred feedback uses a
+stricter portable subset of null and scalar values, so object parameters such
+as `Stringable` values must be materialized first:
 
 ```php
 use Kaly\I18n\TranslationKey;
@@ -69,9 +72,10 @@ $message = Message::translation(
 );
 ```
 
-A missing translation uses the fallback when one exists. Without a fallback,
-the translator's missing-key result (the id itself) remains visible, which is
-preferable to inventing another translation layer.
+A missing translation uses the fallback when one exists, including when the
+missing id itself contains a replaced parameter. Without a fallback, the
+translator's missing-key result (the parameterized id) remains visible, which
+is preferable to inventing another translation layer.
 
 A custom `Translatable` is supported for immediate feedback. It is an
 application object, not a portable session representation: materialize it
@@ -85,9 +89,9 @@ return new View('shop/_confirmation', ['message' => $message]);
 $flash->add($session, $message->toLiteral($i18n));
 ```
 
-Catalog-backed messages need no materialization: their id, domain, parameters
-and fallback are serialization-safe data and can stay untranslated until the
-next presentation.
+Catalog-backed messages need no materialization when their parameters are
+portable: their id, domain, parameters and fallback are serialization-safe
+data and can stay untranslated until the next presentation.
 
 ## Post/Redirect/Get
 
@@ -97,14 +101,22 @@ session explicitly, like `Csrf`:
 ```php
 use Kaly\Core\Feedback\Flash;
 use Kaly\Core\Feedback\Message;
+use Psr\Http\Message\ServerRequestInterface;
 
 final class ProductController extends AbstractController
 {
-    public function save(Flash $flash): never
+    public function __construct(
+        ServerRequestInterface $request,
+        private readonly Flash $flash,
+    ) {
+        parent::__construct($request);
+    }
+
+    public function save(): never
     {
         // ... save the product
 
-        $flash->add(
+        $this->flash->add(
             $this->ctx()->session(),
             Message::success(ProductMessage::Saved, parameters: ['%name%' => $product->name]),
         );
@@ -119,11 +131,11 @@ to the view. Nothing consumes them automatically, so a partial render or an
 AJAX endpoint cannot drain them by accident.
 
 ```php
-public function show(Flash $flash): View
+public function show(): View
 {
     return new View('shop/product', [
         'product' => $product,
-        'feedback' => $flash->consume($this->ctx()->session()),
+        'feedback' => $this->flash->consume($this->ctx()->session()),
     ]);
 }
 ```
@@ -139,7 +151,14 @@ foreach ($feedback as $message) {
 ```
 
 Multiple messages keep their insertion order, including mixed severities. They
-are scoped to their own session.
+are scoped to their own session. The default queue key is `_feedback`; use a
+different key when two independent queues share a session, for example a
+public application and an admin interface:
+
+```php
+$feedback = new Flash();
+$adminFeedback = new Flash('_admin_feedback');
+```
 
 ## Immediate HTML and AJAX feedback
 
@@ -186,8 +205,8 @@ redirect.
 
 ## Storage format
 
-`Flash` stores a list of arrays under `Flash::SESSION_KEY` (`_feedback`), never
-arbitrary PHP objects. A catalog-backed entry looks like:
+`Flash` stores a list of arrays under `Flash::SESSION_KEY` (`_feedback`) by
+default, never arbitrary PHP objects. A catalog-backed entry looks like:
 
 ```json
 {
@@ -202,8 +221,16 @@ arbitrary PHP objects. A catalog-backed entry looks like:
 
 This representation is suitable for native PHP sessions and JSON-oriented
 backends. Message parameters are portable when they contain only null, finite
-numbers, strings or booleans; arrays and objects make the message non-portable
-because translation parameters are scalar values and `Flash` refuses them.
+numbers, strings or booleans. Arrays and objects make the message non-portable:
+arrays are outside the native replacement contract, while objects are
+application values rather than serialization-safe data. `Flash` refuses such
+application-created messages instead of silently degrading them.
+
+Existing session storage is untrusted. When it contains malformed entries,
+`add()` and `consume()` preserve the valid messages and discard the malformed
+rows; they do not leave the queue permanently unusable. Native JSON validation
+guards the portable representation against invalid UTF-8 and non-finite
+numbers without introducing a serialization framework.
 
 The API is experimental while consumers prove the representation. See
 [Versioning](versioning.md#experimental).

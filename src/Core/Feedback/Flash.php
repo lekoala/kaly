@@ -10,8 +10,9 @@ use Kaly\Http\Session\SessionInterface;
 /**
  * Temporary session persistence for user feedback.
  *
- * The service is stateless and receives its session explicitly, like Csrf.
- * Messages are appended in order as serialization-safe arrays. consume() is
+ * The service is stateless and receives its session explicitly, like Csrf;
+ * its storage key is immutable configuration, not request state. Messages are
+ * appended in order as serialization-safe arrays. consume() is
  * the only read operation and is deliberately destructive: rendering layers
  * must opt into consumption instead of accidentally draining feedback during
  * partial or AJAX rendering.
@@ -21,6 +22,14 @@ use Kaly\Http\Session\SessionInterface;
 final class Flash
 {
     public const SESSION_KEY = '_feedback';
+
+    public function __construct(
+        private readonly string $storageKey = self::SESSION_KEY,
+    ) {
+        if ($storageKey === '') {
+            throw new Ex('Feedback storage key must not be empty');
+        }
+    }
 
     public function add(SessionInterface $session, Message ...$messages): void
     {
@@ -36,7 +45,7 @@ final class Flash
             $rows[] = $message->toArray();
         }
 
-        $session->set(self::SESSION_KEY, $rows);
+        $session->set($this->storageKey, $rows);
     }
 
     /**
@@ -46,14 +55,12 @@ final class Flash
      */
     public function consume(SessionInterface $session): array
     {
-        $messages = self::decode($session->get(self::SESSION_KEY, []));
-        $session->remove(self::SESSION_KEY);
-        return $messages;
+        return self::decode($session->pull($this->storageKey, []));
     }
 
     public function clear(SessionInterface $session): void
     {
-        $session->remove(self::SESSION_KEY);
+        $session->remove($this->storageKey);
     }
 
     /**
@@ -61,24 +68,33 @@ final class Flash
      */
     private function storedMessages(SessionInterface $session): array
     {
-        return self::decode($session->get(self::SESSION_KEY, []));
+        return self::decode($session->get($this->storageKey, []));
     }
 
     /**
+     * Existing session storage is untrusted: valid rows survive, malformed
+     * rows are dropped. Application messages passed to add() still fail loudly
+     * through Message::toArray().
+     *
      * @return list<Message>
      */
     private static function decode(mixed $stored): array
     {
         if (!is_array($stored)) {
-            throw new Ex('Invalid feedback session storage');
+            return [];
         }
 
         $messages = [];
         foreach ($stored as $row) {
             if (!is_array($row)) {
-                throw new Ex('Invalid feedback session entry');
+                continue;
             }
-            $messages[] = Message::fromArray($row);
+            try {
+                $messages[] = Message::fromArray($row);
+            } catch (Ex) {
+                // Malformed persisted entries are discarded, not fatal
+                // @mago-expect lint:no-empty-catch-clause
+            }
         }
         return $messages;
     }

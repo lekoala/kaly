@@ -5,7 +5,8 @@
 - `Kaly\Core\Feedback` adds experimental `MessageType`, `Message` and `Flash`
   primitives for ordered user feedback. Messages preserve literal and
   catalog-backed content for presentation-time translation, while `Flash`
-  stores serialization-safe arrays and consumes them explicitly once.
+  stores serialization-safe arrays under a configurable key, discards malformed
+  persisted rows and consumes valid messages explicitly once.
 
 ## 0.18.0 - 2026-12-03
 
