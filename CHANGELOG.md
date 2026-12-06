@@ -3,11 +3,13 @@
 ## Unreleased
 
 - **Breaking:** `Env::parse()` now uses Kaly's strict dotenv scanner rather than
-  PHP's INI parser. Inline `#` comments, literal semicolons, single quotes,
-  multiline quoted values, duplicate keys and escape sequences follow the documented
-  dotenv grammar; `Env::parseString()` exposes the same pure parsing operation.
-  Loading precedence, typed accessors and the absence of `putenv()` are unchanged.
-  See [the migration guide](UPGRADE.md).
+  PHP's INI parser. The format is a textual representation of server environment
+  variables, not a shell-like configuration language: inline `#` comments, literal
+  semicolons, single quotes, multiline quoted values, duplicate keys and escape
+  sequences follow the documented grammar, while shell `export` prefixes are
+  rejected. `Env::parseString()` exposes the same pure parsing operation. Loading
+  precedence, typed accessors and the absence of `putenv()` are unchanged. See
+  [the migration guide](UPGRADE.md).
 
 ## 0.19.0 - 2026-12-04
 

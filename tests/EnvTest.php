@@ -75,7 +75,6 @@ class EnvTest extends TestCase
         return [
             'inline hash comment' => ['PORT=3000 # comment', ['PORT' => '3000']],
             'hash inside double quotes' => ['HASH="abc#123"', ['HASH' => 'abc#123']],
-            'export prefix' => ['export PORT=3000', ['PORT' => '3000']],
             'empty value' => ['SENTRY_DSN=', ['SENTRY_DSN' => '']],
             'trailing spaces' => ["NAME=acme   \n", ['NAME' => 'acme']],
             'multiline private key' => [
@@ -93,6 +92,10 @@ class EnvTest extends TestCase
             ],
             'spaces around assignment' => ['PORT = 3000', ['PORT' => '3000']],
             'crlf line endings' => ["PORT=3000\r\nOTHER=ok\r\n", ['PORT' => '3000', 'OTHER' => 'ok']],
+            'multiline line endings are normalized' => [
+                "KEY=\"first\r\nsecond\"",
+                ['KEY' => "first\nsecond"],
+            ],
             'utf8 bom' => ["\xEF\xBB\xBFPORT=3000", ['PORT' => '3000']],
             'semicolon stays in value' => ['TEXT=abc;def', ['TEXT' => 'abc;def']],
             'empty value before comment' => ['KEY= # comment', ['KEY' => '']],
@@ -121,6 +124,7 @@ class EnvTest extends TestCase
         return [
             'duplicate key' => ["PORT=1\nPORT=2", 'duplicate environment variable'],
             'missing assignment' => ['DATABASE_URL', 'expected KEY=value'],
+            'shell export prefix' => ['export PORT=3000', 'expected KEY=value'],
             'invalid key character' => ['INVALID.KEY=1', 'expected KEY=value'],
             'ini section' => ["[database]\nDB_HOST=localhost", 'expected KEY=value'],
             'unterminated double quote' => ['MESSAGE="abc', 'unterminated quoted value'],
@@ -147,6 +151,16 @@ class EnvTest extends TestCase
         $this->expectExceptionMessage($message);
 
         Env::parseString($source);
+    }
+
+    public function testDotEnvValueMatchesProcessEnvironmentRepresentation(): void
+    {
+        $value = 'abc;$123#def';
+        $this->setProcessEnv('KALY_SERVER_EQUIVALENT', $value);
+
+        $parsed = Env::parseString('KALY_SERVER_EQUIVALENT=' . $value);
+
+        $this->assertSame(getenv('KALY_SERVER_EQUIVALENT'), $parsed['KALY_SERVER_EQUIVALENT']);
     }
 
     public function testCanSet(): void
@@ -499,13 +513,12 @@ class EnvTest extends TestCase
         $this->assertSame('value', Env::get('KALY_SINGLE_QUOTED'));
     }
 
-    public function testAcceptsShellExportPrefix(): void
+    public function testRejectsShellExportPrefix(): void
     {
-        $this->unsetProcessEnv('KALY_EXPORTED');
+        $this->expectException(\Kaly\Ex::class);
+        $this->expectExceptionMessage('expected KEY=value');
 
         Env::load($this->writeTempEnv("export KALY_EXPORTED=value\n"));
-
-        $this->assertSame('value', Env::get('KALY_EXPORTED'));
     }
 
     public function testGetList(): void

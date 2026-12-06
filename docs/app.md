@@ -428,8 +428,9 @@ public function testVersionedEnvIsValid(): void
 ```
 
 The file naming convention follows Symfony, but the syntax is intentionally smaller
-than Symfony Dotenv. There is no variable interpolation, command evaluation or
-type conversion:
+than Symfony Dotenv: a `.env` file is a textual representation of server environment
+variables, not a shell-like configuration language. There is no variable
+interpolation, command evaluation or type conversion:
 
 - Blank lines and full-line `#` comments are ignored. Full-line `;` comments remain
   accepted for legacy files, but a semicolon never truncates a value inline:
@@ -440,7 +441,10 @@ type conversion:
 - Single and double quotes are stripped. Quoted values may span multiple lines;
   inside single quotes everything is literal, and inside double quotes only `\"`
   and `\\` are interpreted. Other escape sequences, including `\n`, stay literal.
-- `export KEY=value` is accepted as plain `KEY=value`.
+- Line endings are normalized to LF before parsing, including inside multiline
+  quoted values, so the same file produces the same values on Linux and Windows.
+- Shell syntax is not supported: `export KEY=value` is rejected, while a variable
+  actually named `export` can still be assigned with `export=value`.
 - Duplicate keys, malformed assignments, invalid names, INI sections, NUL bytes,
   unterminated quotes and text after a quoted value are rejected with the physical
   line number.

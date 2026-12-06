@@ -20,7 +20,8 @@ use Kaly\Ex;
  */
 final class Env
 {
-    private const KEY_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_';
+    private const KEY_START_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_';
+    private const KEY_CHARS = self::KEY_START_CHARS . '0123456789';
 
     /**
      * Parse and validate a .env file without touching the environment
@@ -56,6 +57,9 @@ final class Env
      * @return array<string,string>
      * @throws Ex
      */
+    // Keep the scanner hot loop inline: method calls would dominate the work
+    // of reading simple KEY=value entries.
+    // @mago-expect lint:halstead
     public static function parseString(string $source): array
     {
         if (str_starts_with($source, "\xEF\xBB\xBF")) {
@@ -76,7 +80,7 @@ final class Env
         $line = 1;
 
         while ($pos < $length) {
-            static::skipHorizontalWhitespace($source, $length, $pos);
+            $pos += strspn($source, " \t", $pos);
             if ($pos >= $length) {
                 break;
             }
@@ -90,19 +94,26 @@ final class Env
             // A full-line semicolon comment remains accepted for legacy files,
             // but semicolons never truncate values inline.
             if ($source[$pos] === '#' || $source[$pos] === ';') {
-                static::skipLine($source, $length, $pos);
+                $lineEnd = strpos($source, "\n", $pos);
+                $pos = $lineEnd === false ? $length : $lineEnd;
                 continue;
             }
 
-            static::consumeExportPrefix($source, $length, $pos);
-            $key = static::parseKey($source, $length, $pos, $line);
+            if (strspn($source, static::KEY_START_CHARS, $pos, 1) === 0) {
+                static::syntaxError($line, 'expected KEY=value');
+            }
+            $keyStart = $pos;
+            $pos += strspn($source, static::KEY_CHARS, $pos);
+            $key = substr($source, $keyStart, $pos - $keyStart);
 
-            static::skipHorizontalWhitespace($source, $length, $pos);
+            $pos += strspn($source, " \t", $pos);
             if ($pos >= $length || $source[$pos] !== '=') {
                 static::syntaxError($line, 'expected KEY=value');
             }
             $pos++;
-            static::skipHorizontalWhitespace($source, $length, $pos);
+            $valuePrefixStart = $pos;
+            $pos += strspn($source, " \t", $pos);
+            $valueHasLeadingWhitespace = $pos > $valuePrefixStart;
 
             if (array_key_exists($key, $values)) {
                 static::syntaxError($line, "duplicate environment variable `{$key}`");
@@ -111,56 +122,44 @@ final class Env
             $quote = $pos < $length ? $source[$pos] : '';
             if ($quote === '"' || $quote === "'") {
                 $value = static::parseQuotedValue($source, $length, $pos, $line, $quote, $key);
-                static::finishQuotedEntry($source, $length, $pos, $line, $key);
+
+                $valueEnd = $pos;
+                $pos += strspn($source, " \t", $pos);
+                if ($pos < $length && $source[$pos] === '#' && $pos > $valueEnd) {
+                    $lineEnd = strpos($source, "\n", $pos);
+                    $pos = $lineEnd === false ? $length : $lineEnd;
+                } elseif ($pos < $length && $source[$pos] !== "\n") {
+                    static::syntaxError($line, "unexpected text after `{$key}`");
+                }
             } else {
-                $value = static::parseUnquotedValue($source, $length, $pos);
+                $valueStart = $pos;
+                $lineEnd = strpos($source, "\n", $pos);
+                $lineEnd = $lineEnd === false ? $length : $lineEnd;
+                $raw = substr($source, $valueStart, $lineEnd - $valueStart);
+                $commentPos = null;
+
+                if ($raw !== '' && $raw[0] === '#' && $valueHasLeadingWhitespace) {
+                    $commentPos = 0;
+                } else {
+                    $spaceHash = strpos($raw, ' #');
+                    $tabHash = strpos($raw, "\t#");
+                    if ($spaceHash !== false) {
+                        $commentPos = $spaceHash + 1;
+                    }
+                    if ($tabHash !== false && ($commentPos === null || ($tabHash + 1) < $commentPos)) {
+                        $commentPos = $tabHash + 1;
+                    }
+                }
+
+                $valueEnd = $commentPos === null ? $lineEnd : $valueStart + $commentPos;
+                $value = rtrim(substr($source, $valueStart, $valueEnd - $valueStart), " \t");
+                $pos = $lineEnd;
             }
 
             $values[$key] = $value;
         }
 
         return $values;
-    }
-
-    private static function skipHorizontalWhitespace(string $source, int $length, int &$pos): void
-    {
-        if ($pos < $length) {
-            $pos += strspn($source, " \t", $pos);
-        }
-    }
-
-    private static function skipLine(string $source, int $length, int &$pos): void
-    {
-        $lineEnd = strpos($source, "\n", $pos);
-        $pos = $lineEnd === false ? $length : $lineEnd;
-    }
-
-    private static function consumeExportPrefix(string $source, int $length, int &$pos): void
-    {
-        if (
-            substr_compare($source, 'export', $pos, 6) !== 0
-            || ($pos + 6) >= $length
-            || $source[$pos + 6] !== ' ' && $source[$pos + 6] !== "\t"
-        ) {
-            return;
-        }
-
-        $exportEnd = $pos + 6;
-        static::skipHorizontalWhitespace($source, $length, $exportEnd);
-        if ($exportEnd < $length && static::isKeyStart($source[$exportEnd])) {
-            $pos = $exportEnd;
-        }
-    }
-
-    private static function parseKey(string $source, int $length, int &$pos, int $line): string
-    {
-        if ($pos >= $length || !static::isKeyStart($source[$pos])) {
-            static::syntaxError($line, 'expected KEY=value');
-        }
-
-        $keyStart = $pos;
-        $pos += strspn($source, static::KEY_CHARS, $pos);
-        return substr($source, $keyStart, $pos - $keyStart);
     }
 
     private static function parseQuotedValue(string $source, int $length, int &$pos, int &$line, string $quote, string $key): string
@@ -202,44 +201,6 @@ final class Env
         }
 
         static::syntaxError($quoteLine, "unterminated quoted value for `{$key}`");
-    }
-
-    private static function finishQuotedEntry(string $source, int $length, int &$pos, int $line, string $key): void
-    {
-        $valueEnd = $pos;
-        static::skipHorizontalWhitespace($source, $length, $pos);
-
-        if ($pos < $length && $source[$pos] === '#' && $pos > $valueEnd) {
-            static::skipLine($source, $length, $pos);
-            return;
-        }
-        if ($pos < $length && $source[$pos] !== "\n") {
-            static::syntaxError($line, "unexpected text after `{$key}`");
-        }
-    }
-
-    private static function parseUnquotedValue(string $source, int $length, int &$pos): string
-    {
-        $valueStart = $pos;
-        $lineEnd = strpos($source, "\n", $pos);
-        $lineEnd = $lineEnd === false ? $length : $lineEnd;
-        $raw = substr($source, $valueStart, $lineEnd - $valueStart);
-        $commentPos = null;
-
-        if ($raw !== '' && $raw[0] === '#' && $valueStart > 0 && ($source[$valueStart - 1] === ' ' || $source[$valueStart - 1] === "\t")) {
-            $commentPos = 0;
-        } elseif (preg_match('/(?<=[ \t])#/', $raw, $comment, PREG_OFFSET_CAPTURE) === 1) {
-            $commentPos = $comment[0][1];
-        }
-
-        $valueEnd = $commentPos === null ? $lineEnd : $valueStart + $commentPos;
-        $pos = $lineEnd;
-        return rtrim(substr($source, $valueStart, $valueEnd - $valueStart), " \t");
-    }
-
-    private static function isKeyStart(string $char): bool
-    {
-        return $char >= 'a' && $char <= 'z' || $char >= 'A' && $char <= 'Z' || $char === '_';
     }
 
     private static function syntaxError(int $line, string $message): never
