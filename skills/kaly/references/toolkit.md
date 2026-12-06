@@ -72,7 +72,8 @@ Arr::groupBy($records, $key);
 
 - `Kaly\Util\Env` reads deployment values with typed accessors
   (`getString`, `getInt`, `getBool`, `getList`...). `Env::parse()` validates
-  a `.env.example` in a test without touching the environment.
+  a versioned `.env` in a test without touching the environment; the strict
+  dotenv grammar has no interpolation or INI semantics.
 - `Kaly\Util\Json` encodes and decodes with exceptions and typed shapes
   (`decodeMap`, `decodeList`); do not call `json_decode()` and check errors by
   hand.
