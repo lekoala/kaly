@@ -4,6 +4,31 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## Unreleased: strict dotenv parsing
+
+`Env::parse()` no longer delegates to PHP's INI parser. The native parser truncated
+unquoted values at semicolons, treated single quotes inconsistently and accepted some
+INI-only constructs silently. Kaly now uses a small dotenv scanner with one documented
+grammar; `Env::parseString()` exposes the same parsing operation for tests.
+
+The loading order, process-environment precedence, typed accessors and absence of
+`putenv()` are unchanged. Parsing changes are:
+
+- `#` starts an inline comment when preceded by a space or tab. Quote values that
+  must contain that sequence, or remove the whitespace before `#`.
+- `;` no longer starts an inline comment: `PASSWORD=abc;def` is now preserved in full.
+  Full-line `;` comments remain accepted for legacy files.
+- Single quotes are stripped like double quotes instead of being kept literally.
+- Quoted values may span multiple lines.
+- `export KEY=value` is accepted.
+- Duplicate keys, malformed assignments, INI sections and array syntax are rejected.
+- Inside double quotes, only `\"` and `\\` are interpreted. Other escape sequences,
+  including `\n`, stay literal.
+
+Audit existing `.env` files for inline whitespace before `#`, single quotes that were
+intended as literal characters, duplicate keys and values that relied on semicolon
+truncation.
+
 ## 0.15: module routes.php is loaded automatically
 
 Remove the manual `require` and closure call from `config.php`. Kaly loads the

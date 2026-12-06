@@ -7,6 +7,7 @@ namespace Kaly\Tests;
 use Kaly\Core\App;
 use Kaly\Ex;
 use Kaly\Util\Env;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class EnvTest extends TestCase
@@ -64,6 +65,88 @@ class EnvTest extends TestCase
         putenv($key);
         unset($_ENV[$key]);
         $this->putenvKeys[] = $key;
+    }
+
+    /**
+     * @return array<string,array{string,array<string,string>}>
+     */
+    public static function dotenvCompatibilityCases(): array
+    {
+        return [
+            'inline hash comment' => ['PORT=3000 # comment', ['PORT' => '3000']],
+            'hash inside double quotes' => ['HASH="abc#123"', ['HASH' => 'abc#123']],
+            'export prefix' => ['export PORT=3000', ['PORT' => '3000']],
+            'empty value' => ['SENTRY_DSN=', ['SENTRY_DSN' => '']],
+            'trailing spaces' => ["NAME=acme   \n", ['NAME' => 'acme']],
+            'multiline private key' => [
+                "PRIVATE_KEY=\"-----BEGIN PRIVATE KEY-----\nabc123\n-----END PRIVATE KEY-----\"",
+                ['PRIVATE_KEY' => "-----BEGIN PRIVATE KEY-----\nabc123\n-----END PRIVATE KEY-----"],
+            ],
+            'spaces inside unquoted value' => ['APP_NAME=Acme notes', ['APP_NAME' => 'Acme notes']],
+            'hash without preceding space' => ['HASH=abc#123', ['HASH' => 'abc#123']],
+            'single quotes are stripped' => ['PRICE=\'costs $5\'', ['PRICE' => 'costs $5']],
+            'escaped dollar stays literal' => ['PRICE="costs \$5"', ['PRICE' => 'costs \$5']],
+            'no interpolation' => ['API_URL=${API_BASE}/v1', ['API_URL' => '${API_BASE}/v1']],
+            'escaped newline stays literal' => [
+                'SIGNATURE="Line one\nLine two"',
+                ['SIGNATURE' => 'Line one\nLine two'],
+            ],
+            'spaces around assignment' => ['PORT = 3000', ['PORT' => '3000']],
+            'crlf line endings' => ["PORT=3000\r\nOTHER=ok\r\n", ['PORT' => '3000', 'OTHER' => 'ok']],
+            'utf8 bom' => ["\xEF\xBB\xBFPORT=3000", ['PORT' => '3000']],
+            'semicolon stays in value' => ['TEXT=abc;def', ['TEXT' => 'abc;def']],
+            'empty value before comment' => ['KEY= # comment', ['KEY' => '']],
+            'literal hash before comment' => ['KEY=#secret # comment', ['KEY' => '#secret']],
+            'quoted value with inline comment' => ['KEY="abc" # comment', ['KEY' => 'abc']],
+            'unknown escapes stay literal' => [
+                'WINDOWS_PATH="C:\new\test"',
+                ['WINDOWS_PATH' => 'C:\new\test'],
+            ],
+            'escaped double quote' => [
+                'MESSAGE="Hello \"world\""',
+                ['MESSAGE' => 'Hello "world"'],
+            ],
+            'escaped backslash' => [
+                'PATH="C:' . str_repeat('\\', 2) . 'tmp"',
+                ['PATH' => 'C:' . '\\' . 'tmp'],
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string,array{string,string}>
+     */
+    public static function invalidDotenvCases(): array
+    {
+        return [
+            'duplicate key' => ["PORT=1\nPORT=2", 'duplicate environment variable'],
+            'missing assignment' => ['DATABASE_URL', 'expected KEY=value'],
+            'invalid key character' => ['INVALID.KEY=1', 'expected KEY=value'],
+            'ini section' => ["[database]\nDB_HOST=localhost", 'expected KEY=value'],
+            'unterminated double quote' => ['MESSAGE="abc', 'unterminated quoted value'],
+            'unterminated single quote' => ["MESSAGE='abc", 'unterminated quoted value'],
+            'text after quoted value' => ['MESSAGE="abc"def', 'unexpected text'],
+            'adjacent hash after quoted value' => ['MESSAGE="abc"#comment', 'unexpected text'],
+            'nul byte' => ["VALUE=abc\0def", 'unexpected NUL byte'],
+            'numeric key start' => ['1ABC=value', 'expected KEY=value'],
+            'ini array syntax' => ['ARRAY[]=value', 'expected KEY=value'],
+        ];
+    }
+
+    /** @param array<string,string> $expected */
+    #[DataProvider('dotenvCompatibilityCases')]
+    public function testParseStringDotenvCompatibility(string $source, array $expected): void
+    {
+        $this->assertSame($expected, Env::parseString($source));
+    }
+
+    #[DataProvider('invalidDotenvCases')]
+    public function testParseStringRejectsInvalidSyntax(string $source, string $message): void
+    {
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage($message);
+
+        Env::parseString($source);
     }
 
     public function testCanSet(): void
@@ -184,14 +267,14 @@ class EnvTest extends TestCase
     public function testRejectsInvalidKeyName(): void
     {
         $this->expectException(\Kaly\Ex::class);
-        $this->expectExceptionMessage('Invalid environment variable name');
+        $this->expectExceptionMessage('expected KEY=value');
         Env::load(__DIR__ . '/data/env/invalid-key.env');
     }
 
     public function testRejectsArrayValue(): void
     {
         $this->expectException(\Kaly\Ex::class);
-        $this->expectExceptionMessage('must be a string');
+        $this->expectExceptionMessage('expected KEY=value');
         Env::load(__DIR__ . '/data/env/array-value.env');
     }
 
@@ -211,7 +294,7 @@ class EnvTest extends TestCase
             . "# EXAMPLE=value\n"
             . "#EXAMPLE=value\n"
             . "  # INDENTED_EXAMPLE=value\n"
-            . "; A native INI comment\n"
+            . "; A legacy full-line comment\n"
             . "KALY_HASH_COMMENTS=ok\n",
         );
 
@@ -259,7 +342,7 @@ class EnvTest extends TestCase
     public function testHashCommentsDoNotShiftSyntaxErrorLines(): void
     {
         $this->expectException(\Kaly\Ex::class);
-        $this->expectExceptionMessageMatches('/^Failed to parse `.+`: syntax error, .+ on line 4$/');
+        $this->expectExceptionMessageMatches('/^Failed to parse `.+`: Invalid dotenv syntax on line 4: expected KEY=value$/');
 
         Env::parse($this->writeTempEnv("# EXAMPLE=value\n#EXAMPLE=value\nKALY_OK=1\n[broken\n"));
     }
@@ -273,25 +356,45 @@ class EnvTest extends TestCase
             Env::load($file);
             $this->fail('An invalid file must be rejected');
         } catch (\Kaly\Ex $e) {
-            $this->assertStringContainsString('Invalid environment variable name `INVALID.KEY`', $e->getMessage());
+            $this->assertStringContainsString('expected KEY=value', $e->getMessage());
         }
         $this->assertFalse(Env::has('KALY_BEFORE_INVALID'));
     }
 
-    public function testMultilineQuotedValuesAreRejected(): void
+    public function testMultilineQuotedValuesAreAccepted(): void
     {
-        $this->expectException(\Kaly\Ex::class);
-        $this->expectExceptionMessageMatches('/^Failed to parse `.+`: syntax error, .+ on line 3$/');
+        $result = Env::parse($this->writeTempEnv("MESSAGE=\"first line\n# second line\nlast line\"\n"));
 
-        Env::parse($this->writeTempEnv("MESSAGE=\"first line\n# second line\nlast line\"\n"));
+        $this->assertSame(['MESSAGE' => "first line\n# second line\nlast line"], $result);
     }
 
     public function testSyntaxErrorReportsLine(): void
     {
         $this->expectException(\Kaly\Ex::class);
-        $this->expectExceptionMessageMatches('/^Failed to parse `.+`: syntax error, .+ on line 2$/');
+        $this->expectExceptionMessageMatches('/^Failed to parse `.+`: Invalid dotenv syntax on line 2: expected KEY=value$/');
 
         Env::parse($this->writeTempEnv("KALY_OK=1\n[broken\n"));
+    }
+
+    public function testSyntaxErrorLineAccountsForMultilineValues(): void
+    {
+        $this->expectException(\Kaly\Ex::class);
+        $this->expectExceptionMessageMatches('/^Failed to parse `.+`: Invalid dotenv syntax on line 3: expected KEY=value$/');
+
+        Env::parse($this->writeTempEnv("MESSAGE=\"first\nsecond\"\n[broken\n"));
+    }
+
+    public function testEscapedLineBreakStillCountsAsAPhysicalLine(): void
+    {
+        $this->expectException(\Kaly\Ex::class);
+        $this->expectExceptionMessageMatches('/^Failed to parse `.+`: Invalid dotenv syntax on line 3: expected KEY=value$/');
+
+        Env::parse($this->writeTempEnv("MESSAGE=\"first\\\nsecond\"\n[broken\n"));
+    }
+
+    public function testExportCanBeAnEnvironmentVariableName(): void
+    {
+        $this->assertSame(['export' => 'value'], Env::parseString("export = value\n"));
     }
 
     public function testEmptyFileIsAccepted(): void
@@ -369,7 +472,7 @@ class EnvTest extends TestCase
         $this->assertNull(Env::get('KALY_UNSET_VALUE'));
     }
 
-    public function testInlineSemicolonCommentsAndLiteralHash(): void
+    public function testInlineHashCommentsAndLiteralSemicolons(): void
     {
         $this->unsetProcessEnv('KALY_SEMI_VALUE');
         $this->unsetProcessEnv('KALY_HASH_VALUE');
@@ -380,29 +483,29 @@ class EnvTest extends TestCase
 
         Env::load($file);
 
-        // `;` starts an inline comment, `#` does not
-        $this->assertSame('bar', Env::get('KALY_SEMI_VALUE'));
-        $this->assertSame('bar # note', Env::get('KALY_HASH_VALUE'));
+        // Semicolons never truncate values; a hash preceded by whitespace starts a comment
+        $this->assertSame('bar ; note', Env::get('KALY_SEMI_VALUE'));
+        $this->assertSame('bar', Env::get('KALY_HASH_VALUE'));
         $this->assertSame('p@ss#word', Env::get('KALY_QUOTED_HASH_VALUE'));
     }
 
-    public function testSingleQuotesAreKeptLiterally(): void
+    public function testSingleQuotesAreStripped(): void
     {
         $this->unsetProcessEnv('KALY_SINGLE_QUOTED');
         $file = $this->writeTempEnv("KALY_SINGLE_QUOTED='value'\n");
 
         Env::load($file);
 
-        // Only double quotes are interpreted by the raw INI parser
-        $this->assertSame("'value'", Env::get('KALY_SINGLE_QUOTED'));
+        $this->assertSame('value', Env::get('KALY_SINGLE_QUOTED'));
     }
 
-    public function testRejectsShellExportPrefix(): void
+    public function testAcceptsShellExportPrefix(): void
     {
-        $this->expectException(\Kaly\Ex::class);
-        $this->expectExceptionMessage('Invalid environment variable name');
+        $this->unsetProcessEnv('KALY_EXPORTED');
 
         Env::load($this->writeTempEnv("export KALY_EXPORTED=value\n"));
+
+        $this->assertSame('value', Env::get('KALY_EXPORTED'));
     }
 
     public function testGetList(): void

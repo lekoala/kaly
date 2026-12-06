@@ -407,14 +407,17 @@ process value.
 `Env::load()` skips keys that are already defined unless `$overwrite` is `true` (which then only replaces what
 Kaly sees via `Env`). An explicit `null` in `$_ENV` counts as defined.
 
-The loader is strict: keys must be valid environment variable names
-(`^[A-Za-z_][A-Za-z0-9_]*$`) and each value must be a string. The file is read in raw
-mode, so INI specific conversions and interpolation do not apply: use the typed
-`Env::getBool()` / `getInt()` / `getFloat()` / `getArray()` accessors to interpret values.
-The whole file is validated before any value is written, so an invalid file loads nothing.
+The loader is strict: keys must be valid ASCII environment variable names
+(`^[A-Za-z_][A-Za-z0-9_]*$`) and each parsed value is a string. Kaly uses its own
+small dotenv scanner rather than PHP's INI parser: the grammar is deterministic,
+values are never interpolated or evaluated, and INI sections or array syntax are
+rejected. Use the typed `Env::getBool()` / `getInt()` / `getFloat()` / `getArray()`
+accessors to interpret values. The whole file is validated before any value is
+written, so an invalid file loads nothing.
 
 `Env::parse()` applies the same rules and returns the values without touching the
-environment. A test can use it to keep a reference file valid:
+environment. `Env::parseString()` is the pure string-level operation behind it. A
+test can use either method to keep a reference file valid:
 
 ```php
 public function testVersionedEnvIsValid(): void
@@ -424,29 +427,31 @@ public function testVersionedEnvIsValid(): void
 }
 ```
 
-The file naming convention follows Symfony, but the syntax is PHP's native INI
-parser in raw mode plus one normalization: full-line `#` comments are rewritten
-as INI comments without changing line numbers. This is not Symfony Dotenv syntax,
-and there is no variable interpolation.
+The file naming convention follows Symfony, but the syntax is intentionally smaller
+than Symfony Dotenv. There is no variable interpolation, command evaluation or
+type conversion:
 
-Kaly and Docker Compose can share a compatible subset: `KEY=value` entries, blank
-lines, full-line `#` comments and double-quoted values. Their parsers are not
-identical. In particular, inline comments and single quotes differ, so avoid both
-in a shared file. A few consequences worth knowing:
-
-- Comments: both `#` and `;` are ignored on their own line, even when the comment
-  contains `=` (`# Example: TIMEOUT=30`). `;` also starts an inline comment.
-- Inline `#` is part of the value: secrets containing `#` are kept intact, and
-  `VALUE=abc # note` yields the literal `abc # note`.
-- Quotes: only double quotes are interpreted and stripped. Single quotes are kept
-  literally, and a `;` inside them still starts a comment. Prefer double quotes.
-- Multiline values are not supported: a newline ends the entry even inside double
-  quotes, so the native parser reports a syntax error.
-- Shell syntax is not supported: `export KEY=value` is rejected as an invalid
-  environment variable name.
+- Blank lines and full-line `#` comments are ignored. Full-line `;` comments remain
+  accepted for legacy files, but a semicolon never truncates a value inline:
+  `PASSWORD=abc;def` is read literally.
+- Outside quotes, a `#` starts an inline comment only when preceded by a space or
+  tab: `VALUE=abc # note` yields `abc`, while `VALUE=abc#note` stays intact.
+- Unquoted values trim outer horizontal whitespace and preserve inner spaces.
+- Single and double quotes are stripped. Quoted values may span multiple lines;
+  inside single quotes everything is literal, and inside double quotes only `\"`
+  and `\\` are interpreted. Other escape sequences, including `\n`, stay literal.
+- `export KEY=value` is accepted as plain `KEY=value`.
+- Duplicate keys, malformed assignments, invalid names, INI sections, NUL bytes,
+  unterminated quotes and text after a quoted value are rejected with the physical
+  line number.
 - Empty vs absent: `Env::get()` returns its default (`null`) for an empty value, so an
   empty entry and a missing one are indistinguishable through it. Use
   `Env::getString()` (returns `''`) or `Env::has()` to tell them apart.
+
+Kaly and Docker Compose can share a compatible subset: `KEY=value` entries, blank
+lines, full-line `#` comments and simple quoted values. Their parsers are not
+identical, especially around escaping and expansion, so avoid relying on those
+edges in a shared file.
 
 `APP_DEBUG` toggles debug mode (error reporting, debug logger, directory setup).
 

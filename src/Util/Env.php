@@ -20,12 +20,10 @@ use Kaly\Ex;
  */
 final class Env
 {
+    private const KEY_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_';
+
     /**
      * Parse and validate a .env file without touching the environment
-     *
-     * The file is parsed in raw mode so that INI specific conversions and
-     * interpolations do not leak into the environment. Only valid environment
-     * variable names with string values are accepted.
      *
      * Use it to check the versioned `.env` in a test.
      *
@@ -41,36 +39,212 @@ final class Env
             throw new Ex("Failed to parse `{$envFile}`: {$reason}");
         }
 
-        if (str_starts_with($contents, "\xEF\xBB\xBF")) {
-            $contents = substr($contents, 3);
+        try {
+            return static::parseString($contents);
+        } catch (Ex $e) {
+            throw new Ex("Failed to parse `{$envFile}`: {$e->getMessage()}");
+        }
+    }
+
+    /**
+     * Parse dotenv contents without reading process or environment state
+     *
+     * The grammar is deliberately small: ASCII variable names, raw string
+     * values, optional quotes, hash comments and multiline quoted values.
+     * Values are never interpolated or evaluated.
+     *
+     * @return array<string,string>
+     * @throws Ex
+     */
+    public static function parseString(string $source): array
+    {
+        if (str_starts_with($source, "\xEF\xBB\xBF")) {
+            $source = substr($source, 3);
+        }
+        $source = str_replace(["\r\n", "\r"], "\n", $source);
+
+        $nulPos = strpos($source, "\0");
+        if ($nulPos !== false) {
+            $nulLine = 1 + substr_count(substr($source, 0, $nulPos), "\n");
+            throw new Ex("Invalid dotenv syntax on line {$nulLine}: unexpected NUL byte");
         }
 
-        // Dotenv files use full-line # comments. Rewrite them in place as INI
-        // comments so parse errors keep the line numbers of the original file.
-        $contents = preg_replace('/(*ANYCRLF)^([ \t]*)#/m', '$1;', $contents) ?? $contents;
+        /** @var array<string,string> $values */
+        $values = [];
+        $length = strlen($source);
+        $pos = 0;
+        $line = 1;
 
-        error_clear_last();
-        $result = @parse_ini_string($contents, false, INI_SCANNER_RAW);
-        if ($result === false) {
-            $reason = trim(error_get_last()['message'] ?? 'unknown error');
-            throw new Ex("Failed to parse `{$envFile}`: {$reason}");
-        }
-        $env = [];
-        foreach ($result as $key => $value) {
-            // Only accept valid environment variable names
-            if (!is_string($key) || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/D', $key)) {
-                throw new Ex("Invalid environment variable name `{$key}` in `{$envFile}`");
+        while ($pos < $length) {
+            static::skipHorizontalWhitespace($source, $length, $pos);
+            if ($pos >= $length) {
+                break;
             }
 
-            // A .env entry is a name and a text value. INI array syntax would
-            // produce arrays (eg: FOO[]=bar), which we reject.
-            if (!is_string($value)) {
-                throw new Ex("Environment variable `{$key}` must be a string in `{$envFile}`");
+            if ($source[$pos] === "\n") {
+                $pos++;
+                $line++;
+                continue;
             }
 
-            $env[$key] = $value;
+            // A full-line semicolon comment remains accepted for legacy files,
+            // but semicolons never truncate values inline.
+            if ($source[$pos] === '#' || $source[$pos] === ';') {
+                static::skipLine($source, $length, $pos);
+                continue;
+            }
+
+            static::consumeExportPrefix($source, $length, $pos);
+            $key = static::parseKey($source, $length, $pos, $line);
+
+            static::skipHorizontalWhitespace($source, $length, $pos);
+            if ($pos >= $length || $source[$pos] !== '=') {
+                static::syntaxError($line, 'expected KEY=value');
+            }
+            $pos++;
+            static::skipHorizontalWhitespace($source, $length, $pos);
+
+            if (array_key_exists($key, $values)) {
+                static::syntaxError($line, "duplicate environment variable `{$key}`");
+            }
+
+            $quote = $pos < $length ? $source[$pos] : '';
+            if ($quote === '"' || $quote === "'") {
+                $value = static::parseQuotedValue($source, $length, $pos, $line, $quote, $key);
+                static::finishQuotedEntry($source, $length, $pos, $line, $key);
+            } else {
+                $value = static::parseUnquotedValue($source, $length, $pos);
+            }
+
+            $values[$key] = $value;
         }
-        return $env;
+
+        return $values;
+    }
+
+    private static function skipHorizontalWhitespace(string $source, int $length, int &$pos): void
+    {
+        if ($pos < $length) {
+            $pos += strspn($source, " \t", $pos);
+        }
+    }
+
+    private static function skipLine(string $source, int $length, int &$pos): void
+    {
+        $lineEnd = strpos($source, "\n", $pos);
+        $pos = $lineEnd === false ? $length : $lineEnd;
+    }
+
+    private static function consumeExportPrefix(string $source, int $length, int &$pos): void
+    {
+        if (
+            substr_compare($source, 'export', $pos, 6) !== 0
+            || ($pos + 6) >= $length
+            || $source[$pos + 6] !== ' ' && $source[$pos + 6] !== "\t"
+        ) {
+            return;
+        }
+
+        $exportEnd = $pos + 6;
+        static::skipHorizontalWhitespace($source, $length, $exportEnd);
+        if ($exportEnd < $length && static::isKeyStart($source[$exportEnd])) {
+            $pos = $exportEnd;
+        }
+    }
+
+    private static function parseKey(string $source, int $length, int &$pos, int $line): string
+    {
+        if ($pos >= $length || !static::isKeyStart($source[$pos])) {
+            static::syntaxError($line, 'expected KEY=value');
+        }
+
+        $keyStart = $pos;
+        $pos += strspn($source, static::KEY_CHARS, $pos);
+        return substr($source, $keyStart, $pos - $keyStart);
+    }
+
+    private static function parseQuotedValue(string $source, int $length, int &$pos, int &$line, string $quote, string $key): string
+    {
+        $quoteLine = $line;
+        $pos++;
+        $value = '';
+
+        while ($pos < $length) {
+            $span = strcspn($source, $quote === "'" ? "'" : '\\"', $pos);
+            if ($span > 0) {
+                $chunk = substr($source, $pos, $span);
+                $line += substr_count($chunk, "\n");
+                $value .= $chunk;
+                $pos += $span;
+            }
+            if ($pos >= $length) {
+                break;
+            }
+
+            $char = $source[$pos];
+            if ($char === $quote) {
+                $pos++;
+                return $value;
+            }
+
+            if ($quote === '"' && ($pos + 1) < $length) {
+                $next = $source[$pos + 1];
+                $value .= $next === '"' || $next === '\\' ? $next : '\\' . $next;
+                if ($next === "\n") {
+                    $line++;
+                }
+                $pos += 2;
+                continue;
+            }
+
+            $value .= $char;
+            $pos++;
+        }
+
+        static::syntaxError($quoteLine, "unterminated quoted value for `{$key}`");
+    }
+
+    private static function finishQuotedEntry(string $source, int $length, int &$pos, int $line, string $key): void
+    {
+        $valueEnd = $pos;
+        static::skipHorizontalWhitespace($source, $length, $pos);
+
+        if ($pos < $length && $source[$pos] === '#' && $pos > $valueEnd) {
+            static::skipLine($source, $length, $pos);
+            return;
+        }
+        if ($pos < $length && $source[$pos] !== "\n") {
+            static::syntaxError($line, "unexpected text after `{$key}`");
+        }
+    }
+
+    private static function parseUnquotedValue(string $source, int $length, int &$pos): string
+    {
+        $valueStart = $pos;
+        $lineEnd = strpos($source, "\n", $pos);
+        $lineEnd = $lineEnd === false ? $length : $lineEnd;
+        $raw = substr($source, $valueStart, $lineEnd - $valueStart);
+        $commentPos = null;
+
+        if ($raw !== '' && $raw[0] === '#' && $valueStart > 0 && ($source[$valueStart - 1] === ' ' || $source[$valueStart - 1] === "\t")) {
+            $commentPos = 0;
+        } elseif (preg_match('/(?<=[ \t])#/', $raw, $comment, PREG_OFFSET_CAPTURE) === 1) {
+            $commentPos = $comment[0][1];
+        }
+
+        $valueEnd = $commentPos === null ? $lineEnd : $valueStart + $commentPos;
+        $pos = $lineEnd;
+        return rtrim(substr($source, $valueStart, $valueEnd - $valueStart), " \t");
+    }
+
+    private static function isKeyStart(string $char): bool
+    {
+        return $char >= 'a' && $char <= 'z' || $char >= 'A' && $char <= 'Z' || $char === '_';
+    }
+
+    private static function syntaxError(int $line, string $message): never
+    {
+        throw new Ex("Invalid dotenv syntax on line {$line}: {$message}");
     }
 
     /**

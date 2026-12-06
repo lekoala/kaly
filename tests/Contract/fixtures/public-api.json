@@ -2176,6 +2176,7 @@
             "has": "public static function has(string $key): bool",
             "load": "public static function load(string $envFile, bool $overwrite = false): array // @return array<string,string>",
             "parse": "public static function parse(string $envFile): array // @return array<string,string>",
+            "parseString": "public static function parseString(string $source): array // @return array<string,string>",
             "set": "public static function set(string $key, string $value): void"
         }
     },
