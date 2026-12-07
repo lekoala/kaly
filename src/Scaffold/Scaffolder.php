@@ -267,11 +267,15 @@ final class Scaffolder
 
     private function assertDefaultVendorDir(): void
     {
-        $config = $this->composerData()->config ?? null;
-        if (!$config instanceof stdClass) {
-            return;
+        $vendorDir = getenv('COMPOSER_VENDOR_DIR');
+        if ($vendorDir === false) {
+            $config = $this->composerData()->config ?? null;
+            if ($config instanceof stdClass) {
+                $vendorDir = $config->{'vendor-dir'} ?? null;
+            } else {
+                $vendorDir = null;
+            }
         }
-        $vendorDir = $config->{'vendor-dir'} ?? null;
         if ($vendorDir !== null && $vendorDir !== 'vendor') {
             throw new Ex('Cannot scaffold with a custom Composer vendor-dir: use the default vendor directory');
         }
