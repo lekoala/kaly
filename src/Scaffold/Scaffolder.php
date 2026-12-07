@@ -58,7 +58,13 @@ final class Scaffolder
         }
 
         $this->addGitignoreOperation($operations);
-        $this->addComposerOperations($operations, ['App\\' => 'modules/App/src/'], ['serve' => self::SERVE_SCRIPT]);
+        $this->addComposerOperations(
+            $operations,
+            ['App\\' => 'modules/App/src/'],
+            [
+                'serve' => ['Composer\\Config::disableProcessTimeout', self::SERVE_SCRIPT],
+            ],
+        );
 
         return new ScaffoldPlan($operations);
     }
@@ -174,7 +180,7 @@ final class Scaffolder
     /**
      * @param list<ScaffoldOperation> $operations
      * @param array<string,string> $psr4
-     * @param array<string,string> $scripts
+     * @param array<string,string|list<string>> $scripts
      */
     private function addComposerOperations(array &$operations, array $psr4, array $scripts): void
     {

@@ -46,7 +46,10 @@ class ScaffolderTest extends TestCase
         $this->assertSame("/vendor/\n.env.local\n", Fs::getFile($this->dir . '/.gitignore'));
 
         $this->assertSame('modules/App/src/', $this->composerValue(['autoload', 'psr-4', 'App\\']));
-        $this->assertSame('php -S 127.0.0.1:8000 -t public public/router.php', $this->composerValue(['scripts', 'serve']));
+        $this->assertSame(
+            ['Composer\\Config::disableProcessTimeout', 'php -S 127.0.0.1:8000 -t public public/router.php'],
+            $this->composerValue(['scripts', 'serve']),
+        );
         $this->assertStringContainsString("\$module->mount('/')", Fs::getFile($this->dir . '/modules/App/config.php'));
 
         $this->assertSame([], $scaffolder->planInit()->operations);

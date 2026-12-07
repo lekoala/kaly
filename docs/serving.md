@@ -31,7 +31,10 @@ require __DIR__ . '/index.php';
 ```json
 {
     "scripts": {
-        "serve": "php -S 127.0.0.1:8000 -t public public/router.php"
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "php -S 127.0.0.1:8000 -t public public/router.php"
+        ]
     }
 }
 ```
