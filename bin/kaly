@@ -81,17 +81,22 @@ try {
         exit(2);
     }
 
-    $notes = $scaffolder->apply($plan, $dryRun);
-    if ($plan->operations === []) {
-        fwrite(STDOUT, "Nothing to change\n");
-    }
-    foreach ($plan->operations as $operation) {
-        if ($dryRun) {
-            $verb = $operation->action === ScaffoldOperation::CREATE ? 'Would create' : 'Would update';
-        } else {
+    if ($dryRun) {
+        $notes = $scaffolder->apply($plan, true);
+    } else {
+        $notes = $scaffolder->apply($plan, false, static function (ScaffoldOperation $operation): void {
             $verb = $operation->action === ScaffoldOperation::CREATE ? 'Created' : 'Updated';
+            fwrite(STDOUT, $verb . ' ' . $operation->path . "\n");
+        });
+    }
+    if ($plan->operations === []) {
+        fwrite(STDOUT, "No file changes\n");
+    }
+    if ($dryRun) {
+        foreach ($plan->operations as $operation) {
+            $verb = $operation->action === ScaffoldOperation::CREATE ? 'Would create' : 'Would update';
+            fwrite(STDOUT, $verb . ' ' . $operation->path . "\n");
         }
-        fwrite(STDOUT, $verb . ' ' . $operation->path . "\n");
     }
     foreach ($notes as $note) {
         fwrite(STDOUT, $note . "\n");

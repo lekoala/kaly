@@ -16,5 +16,6 @@ final readonly class ScaffoldOperation
         public string $action,
         public string $path,
         public string $content,
+        public ?string $originalContent = null,
     ) {}
 }

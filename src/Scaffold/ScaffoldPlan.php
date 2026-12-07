@@ -15,14 +15,4 @@ final readonly class ScaffoldPlan
     public function __construct(
         public array $operations,
     ) {}
-
-    public function updatesComposer(): bool
-    {
-        foreach ($this->operations as $operation) {
-            if ($operation->path === 'composer.json') {
-                return true;
-            }
-        }
-        return false;
-    }
 }

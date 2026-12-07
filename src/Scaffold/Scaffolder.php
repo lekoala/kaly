@@ -24,6 +24,7 @@ use stdClass;
 final class Scaffolder
 {
     private const SERVE_SCRIPT = 'php -S 127.0.0.1:8000 -t public public/router.php';
+    private const COMPOSER_DUMP_AUTOLOAD = 'composer dump-autoload --no-interaction --no-scripts';
 
     private string $baseDir;
 
@@ -102,32 +103,77 @@ final class Scaffolder
     /**
      * Write the planned files. Returns implementation notes for the user.
      *
+     * @param null|callable(ScaffoldOperation):void $onWrite
      * @return list<string>
      */
-    public function apply(ScaffoldPlan $plan, bool $dryRun = false): array
+    public function apply(ScaffoldPlan $plan, bool $dryRun = false, ?callable $onWrite = null): array
     {
         foreach ($plan->operations as $operation) {
-            if ($dryRun) {
-                continue;
-            }
-            $filename = $this->absolute($operation->path);
-            if ($operation->action === ScaffoldOperation::CREATE && file_exists($filename)) {
-                throw new Ex("Cannot create '{$operation->path}': the file already exists");
-            }
-            if (!Fs::putFile($filename, $operation->content)) {
-                throw new Ex("Cannot write '{$operation->path}'");
+            $this->assertOperationWritable($operation);
+        }
+        if (!$dryRun) {
+            foreach ($plan->operations as $operation) {
+                $this->assertOperationWritable($operation);
+                $filename = $this->absolute($operation->path);
+                if (!Fs::putFile($filename, $operation->content)) {
+                    throw new Ex("Cannot write '{$operation->path}'");
+                }
+                if ($onWrite !== null) {
+                    $onWrite($operation);
+                }
             }
         }
 
         $notes = [];
-        if ($this->refreshAutoload && $plan->updatesComposer()) {
+        if ($this->refreshAutoload) {
             if ($dryRun) {
-                $notes[] = 'Would run composer dump-autoload';
+                $notes[] = 'Would run ' . self::COMPOSER_DUMP_AUTOLOAD;
             } else {
                 $notes[] = $this->dumpComposerAutoload();
             }
         }
         return $notes;
+    }
+
+    private function assertOperationWritable(ScaffoldOperation $operation): void
+    {
+        $filename = $this->absolute($operation->path);
+        if ($operation->action === ScaffoldOperation::CREATE) {
+            if (is_link($filename)) {
+                throw new Ex("Cannot create '{$operation->path}': a symbolic link already exists");
+            }
+            if (file_exists($filename)) {
+                throw new Ex("Cannot create '{$operation->path}': the file already exists");
+            }
+        } else {
+            if (is_link($filename)) {
+                throw new Ex("Cannot update '{$operation->path}': a symbolic link already exists");
+            }
+            if (!is_file($filename)) {
+                throw new Ex("Cannot update '{$operation->path}': the file does not exist");
+            }
+            if ($operation->originalContent !== null && Fs::getFile($filename) !== $operation->originalContent) {
+                throw new Ex("Cannot update '{$operation->path}': it changed since scaffolding was planned");
+            }
+        }
+
+        $parent = dirname(str_replace('\\', '/', $operation->path));
+        if ($parent === '.') {
+            return;
+        }
+        $current = $this->baseDir;
+        foreach (explode('/', $parent) as $segment) {
+            $current = Fs::join($current, $segment);
+            if (is_link($current) && !file_exists($current)) {
+                throw new Ex("Cannot scaffold '{$operation->path}': a dangling symbolic link blocks a parent directory");
+            }
+            if (file_exists($current) && !is_dir($current)) {
+                throw new Ex("Cannot scaffold '{$operation->path}': a file blocks a parent directory");
+            }
+            if (!file_exists($current)) {
+                break;
+            }
+        }
     }
 
     private function assertModuleIdAvailable(string $module): void
@@ -151,6 +197,9 @@ final class Scaffolder
     private function addFileOperation(array &$operations, string $path, string $content): void
     {
         $filename = $this->absolute($path);
+        if (is_link($filename)) {
+            throw new Ex("Cannot scaffold '{$path}': a symbolic link already exists");
+        }
         if (is_file($filename)) {
             if (Fs::getFile($filename) === $content) {
                 return;
@@ -174,6 +223,9 @@ final class Scaffolder
             $operations[] = new ScaffoldOperation(ScaffoldOperation::CREATE, '.gitignore', implode("\n", $wanted) . "\n");
             return;
         }
+        if (is_link($filename)) {
+            throw new Ex("Cannot scaffold '.gitignore': a symbolic link already exists");
+        }
         if (!is_file($filename)) {
             throw new Ex("Cannot scaffold '.gitignore': a non-file entry already exists");
         }
@@ -195,7 +247,7 @@ final class Scaffolder
             $content .= "\n";
         }
         $content .= implode("\n", $missing) . "\n";
-        $operations[] = new ScaffoldOperation(ScaffoldOperation::UPDATE, '.gitignore', $content);
+        $operations[] = new ScaffoldOperation(ScaffoldOperation::UPDATE, '.gitignore', $content, $current);
     }
 
     /**
@@ -206,6 +258,7 @@ final class Scaffolder
     private function addComposerOperations(array &$operations, array $psr4, array $scripts): void
     {
         $path = 'composer.json';
+        $original = Fs::getFile($this->absolute($path));
         $data = $this->composerData();
         $changed = false;
 
@@ -262,7 +315,7 @@ final class Scaffolder
         if (!$changed) {
             return;
         }
-        $operations[] = new ScaffoldOperation(ScaffoldOperation::UPDATE, $path, Json::pretty($data) . "\n");
+        $operations[] = new ScaffoldOperation(ScaffoldOperation::UPDATE, $path, Json::pretty($data) . "\n", $original);
     }
 
     private function assertDefaultVendorDir(): void
@@ -354,9 +407,9 @@ final class Scaffolder
             1 => ['pipe', 'w'],
         ];
         $pipes = [];
-        $process = proc_open('composer dump-autoload --no-interaction 2>&1', $descriptors, $pipes, $this->baseDir);
+        $process = proc_open(self::COMPOSER_DUMP_AUTOLOAD . ' 2>&1', $descriptors, $pipes, $this->baseDir);
         if (!is_resource($process)) {
-            throw new Ex('Composer autoload refresh failed: run composer dump-autoload');
+            throw new Ex('Composer autoload refresh failed: run ' . self::COMPOSER_DUMP_AUTOLOAD);
         }
 
         fclose($pipes[0]);
@@ -367,8 +420,8 @@ final class Scaffolder
         if ($status !== 0) {
             $firstLine = explode("\n", $output)[0] ?? '';
             $detail = $firstLine !== '' ? ' (' . $firstLine . ')' : '';
-            throw new Ex('Composer autoload refresh failed' . $detail . ': run composer dump-autoload');
+            throw new Ex('Composer autoload refresh failed' . $detail . ': run ' . self::COMPOSER_DUMP_AUTOLOAD);
         }
-        return 'Ran composer dump-autoload';
+        return 'Ran ' . self::COMPOSER_DUMP_AUTOLOAD;
     }
 }

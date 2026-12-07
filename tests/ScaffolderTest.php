@@ -6,6 +6,7 @@ namespace Kaly\Tests;
 
 use Kaly\Ex;
 use Kaly\Scaffold\Scaffolder;
+use Kaly\Scaffold\ScaffoldOperation;
 use Kaly\Tests\Support\TempDir;
 use Kaly\Util\Fs;
 use Kaly\Util\Json;
@@ -134,6 +135,71 @@ class ScaffolderTest extends TestCase
 
         $this->expectException(Ex::class);
         (new Scaffolder($this->dir, false))->planModule('Blog');
+    }
+
+    public function testChangedComposerUpdateIsRejectedBeforeAnyWrite(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        $scaffolder = new Scaffolder($this->dir, false);
+        $plan = $scaffolder->planInit();
+        $this->writeComposer(['name' => 'test/app', 'extra' => ['changed' => true]]);
+
+        try {
+            $scaffolder->apply($plan);
+            $this->fail('The stale composer update should have been rejected');
+        } catch (Ex $e) {
+            $this->assertStringContainsString('changed since scaffolding was planned', $e->getMessage());
+        }
+        $this->assertFileDoesNotExist($this->dir . '/bootstrap.php');
+    }
+
+    public function testFileBlockingParentDirectoryIsDetectedBeforeAnyWrite(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        Fs::putFile($this->dir . '/modules', "not a directory\n");
+        $scaffolder = new Scaffolder($this->dir, false);
+
+        try {
+            $scaffolder->apply($scaffolder->planModule('Blog'));
+            $this->fail('The blocking file should have been rejected');
+        } catch (Ex $e) {
+            $this->assertStringContainsString('blocks a parent directory', $e->getMessage());
+        }
+        $this->assertSame(['name' => 'test/app'], Json::decodeMap(Fs::getFile($this->dir . '/composer.json')));
+    }
+
+    public function testDanglingSymlinkIsNeverFollowed(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        $scaffolder = new Scaffolder($this->dir, false);
+        $plan = $scaffolder->planInit();
+        $outside = sys_get_temp_dir() . '/kaly-scaffold-outside-' . uniqid();
+        if (!@symlink($outside, $this->dir . '/.env')) {
+            $this->markTestSkipped('Symbolic links are not available');
+        }
+
+        try {
+            $scaffolder->apply($plan);
+            $this->fail('The symbolic link should have been rejected');
+        } catch (Ex $e) {
+            $this->assertStringContainsString('symbolic link', $e->getMessage());
+        }
+        $this->assertFileDoesNotExist($outside);
+        $this->assertFileDoesNotExist($this->dir . '/bootstrap.php');
+    }
+
+    public function testSuccessfulWritesAreReportedAsTheyHappen(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        $scaffolder = new Scaffolder($this->dir, false);
+        $plan = $scaffolder->planInit();
+        $reported = [];
+
+        $scaffolder->apply($plan, false, static function (ScaffoldOperation $operation) use (&$reported): void {
+            $reported[] = $operation->path;
+        });
+
+        $this->assertSame(array_map(static fn(ScaffoldOperation $operation) => $operation->path, $plan->operations), $reported);
     }
 
     public function testComposerEmptyObjectsStayObjects(): void
