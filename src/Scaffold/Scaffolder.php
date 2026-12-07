@@ -79,6 +79,8 @@ final class Scaffolder
             throw new Ex("Invalid module name '{$module}': use lowercase dash-separated names or PascalCase without dashes");
         }
 
+        $this->assertModuleIdAvailable($module);
+
         $namespace = Str::camelize($module);
         $operations = [];
         $replacements = [
@@ -125,6 +127,21 @@ final class Scaffolder
             }
         }
         return $notes;
+    }
+
+    private function assertModuleIdAvailable(string $module): void
+    {
+        $id = Str::decamelize($module);
+        $directories = glob($this->absolute('modules/*'), GLOB_ONLYDIR);
+        if ($directories === false) {
+            return;
+        }
+        foreach ($directories as $directory) {
+            $existing = basename($directory);
+            if ($existing !== $module && Str::decamelize($existing) === $id) {
+                throw new Ex("Cannot scaffold module '{$module}': '{$existing}' already uses the module id '{$id}'");
+            }
+        }
     }
 
     /**

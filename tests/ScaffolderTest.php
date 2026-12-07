@@ -117,6 +117,16 @@ class ScaffolderTest extends TestCase
         ];
     }
 
+    public function testModuleIdsMustBeUnique(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        $scaffolder = new Scaffolder($this->dir, false);
+        $scaffolder->apply($scaffolder->planInit());
+
+        $this->expectException(Ex::class);
+        $scaffolder->planModule('APP');
+    }
+
     public function testExistingDifferentFileIsNeverOverwritten(): void
     {
         $this->writeComposer(['name' => 'test/app']);
