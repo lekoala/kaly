@@ -92,7 +92,8 @@ final class Module implements RouteScope
         $this->dir = Fs::dir($dir);
         $this->name = basename($this->dir);
         // Only ASCII lowercase folder names are camelized: every other spelling is already a fixed namespace
-        $this->namespace = ctype_lower($this->name[0]) ? Str::camelize($this->name) : $this->name;
+        $first = $this->name[0];
+        $this->namespace = $first >= 'a' && $first <= 'z' ? Str::camelize($this->name) : $this->name;
         $this->definitions = new Definitions();
     }
 
