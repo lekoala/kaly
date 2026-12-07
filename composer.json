@@ -79,6 +79,9 @@
             "Kaly\\Tests\\": "tests"
         }
     },
+    "bin": [
+        "bin/kaly"
+    ],
     "config": {
         "sort-packages": true,
         "allow-plugins": {
@@ -106,13 +109,13 @@
             "@phpstan:src",
             "@phpstan:tests"
         ],
-        "phpstan:src": "phpstan analyse src --memory-limit=-1",
+        "phpstan:src": "phpstan analyse src bin/kaly --memory-limit=-1",
         "phpstan:tests": "phpstan analyse tests demos -c phpstan-tests.neon --memory-limit=-1",
-        "mago:lint": "mago lint --minimum-report-level warning src tests demos",
+        "mago:lint": "mago lint --minimum-report-level warning src tests demos bin/kaly",
         "mago:guard": "mago guard --minimum-report-level error",
         "mago:types": "mago analyze tests/TypeInference/Mago",
-        "mago:format": "mago fmt",
-        "format:check": "mago fmt --check",
+        "mago:format": "mago fmt src tests demos bin/kaly",
+        "format:check": "mago fmt --check src tests demos bin/kaly",
         "fmt": "@mago:format",
         "bench": "@php benchmarks/boot.php",
         "api:dump": "@php tools/public-api.php --dump",

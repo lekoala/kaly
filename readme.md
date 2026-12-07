@@ -74,7 +74,14 @@ provided for Latte, kaly-tpl and Twig.
 
 ```bash
 composer require lekoala/kaly nyholm/psr7
+vendor/bin/kaly init
+composer serve
 ```
+
+`kaly init` scaffolds a minimal application with a root module, the local
+development server files and the recommended environment conventions. New
+modules can be scaffolded later with `vendor/bin/kaly make:module Blog`; they
+answer by convention under `/blog`. See [docs/scaffolding.md](docs/scaffolding.md).
 
 ## Reference application
 

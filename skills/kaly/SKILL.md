@@ -24,6 +24,15 @@ Before making framework-facing changes:
 The references in this bundle describe the Kaly version that shipped them.
 After copying the skill, check it against the installed package when upgrading.
 
+## Scaffolding
+
+Recent Kaly versions ship `vendor/bin/kaly` as a development-only scaffolder:
+`init` creates the ordinary application files and `make:module Blog` creates a
+conventional module answering under `/blog`. Use it when bootstrapping or
+adding a module. Do not edit the package templates under `vendor/`; the files
+written in the application are ordinary application code and belong to it. The
+scaffolder is not a runtime CLI and does not boot the application.
+
 ## Core model
 
 Kaly is a small modular PSR HTTP framework. Prefer its existing conventions

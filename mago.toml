@@ -55,8 +55,8 @@ check-missing-type-hints = false
 register-super-globals = true
 
 # The graph is locked by responsibilities, not by a full dependency matrix:
-# Core composes everything, Test is a consumer-facing toolkit, and no other
-# production layer may depend on Core or on Test.
+# Core composes everything, Test is a consumer-facing toolkit, Scaffold is
+# development tooling, and no production layer may depend on any of them.
 [guard]
 mode = "perimeter"
 
@@ -79,6 +79,7 @@ deny-from = [
     "Kaly\\Util\\**",
     "Kaly\\Validation\\**",
     "Kaly\\Debug\\**",
+    "Kaly\\Scaffold\\**",
 ]
 reason = "Core is the composition layer: it depends on every layer, no layer depends on it. Move the shared piece down, or let Core inject it."
 
@@ -101,6 +102,27 @@ deny-from = [
     "Kaly\\Auth\\**",
 ]
 reason = "Kaly\\Test is a toolkit for application tests: production code never depends on it."
+
+[[guard.perimeter.restrictions]]
+dependency = "Kaly\\Scaffold\\**"
+deny-from = [
+    "Kaly\\Core\\**",
+    "Kaly\\Http\\**",
+    "Kaly\\Router\\**",
+    "Kaly\\Asset\\**",
+    "Kaly\\I18n\\**",
+    "Kaly\\View\\**",
+    "Kaly\\Clock\\**",
+    "Kaly\\Log\\**",
+    "Kaly\\Crypto\\**",
+    "Kaly\\Task\\**",
+    "Kaly\\Util\\**",
+    "Kaly\\Validation\\**",
+    "Kaly\\Debug\\**",
+    "Kaly\\Auth\\**",
+    "Kaly\\Test\\**",
+]
+reason = "Kaly\\Scaffold is development tooling: only the vendor/bin entrypoint uses it, never the runtime layers."
 
 # The remaining layers form an explicit order: a layer may depend on the ones
 # below it, never the reverse. Util and Clock are foundations, Log, Crypto and

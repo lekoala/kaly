@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `vendor/bin/kaly` now provides development-only scaffolding: `init` creates a
+  minimal conventional application and `make:module` creates a module with its
+  Composer autoloading, without introducing a runtime CLI or overwriting
+  existing application files.
 - **Breaking:** `Env::parse()` now uses Kaly's strict dotenv scanner rather than
   PHP's INI parser. The format is a textual representation of server environment
   variables, not a shell-like configuration language: inline `#` comments, literal
