@@ -286,7 +286,9 @@ final class Scaffolder
         if (!is_string($vendorDir)) {
             return false;
         }
-        $vendorDir = str_replace('\\', '/', $vendorDir);
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $vendorDir = str_replace('\\', '/', $vendorDir);
+        }
         if (str_starts_with($vendorDir, '/') || preg_match('/^[A-Za-z]:/', $vendorDir) === 1) {
             return false;
         }

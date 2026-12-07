@@ -151,17 +151,30 @@ class ScaffolderTest extends TestCase
         $this->assertInstanceOf(\stdClass::class, $decoded->extra);
     }
 
-    public function testCustomComposerVendorDirIsRejected(): void
+    #[DataProvider('customVendorDirs')]
+    public function testCustomComposerVendorDirIsRejected(string $vendorDir): void
     {
         $this->writeComposer([
             'name' => 'test/app',
             'config' => [
-                'vendor-dir' => 'custom-vendor',
+                'vendor-dir' => $vendorDir,
             ],
         ]);
 
         $this->expectException(Ex::class);
         (new Scaffolder($this->dir, false))->planInit();
+    }
+
+    /** @return array<string, array{string}> */
+    public static function customVendorDirs(): array
+    {
+        $cases = [
+            'custom directory' => ['custom-vendor'],
+        ];
+        if (DIRECTORY_SEPARATOR !== '\\') {
+            $cases['backslash is not a separator on this platform'] = ['.\\vendor'];
+        }
+        return $cases;
     }
 
     #[DataProvider('equivalentVendorDirs')]
