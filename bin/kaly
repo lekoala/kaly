@@ -43,6 +43,11 @@ $usage = <<<'TXT'
 
     TXT;
 
+if (!isset($argv)) {
+    fwrite(STDERR, "Command line arguments are not available\n");
+    exit(1);
+}
+
 $arguments = array_slice($argv, 1);
 $command = array_shift($arguments) ?: 'help';
 if (in_array($command, ['help', '--help', '-h'], true)) {
