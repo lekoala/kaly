@@ -75,6 +75,9 @@ final class Scaffolder
         if (preg_match('/^[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$/D', $module) !== 1) {
             throw new Ex("Invalid module name '{$module}': use letters, numbers and dashes, starting with a letter");
         }
+        if (str_contains($module, '-') && preg_match('/[A-Z]/', $module) === 1) {
+            throw new Ex("Invalid module name '{$module}': use lowercase dash-separated names or PascalCase without dashes");
+        }
 
         $namespace = Str::camelize($module);
         $operations = [];

@@ -113,6 +113,7 @@ class ScaffolderTest extends TestCase
             'space' => ['My Module'],
             'path traversal' => ['../Blog'],
             'underscore' => ['My_Module'],
+            'capitalized dash' => ['Content-Hub'],
         ];
     }
 
