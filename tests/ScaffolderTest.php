@@ -128,6 +128,15 @@ class ScaffolderTest extends TestCase
         $scaffolder->planModule('APP');
     }
 
+    public function testModuleNamespacesMustBeUniqueCaseInsensitively(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        Fs::ensureDir($this->dir . '/modules/MyModule');
+
+        $this->expectException(Ex::class);
+        (new Scaffolder($this->dir, false))->planModule('Mymodule');
+    }
+
     public function testExistingDifferentFileIsNeverOverwritten(): void
     {
         $this->writeComposer(['name' => 'test/app']);

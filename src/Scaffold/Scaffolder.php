@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Kaly\Scaffold;
 
 use JsonException;
+use Kaly\Core\Module;
 use Kaly\Ex;
 use Kaly\Http\Psr17Discovery;
 use Kaly\Util\Fs;
 use Kaly\Util\Json;
-use Kaly\Util\Str;
 use stdClass;
 
 /**
@@ -81,9 +81,9 @@ final class Scaffolder
             throw new Ex("Invalid module name '{$module}': use lowercase dash-separated names or PascalCase without dashes");
         }
 
-        $this->assertModuleIdAvailable($module);
+        $this->assertModuleIdentityAvailable($module);
 
-        $namespace = Str::camelize($module);
+        $namespace = Module::defaultNamespace($module);
         $operations = [];
         $replacements = [
             '{{namespace}}' => $namespace,
@@ -176,17 +176,25 @@ final class Scaffolder
         }
     }
 
-    private function assertModuleIdAvailable(string $module): void
+    private function assertModuleIdentityAvailable(string $module): void
     {
-        $id = Str::decamelize($module);
+        $id = Module::defaultId($module);
+        $namespace = Module::defaultNamespace($module);
         $directories = glob($this->absolute('modules/*'), GLOB_ONLYDIR);
         if ($directories === false) {
             return;
         }
         foreach ($directories as $directory) {
             $existing = basename($directory);
-            if ($existing !== $module && Str::decamelize($existing) === $id) {
+            if ($existing === $module) {
+                continue;
+            }
+            if (Module::defaultId($existing) === $id) {
                 throw new Ex("Cannot scaffold module '{$module}': '{$existing}' already uses the module id '{$id}'");
+            }
+            $existingNamespace = Module::defaultNamespace($existing);
+            if (strcasecmp($existingNamespace, $namespace) === 0) {
+                throw new Ex("Cannot scaffold module '{$module}': '{$existing}' already uses the namespace '{$existingNamespace}'");
             }
         }
     }
