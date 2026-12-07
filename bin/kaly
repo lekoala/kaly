@@ -1,0 +1,107 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+namespace Kaly\Scaffold;
+
+use Kaly\Ex;
+use Kaly\Util\Args;
+
+// Composer bin proxies expose the project autoloader through this variable
+$autoload = $_composer_autoload_path ?? null;
+if (!is_string($autoload) || !is_file($autoload)) {
+    $autoload = null;
+    foreach ([
+        dirname(__DIR__) . '/vendor/autoload.php',
+        dirname(__DIR__, 3) . '/autoload.php',
+    ] as $candidate) {
+        if (is_file($candidate)) {
+            $autoload = $candidate;
+            break;
+        }
+    }
+}
+if ($autoload === null) {
+    fwrite(STDERR, "Composer autoload not found\n");
+    exit(1);
+}
+require $autoload;
+
+$usage = <<<'TXT'
+    Kaly scaffolding
+
+    Usage:
+      vendor/bin/kaly init [--dry-run]
+      vendor/bin/kaly make:module <Name> [--dry-run]
+      vendor/bin/kaly help
+
+    Commands:
+      init              Create a minimal application in the current directory
+      make:module       Create a conventional module and register its autoloading
+      help              Show this help
+
+    TXT;
+
+if (!isset($argv)) {
+    fwrite(STDERR, "Command line arguments are not available\n");
+    exit(1);
+}
+
+$arguments = array_slice($argv, 1);
+$command = array_shift($arguments) ?: 'help';
+if (in_array($command, ['help', '--help', '-h'], true)) {
+    fwrite(STDOUT, $usage);
+    exit(0);
+}
+
+try {
+    $parsed = Args::parse([$argv[0], ...$arguments], flags: ['dry-run']);
+    $dryRun = $parsed->flag('dry-run');
+    $positional = $parsed->positionals();
+
+    $baseDir = getcwd();
+    if ($baseDir === false) {
+        throw new Ex('Cannot determine the current directory');
+    }
+    $scaffolder = new Scaffolder($baseDir);
+
+    if ($command === 'init') {
+        if ($positional !== []) {
+            throw new Ex('init does not accept arguments');
+        }
+        $plan = $scaffolder->planInit();
+    } elseif ($command === 'make:module') {
+        if (count($positional) !== 1) {
+            throw new Ex('make:module expects exactly one module name');
+        }
+        $plan = $scaffolder->planModule($positional[0]);
+    } else {
+        fwrite(STDERR, "Unknown command {$command}\n\n" . $usage);
+        exit(2);
+    }
+
+    if ($dryRun) {
+        $notes = $scaffolder->apply($plan, true);
+    } else {
+        $notes = $scaffolder->apply($plan, false, static function (ScaffoldOperation $operation): void {
+            $verb = $operation->action === ScaffoldOperation::CREATE ? 'Created' : 'Updated';
+            fwrite(STDOUT, $verb . ' ' . $operation->path . "\n");
+        });
+    }
+    if ($plan->operations === []) {
+        fwrite(STDOUT, "No file changes\n");
+    }
+    if ($dryRun) {
+        foreach ($plan->operations as $operation) {
+            $verb = $operation->action === ScaffoldOperation::CREATE ? 'Would create' : 'Would update';
+            fwrite(STDOUT, $verb . ' ' . $operation->path . "\n");
+        }
+    }
+    foreach ($notes as $note) {
+        fwrite(STDOUT, $note . "\n");
+    }
+} catch (Ex $e) {
+    fwrite(STDERR, $e->getMessage() . "\n");
+    exit(1);
+}

@@ -20,6 +20,7 @@ Use the sidebar to browse the guides. Start with
 - [Architecture](architecture.md)
 - [App](app.md)
 - [Modules](modules.md)
+- [Scaffolding](scaffolding.md)
 - [Building a Kaly application](application-structure.md)
 - [Application composition](application-composition.md)
 - [Http context](http-context.md)

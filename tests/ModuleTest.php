@@ -9,6 +9,20 @@ use PHPUnit\Framework\TestCase;
 
 class ModuleTest extends TestCase
 {
+    public function testAccentedModuleNamespaceKeepsItsFolderSpelling(): void
+    {
+        $base = sys_get_temp_dir() . '/kaly-module-' . bin2hex(random_bytes(4));
+        $directory = $base . '/éclair';
+        $this->assertTrue(mkdir($directory, 0o777, true));
+
+        try {
+            $this->assertSame('éclair', (new Module($directory))->getNamespace());
+        } finally {
+            rmdir($directory);
+            rmdir($base);
+        }
+    }
+
     public function testModulesAreDiscoveredInDeterministicOrder(): void
     {
         $files = Module::findModulesInDir(__DIR__ . '/modules');

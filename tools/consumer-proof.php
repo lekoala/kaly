@@ -82,6 +82,91 @@ function removeDirectory(string $directory): void
     rmdir($directory);
 }
 
+/**
+ * Create an isolated consumer project using the current checkout as a path repository.
+ */
+function createScaffoldProject(string $root, string $consumer): string
+{
+    $directory = sys_get_temp_dir() . '/kaly-scaffold-proof-' . bin2hex(random_bytes(6));
+    if (!mkdir($directory, 0o777, true)) {
+        throw new RuntimeException('Failed to create the scaffold consumer directory');
+    }
+
+    $composer = file_get_contents($consumer . '/composer.json');
+    if (!is_string($composer)) {
+        throw new RuntimeException('Failed to read the consumer composer.json');
+    }
+    $data = json_decode($composer, true, 512, JSON_THROW_ON_ERROR);
+    if (!is_array($data) || !isset($data['repositories'][0]) || !is_array($data['repositories'][0])) {
+        throw new RuntimeException('The consumer composer.json does not contain the expected path repository');
+    }
+    $data['repositories'][0]['url'] = $root;
+    file_put_contents(
+        $directory . '/composer.json',
+        json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
+    );
+    return $directory;
+}
+
+function proveScaffoldedApplication(string $root, string $consumer): void
+{
+    $directory = createScaffoldProject($root, $consumer);
+    try {
+        runCommand([
+            'composer',
+            'update',
+            '--no-dev',
+            '--no-interaction',
+            '--no-progress',
+            '--prefer-dist',
+            '--optimize-autoloader',
+            '--no-audit',
+        ], $directory);
+        runCommand([PHP_BINARY, $directory . '/vendor/bin/kaly', 'init'], $directory);
+        runCommand([PHP_BINARY, $directory . '/vendor/bin/kaly', 'make:module', 'Blog'], $directory);
+        runCommand([PHP_BINARY, $directory . '/vendor/bin/kaly', 'make:module', 'content-hub'], $directory);
+
+        $proof = <<<'PHP'
+            <?php
+
+            declare(strict_types=1);
+
+            use Kaly\Core\App;
+            use Nyholm\Psr7\ServerRequest;
+
+            require __DIR__ . '/vendor/autoload.php';
+
+            function scaffoldCheck(bool $condition, string $message): void
+            {
+                if (!$condition) {
+                    throw new RuntimeException($message);
+                }
+            }
+
+            $app = require __DIR__ . '/bootstrap.php';
+            scaffoldCheck($app instanceof App, 'The scaffolded bootstrap must return an app');
+
+            $home = $app->handle(new ServerRequest('GET', '/'));
+            scaffoldCheck($home->getStatusCode() === 200, 'The scaffolded home page must return 200');
+            scaffoldCheck(str_contains((string) $home->getBody(), 'Hello, Kaly!'), 'The scaffolded home page must use the App module');
+
+            $blog = $app->handle(new ServerRequest('GET', '/blog'));
+            scaffoldCheck($blog->getStatusCode() === 200, 'The scaffolded Blog module must return 200');
+            scaffoldCheck(trim((string) $blog->getBody()) === 'Blog', 'The scaffolded Blog module must use its generated controller');
+
+            $contentHub = $app->handle(new ServerRequest('GET', '/content-hub'));
+            scaffoldCheck($contentHub->getStatusCode() === 200, 'The scaffolded content-hub module must return 200');
+            scaffoldCheck(trim((string) $contentHub->getBody()) === 'content-hub', 'The scaffolded content-hub module must use its generated controller');
+
+            fwrite(STDOUT, "Scaffolded consumer proof passed\n");
+            PHP;
+        file_put_contents($directory . '/prove-scaffold.php', $proof);
+        runCommand([PHP_BINARY, $directory . '/prove-scaffold.php'], $directory);
+    } finally {
+        removeDirectory($directory);
+    }
+}
+
 $root = dirname(__DIR__);
 $consumer = $root . '/consumer-proof';
 
@@ -108,6 +193,7 @@ try {
         'zend.assertions=-1',
         'prove.php',
     ], $consumer);
+    proveScaffoldedApplication($root, $consumer);
 } catch (Throwable $exception) {
     fwrite(STDERR, $exception->getMessage() . "\n");
     exit(1);

@@ -1,0 +1,435 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kaly\Scaffold;
+
+use JsonException;
+use Kaly\Ex;
+use Kaly\Http\Psr17Discovery;
+use Kaly\Util\Fs;
+use Kaly\Util\Json;
+use Kaly\Util\Str;
+use stdClass;
+
+/**
+ * Creates the ordinary application files that materialize Kaly's conventions.
+ *
+ * The scaffolder never boots the application and never overwrites a different
+ * existing file. It is development tooling: the generated code belongs to the
+ * application once written.
+ *
+ * @internal Scaffolding plumbing, not an application API
+ */
+final class Scaffolder
+{
+    private const SERVE_SCRIPT = 'php -S 127.0.0.1:8000 -t public public/router.php';
+    private const COMPOSER_DUMP_AUTOLOAD = 'composer dump-autoload --no-interaction --no-scripts';
+
+    private string $baseDir;
+
+    public function __construct(
+        string $baseDir,
+        private bool $refreshAutoload = true,
+    ) {
+        $baseDir = Fs::dir($baseDir);
+        if (!is_dir($baseDir)) {
+            throw new Ex("Scaffold base directory '{$baseDir}' does not exist");
+        }
+        $this->baseDir = $baseDir;
+    }
+
+    public function planInit(): ScaffoldPlan
+    {
+        if (Psr17Discovery::find() === []) {
+            throw new Ex('No PSR-7 implementation found: run composer require nyholm/psr7 before kaly init');
+        }
+        $this->assertDefaultVendorDir();
+
+        $operations = [];
+        foreach ([
+            'bootstrap.php' => 'app/bootstrap.php',
+            'public/index.php' => 'app/public/index.php',
+            'public/router.php' => 'app/public/router.php',
+            'modules/App/config.php' => 'app/modules/App/config.php',
+            'modules/App/src/Controller/IndexController.php' => 'app/modules/App/src/Controller/IndexController.php',
+            '.env' => 'app/env',
+            '.env.local' => 'app/env.local',
+        ] as $target => $template) {
+            $this->addFileOperation($operations, $target, $this->template($template));
+        }
+
+        $this->addGitignoreOperation($operations);
+        $this->addComposerOperations(
+            $operations,
+            ['App\\' => 'modules/App/src/'],
+            [
+                'serve' => ['Composer\\Config::disableProcessTimeout', self::SERVE_SCRIPT],
+            ],
+        );
+
+        return new ScaffoldPlan($operations);
+    }
+
+    public function planModule(string $module): ScaffoldPlan
+    {
+        $module = trim($module);
+        if (preg_match('/^[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$/D', $module) !== 1) {
+            throw new Ex("Invalid module name '{$module}': use letters, numbers and dashes, starting with a letter");
+        }
+        if (str_contains($module, '-') && preg_match('/[A-Z]/', $module) === 1) {
+            throw new Ex("Invalid module name '{$module}': use lowercase dash-separated names or PascalCase without dashes");
+        }
+
+        $this->assertModuleIdentityAvailable($module);
+
+        $namespace = Str::camelize($module);
+        $operations = [];
+        $replacements = [
+            '{{namespace}}' => $namespace,
+            '{{module}}' => $module,
+        ];
+        $this->addFileOperation($operations, "modules/{$module}/config.php", $this->template('module/config.php', $replacements));
+        $this->addFileOperation(
+            $operations,
+            "modules/{$module}/src/Controller/IndexController.php",
+            $this->template('module/src/Controller/IndexController.php', $replacements),
+        );
+        $this->addComposerOperations($operations, [$namespace . '\\' => "modules/{$module}/src/"], []);
+
+        return new ScaffoldPlan($operations);
+    }
+
+    /**
+     * Write the planned files. Returns implementation notes for the user.
+     *
+     * @param null|callable(ScaffoldOperation):void $onWrite
+     * @return list<string>
+     */
+    public function apply(ScaffoldPlan $plan, bool $dryRun = false, ?callable $onWrite = null): array
+    {
+        foreach ($plan->operations as $operation) {
+            $this->assertOperationWritable($operation);
+        }
+        if (!$dryRun) {
+            foreach ($plan->operations as $operation) {
+                $this->assertOperationWritable($operation);
+                $filename = $this->absolute($operation->path);
+                if (!Fs::putFile($filename, $operation->content)) {
+                    throw new Ex("Cannot write '{$operation->path}'");
+                }
+                if ($onWrite !== null) {
+                    $onWrite($operation);
+                }
+            }
+        }
+
+        $notes = [];
+        if ($this->refreshAutoload) {
+            if ($dryRun) {
+                $notes[] = 'Would run ' . self::COMPOSER_DUMP_AUTOLOAD;
+            } else {
+                $notes[] = $this->dumpComposerAutoload();
+            }
+        }
+        return $notes;
+    }
+
+    private function assertOperationWritable(ScaffoldOperation $operation): void
+    {
+        $filename = $this->absolute($operation->path);
+        if ($operation->action === ScaffoldOperation::CREATE) {
+            if (is_link($filename)) {
+                throw new Ex("Cannot create '{$operation->path}': a symbolic link already exists");
+            }
+            if (file_exists($filename)) {
+                throw new Ex("Cannot create '{$operation->path}': the file already exists");
+            }
+        } else {
+            if (is_link($filename)) {
+                throw new Ex("Cannot update '{$operation->path}': a symbolic link already exists");
+            }
+            if (!is_file($filename)) {
+                throw new Ex("Cannot update '{$operation->path}': the file does not exist");
+            }
+            if ($operation->originalContent !== null && Fs::getFile($filename) !== $operation->originalContent) {
+                throw new Ex("Cannot update '{$operation->path}': it changed since scaffolding was planned");
+            }
+        }
+
+        $parent = dirname(str_replace('\\', '/', $operation->path));
+        if ($parent === '.') {
+            return;
+        }
+        $current = $this->baseDir;
+        foreach (explode('/', $parent) as $segment) {
+            $current = Fs::join($current, $segment);
+            if (is_link($current) && !file_exists($current)) {
+                throw new Ex("Cannot scaffold '{$operation->path}': a dangling symbolic link blocks a parent directory");
+            }
+            if (file_exists($current) && !is_dir($current)) {
+                throw new Ex("Cannot scaffold '{$operation->path}': a file blocks a parent directory");
+            }
+            if (!file_exists($current)) {
+                break;
+            }
+        }
+    }
+
+    private function assertModuleIdentityAvailable(string $module): void
+    {
+        $id = Str::decamelize($module);
+        $namespace = Str::camelize($module);
+        $directories = glob($this->absolute('modules/*'), GLOB_ONLYDIR);
+        if ($directories === false) {
+            return;
+        }
+        foreach ($directories as $directory) {
+            $existing = basename($directory);
+            if ($existing === $module) {
+                continue;
+            }
+            if (Str::decamelize($existing) === $id) {
+                throw new Ex("Cannot scaffold module '{$module}': '{$existing}' already uses the module id '{$id}'");
+            }
+            $existingNamespace = Str::camelize($existing);
+            if (strcasecmp($existingNamespace, $namespace) === 0) {
+                throw new Ex("Cannot scaffold module '{$module}': '{$existing}' already uses the namespace '{$existingNamespace}'");
+            }
+        }
+    }
+
+    /**
+     * @param list<ScaffoldOperation> $operations
+     */
+    private function addFileOperation(array &$operations, string $path, string $content): void
+    {
+        $filename = $this->absolute($path);
+        if (is_link($filename)) {
+            throw new Ex("Cannot scaffold '{$path}': a symbolic link already exists");
+        }
+        if (is_file($filename)) {
+            if (Fs::getFile($filename) === $content) {
+                return;
+            }
+            throw new Ex("Cannot scaffold '{$path}': the file already exists with different content");
+        }
+        if (file_exists($filename)) {
+            throw new Ex("Cannot scaffold '{$path}': a non-file entry already exists");
+        }
+        $operations[] = new ScaffoldOperation(ScaffoldOperation::CREATE, $path, $content);
+    }
+
+    /**
+     * @param list<ScaffoldOperation> $operations
+     */
+    private function addGitignoreOperation(array &$operations): void
+    {
+        $wanted = ['/vendor/', '.env.local'];
+        $filename = $this->absolute('.gitignore');
+        if (!file_exists($filename)) {
+            $operations[] = new ScaffoldOperation(ScaffoldOperation::CREATE, '.gitignore', implode("\n", $wanted) . "\n");
+            return;
+        }
+        if (is_link($filename)) {
+            throw new Ex("Cannot scaffold '.gitignore': a symbolic link already exists");
+        }
+        if (!is_file($filename)) {
+            throw new Ex("Cannot scaffold '.gitignore': a non-file entry already exists");
+        }
+
+        $current = Fs::getFile($filename);
+        $lines = array_map(trim(...), explode("\n", str_replace("\r\n", "\n", $current)));
+        $missing = [];
+        foreach ($wanted as $line) {
+            if (!in_array($line, $lines, true)) {
+                $missing[] = $line;
+            }
+        }
+        if ($missing === []) {
+            return;
+        }
+
+        $content = rtrim($current);
+        if ($content !== '') {
+            $content .= "\n";
+        }
+        $content .= implode("\n", $missing) . "\n";
+        $operations[] = new ScaffoldOperation(ScaffoldOperation::UPDATE, '.gitignore', $content, $current);
+    }
+
+    /**
+     * @param list<ScaffoldOperation> $operations
+     * @param array<string,string> $psr4
+     * @param array<string,string|list<string>> $scripts
+     */
+    private function addComposerOperations(array &$operations, array $psr4, array $scripts): void
+    {
+        $path = 'composer.json';
+        $original = Fs::getFile($this->absolute($path));
+        $data = $this->composerData();
+        $changed = false;
+
+        if ($psr4 !== []) {
+            $autoload = $data->autoload ?? null;
+            if ($autoload === null) {
+                $autoload = new stdClass();
+                $data->autoload = $autoload;
+            }
+            if (!$autoload instanceof stdClass) {
+                throw new Ex("Cannot update '{$path}': autoload is not an object");
+            }
+            $autoloadPsr4 = $autoload->{'psr-4'} ?? null;
+            if ($autoloadPsr4 === null) {
+                $autoloadPsr4 = new stdClass();
+                $autoload->{'psr-4'} = $autoloadPsr4;
+            }
+            if (!$autoloadPsr4 instanceof stdClass) {
+                throw new Ex("Cannot update '{$path}': autoload.psr-4 is not an object");
+            }
+            foreach ($psr4 as $namespace => $directory) {
+                if (property_exists($autoloadPsr4, $namespace)) {
+                    if (!$this->composerPathMatches($autoloadPsr4->{$namespace}, $directory)) {
+                        throw new Ex("Cannot update '{$path}': {$namespace} already maps to another directory");
+                    }
+                    continue;
+                }
+                $autoloadPsr4->{$namespace} = $directory;
+                $changed = true;
+            }
+        }
+
+        if ($scripts !== []) {
+            $composerScripts = $data->scripts ?? null;
+            if ($composerScripts === null) {
+                $composerScripts = new stdClass();
+                $data->scripts = $composerScripts;
+            }
+            if (!$composerScripts instanceof stdClass) {
+                throw new Ex("Cannot update '{$path}': scripts is not an object");
+            }
+            foreach ($scripts as $name => $command) {
+                if (property_exists($composerScripts, $name)) {
+                    if ($composerScripts->{$name} !== $command) {
+                        throw new Ex("Cannot update '{$path}': script {$name} is already defined");
+                    }
+                    continue;
+                }
+                $composerScripts->{$name} = $command;
+                $changed = true;
+            }
+        }
+
+        if (!$changed) {
+            return;
+        }
+        $operations[] = new ScaffoldOperation(ScaffoldOperation::UPDATE, $path, Json::pretty($data) . "\n", $original);
+    }
+
+    private function assertDefaultVendorDir(): void
+    {
+        $vendorDir = getenv('COMPOSER_VENDOR_DIR');
+        if ($vendorDir === false) {
+            $config = $this->composerData()->config ?? null;
+            if ($config instanceof stdClass) {
+                $vendorDir = $config->{'vendor-dir'} ?? null;
+            } else {
+                $vendorDir = null;
+            }
+        }
+        if ($vendorDir !== null && !$this->isDefaultVendorDir($vendorDir)) {
+            throw new Ex('Cannot scaffold with a custom Composer vendor-dir: use the default vendor directory');
+        }
+    }
+
+    private function isDefaultVendorDir(mixed $vendorDir): bool
+    {
+        if (!is_string($vendorDir)) {
+            return false;
+        }
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $vendorDir = str_replace('\\', '/', $vendorDir);
+        }
+        if (str_starts_with($vendorDir, '/') || preg_match('/^[A-Za-z]:/', $vendorDir) === 1) {
+            return false;
+        }
+
+        $segments = [];
+        foreach (explode('/', $vendorDir) as $segment) {
+            if ($segment !== '' && $segment !== '.') {
+                $segments[] = $segment;
+            }
+        }
+        return implode('/', $segments) === 'vendor';
+    }
+
+    private function composerData(): stdClass
+    {
+        $path = 'composer.json';
+        $filename = $this->absolute($path);
+        if (!is_file($filename)) {
+            throw new Ex("Cannot scaffold without '{$path}'");
+        }
+
+        try {
+            $data = json_decode(Fs::getFile($filename), false, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $e) {
+            throw new Ex("Cannot parse '{$path}': {$e->getMessage()}", 0, $e);
+        }
+        if (!$data instanceof stdClass) {
+            throw new Ex("Cannot parse '{$path}': the root value is not an object");
+        }
+        return $data;
+    }
+
+    private function composerPathMatches(mixed $current, string $directory): bool
+    {
+        if ($current === $directory) {
+            return true;
+        }
+        return is_array($current) && in_array($directory, $current, true);
+    }
+
+    /**
+     * @param array<string,string> $replacements
+     */
+    private function template(string $path, array $replacements = []): string
+    {
+        $filename = dirname(__DIR__, 2) . '/scaffold/' . $path;
+        $template = Fs::getFile($filename);
+        if ($template === '') {
+            throw new Ex("Scaffold template '{$path}' is missing");
+        }
+        return strtr($template, $replacements);
+    }
+
+    private function absolute(string $path): string
+    {
+        return Fs::join($this->baseDir, $path);
+    }
+
+    private function dumpComposerAutoload(): string
+    {
+        $descriptors = [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+        ];
+        $pipes = [];
+        $process = proc_open(self::COMPOSER_DUMP_AUTOLOAD . ' 2>&1', $descriptors, $pipes, $this->baseDir);
+        if (!is_resource($process)) {
+            throw new Ex('Composer autoload refresh failed: run ' . self::COMPOSER_DUMP_AUTOLOAD);
+        }
+
+        fclose($pipes[0]);
+        $output = trim((string) stream_get_contents($pipes[1]));
+        fclose($pipes[1]);
+        $status = proc_close($process);
+
+        if ($status !== 0) {
+            $firstLine = explode("\n", $output)[0] ?? '';
+            $detail = $firstLine !== '' ? ' (' . $firstLine . ')' : '';
+            throw new Ex('Composer autoload refresh failed' . $detail . ': run ' . self::COMPOSER_DUMP_AUTOLOAD);
+        }
+        return 'Ran ' . self::COMPOSER_DUMP_AUTOLOAD;
+    }
+}

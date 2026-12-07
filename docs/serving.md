@@ -5,8 +5,9 @@ nav_order: 19
 ---
 # Serving locally
 
-Kaly needs no CLI and no development server of its own: plain PHP already
-serves pretty urls. The skeleton (not the framework) owns this:
+A Kaly application needs no CLI and no development server of its own at
+runtime: plain PHP already serves pretty urls. The application owns these files
+(`vendor/bin/kaly init` can scaffold them, see [Scaffolding](scaffolding.md)):
 
 ```text
 my-app/
@@ -30,7 +31,10 @@ require __DIR__ . '/index.php';
 ```json
 {
     "scripts": {
-        "serve": "php -S 127.0.0.1:8000 -t public public/router.php"
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "php -S 127.0.0.1:8000 -t public public/router.php"
+        ]
     }
 }
 ```

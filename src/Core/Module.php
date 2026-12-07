@@ -91,8 +91,9 @@ final class Module implements RouteScope
         }
         $this->dir = Fs::dir($dir);
         $this->name = basename($this->dir);
-        // It's already uppercased, and we dont want to convert MyModule to Mymodule
-        $this->namespace = strtoupper($this->name[0]) === $this->name[0] ? $this->name : Str::camelize($this->name);
+        // Only ASCII lowercase folder names are camelized: every other spelling is already a fixed namespace
+        $first = $this->name[0];
+        $this->namespace = $first >= 'a' && $first <= 'z' ? Str::camelize($this->name) : $this->name;
         $this->definitions = new Definitions();
     }
 
