@@ -276,9 +276,28 @@ final class Scaffolder
                 $vendorDir = null;
             }
         }
-        if ($vendorDir !== null && $vendorDir !== 'vendor') {
+        if ($vendorDir !== null && !$this->isDefaultVendorDir($vendorDir)) {
             throw new Ex('Cannot scaffold with a custom Composer vendor-dir: use the default vendor directory');
         }
+    }
+
+    private function isDefaultVendorDir(mixed $vendorDir): bool
+    {
+        if (!is_string($vendorDir)) {
+            return false;
+        }
+        $vendorDir = str_replace('\\', '/', $vendorDir);
+        if (str_starts_with($vendorDir, '/') || preg_match('/^[A-Za-z]:/', $vendorDir) === 1) {
+            return false;
+        }
+
+        $segments = [];
+        foreach (explode('/', $vendorDir) as $segment) {
+            if ($segment !== '' && $segment !== '.') {
+                $segments[] = $segment;
+            }
+        }
+        return implode('/', $segments) === 'vendor';
     }
 
     private function composerData(): stdClass

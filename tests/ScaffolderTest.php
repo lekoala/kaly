@@ -164,6 +164,30 @@ class ScaffolderTest extends TestCase
         (new Scaffolder($this->dir, false))->planInit();
     }
 
+    #[DataProvider('equivalentVendorDirs')]
+    public function testEquivalentDefaultVendorDirsAreAccepted(string $vendorDir): void
+    {
+        $this->writeComposer([
+            'name' => 'test/app',
+            'config' => [
+                'vendor-dir' => $vendorDir,
+            ],
+        ]);
+
+        $operations = (new Scaffolder($this->dir, false))->planInit()->operations;
+        $this->assertNotEmpty($operations);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function equivalentVendorDirs(): array
+    {
+        return [
+            'current directory prefix' => ['./vendor'],
+            'trailing slash' => ['vendor/'],
+            'redundant separators' => ['./vendor//'],
+        ];
+    }
+
     public function testComposerConflictsAreRejected(): void
     {
         $this->writeComposer([
