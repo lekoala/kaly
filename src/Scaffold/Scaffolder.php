@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Kaly\Scaffold;
 
 use JsonException;
-use Kaly\Core\Module;
 use Kaly\Ex;
 use Kaly\Http\Psr17Discovery;
 use Kaly\Util\Fs;
 use Kaly\Util\Json;
+use Kaly\Util\Str;
 use stdClass;
 
 /**
@@ -83,7 +83,7 @@ final class Scaffolder
 
         $this->assertModuleIdentityAvailable($module);
 
-        $namespace = Module::defaultNamespace($module);
+        $namespace = Str::camelize($module);
         $operations = [];
         $replacements = [
             '{{namespace}}' => $namespace,
@@ -178,8 +178,8 @@ final class Scaffolder
 
     private function assertModuleIdentityAvailable(string $module): void
     {
-        $id = Module::defaultId($module);
-        $namespace = Module::defaultNamespace($module);
+        $id = Str::decamelize($module);
+        $namespace = Str::camelize($module);
         $directories = glob($this->absolute('modules/*'), GLOB_ONLYDIR);
         if ($directories === false) {
             return;
@@ -189,10 +189,10 @@ final class Scaffolder
             if ($existing === $module) {
                 continue;
             }
-            if (Module::defaultId($existing) === $id) {
+            if (Str::decamelize($existing) === $id) {
                 throw new Ex("Cannot scaffold module '{$module}': '{$existing}' already uses the module id '{$id}'");
             }
-            $existingNamespace = Module::defaultNamespace($existing);
+            $existingNamespace = Str::camelize($existing);
             if (strcasecmp($existingNamespace, $namespace) === 0) {
                 throw new Ex("Cannot scaffold module '{$module}': '{$existing}' already uses the namespace '{$existingNamespace}'");
             }

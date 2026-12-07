@@ -91,37 +91,13 @@ final class Module implements RouteScope
         }
         $this->dir = Fs::dir($dir);
         $this->name = basename($this->dir);
-        $this->namespace = self::defaultNamespace($this->name);
+        $this->namespace = Str::camelize($this->name);
         $this->definitions = new Definitions();
     }
 
     public static function fromConfig(string $file): self
     {
         return new self(dirname($file));
-    }
-
-    /**
-     * The default namespace of a module folder, before configuration overrides it
-     *
-     * @internal Shared with development scaffolding, applications should use getNamespace()
-     */
-    public static function defaultNamespace(string $folderName): string
-    {
-        // It's already uppercased, and we dont want to convert MyModule to Mymodule
-        if ($folderName !== '' && strtoupper($folderName[0]) === $folderName[0]) {
-            return $folderName;
-        }
-        return Str::camelize($folderName);
-    }
-
-    /**
-     * The default module id of a module folder
-     *
-     * @internal Shared with development scaffolding, applications should use id()
-     */
-    public static function defaultId(string $folderName): string
-    {
-        return Str::decamelize($folderName);
     }
 
     // #region Configuration, from config.php
@@ -308,7 +284,7 @@ final class Module implements RouteScope
      */
     public function id(): string
     {
-        return self::defaultId($this->name);
+        return Str::decamelize($this->name);
     }
 
     /**
