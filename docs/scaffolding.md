@@ -38,7 +38,8 @@ between HTTP, future tests and CLI scripts.
 
 The command also registers `App\` in `autoload.psr-4`, adds the Composer
 `serve` script and runs `composer dump-autoload`. If the refresh fails, run it
-manually before serving the application.
+manually before serving the application. `init` expects Composer's default
+`vendor` directory.
 
 `.env` carries safe defaults (`APP_DEBUG=false`) and is meant to be tracked.
 `.env.local` enables debug mode locally and is added to `.gitignore`.

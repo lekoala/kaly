@@ -43,6 +43,7 @@ final class Scaffolder
         if (Psr17Discovery::find() === []) {
             throw new Ex('No PSR-7 implementation found: run composer require nyholm/psr7 before kaly init');
         }
+        $this->assertDefaultVendorDir();
 
         $operations = [];
         foreach ([
@@ -205,19 +206,7 @@ final class Scaffolder
     private function addComposerOperations(array &$operations, array $psr4, array $scripts): void
     {
         $path = 'composer.json';
-        $filename = $this->absolute($path);
-        if (!is_file($filename)) {
-            throw new Ex("Cannot scaffold without '{$path}'");
-        }
-
-        try {
-            $data = json_decode(Fs::getFile($filename), false, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $e) {
-            throw new Ex("Cannot parse '{$path}': {$e->getMessage()}", 0, $e);
-        }
-        if (!$data instanceof stdClass) {
-            throw new Ex("Cannot parse '{$path}': the root value is not an object");
-        }
+        $data = $this->composerData();
         $changed = false;
 
         if ($psr4 !== []) {
@@ -274,6 +263,37 @@ final class Scaffolder
             return;
         }
         $operations[] = new ScaffoldOperation(ScaffoldOperation::UPDATE, $path, Json::pretty($data) . "\n");
+    }
+
+    private function assertDefaultVendorDir(): void
+    {
+        $config = $this->composerData()->config ?? null;
+        if (!$config instanceof stdClass) {
+            return;
+        }
+        $vendorDir = $config->{'vendor-dir'} ?? null;
+        if ($vendorDir !== null && $vendorDir !== 'vendor') {
+            throw new Ex('Cannot scaffold with a custom Composer vendor-dir: use the default vendor directory');
+        }
+    }
+
+    private function composerData(): stdClass
+    {
+        $path = 'composer.json';
+        $filename = $this->absolute($path);
+        if (!is_file($filename)) {
+            throw new Ex("Cannot scaffold without '{$path}'");
+        }
+
+        try {
+            $data = json_decode(Fs::getFile($filename), false, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $e) {
+            throw new Ex("Cannot parse '{$path}': {$e->getMessage()}", 0, $e);
+        }
+        if (!$data instanceof stdClass) {
+            throw new Ex("Cannot parse '{$path}': the root value is not an object");
+        }
+        return $data;
     }
 
     private function composerPathMatches(mixed $current, string $directory): bool

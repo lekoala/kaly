@@ -151,6 +151,19 @@ class ScaffolderTest extends TestCase
         $this->assertInstanceOf(\stdClass::class, $decoded->extra);
     }
 
+    public function testCustomComposerVendorDirIsRejected(): void
+    {
+        $this->writeComposer([
+            'name' => 'test/app',
+            'config' => [
+                'vendor-dir' => 'custom-vendor',
+            ],
+        ]);
+
+        $this->expectException(Ex::class);
+        (new Scaffolder($this->dir, false))->planInit();
+    }
+
     public function testComposerConflictsAreRejected(): void
     {
         $this->writeComposer([
