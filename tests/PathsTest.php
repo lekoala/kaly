@@ -19,8 +19,8 @@ final class PathsTest extends TestCase
         $this->assertSame(Fs::join($base, 'data', 'blog.sqlite'), $paths->base('data', 'blog.sqlite'));
         $this->assertSame(Fs::join($base, 'modules'), $paths->modules());
         $this->assertSame(Fs::join($base, 'modules', 'App'), $paths->modules('App'));
-        $this->assertSame(Fs::join($base, 'public'), $paths->publicDir());
-        $this->assertSame(Fs::join($base, 'public', 'assets', 'app.css'), $paths->publicDir('assets', 'app.css'));
+        $this->assertSame(Fs::join($base, 'public'), $paths->public());
+        $this->assertSame(Fs::join($base, 'public', 'assets', 'app.css'), $paths->public('assets', 'app.css'));
         $this->assertSame(Fs::join($base, 'resources'), $paths->resources());
         $this->assertSame(Fs::join($base, 'resources', 'lang', 'fr.json'), $paths->resources('lang', 'fr.json'));
         $this->assertSame(Fs::join($base, 'assets'), $paths->assets());

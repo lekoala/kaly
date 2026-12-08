@@ -38,32 +38,32 @@ final readonly class Paths
      */
     public function base(string ...$segments): string
     {
-        return $this->append($this->base, $segments);
+        return Fs::join($this->base, ...$segments);
     }
 
     public function modules(string ...$segments): string
     {
-        return $this->append(Fs::join($this->base, self::MODULES), $segments);
+        return Fs::join($this->base, self::MODULES, ...$segments);
     }
 
-    public function publicDir(string ...$segments): string
+    public function public(string ...$segments): string
     {
-        return $this->append(Fs::join($this->base, self::PUBLIC), $segments);
+        return Fs::join($this->base, self::PUBLIC, ...$segments);
     }
 
     public function resources(string ...$segments): string
     {
-        return $this->append(Fs::join($this->base, self::RESOURCES), $segments);
+        return Fs::join($this->base, self::RESOURCES, ...$segments);
     }
 
     public function assets(string ...$segments): string
     {
-        return $this->append(Fs::join($this->base, 'assets'), $segments);
+        return Fs::join($this->base, 'assets', ...$segments);
     }
 
     public function temp(string ...$segments): string
     {
-        return $this->append(Fs::join($this->base, self::TEMP), $segments);
+        return Fs::join($this->base, self::TEMP, ...$segments);
     }
 
     /**
@@ -71,7 +71,7 @@ final readonly class Paths
      */
     public function logs(string ...$segments): string
     {
-        return $this->append(Fs::join($this->temp(), 'logs'), $segments);
+        return Fs::join($this->base, self::TEMP, 'logs', ...$segments);
     }
 
     /**
@@ -89,17 +89,9 @@ final readonly class Paths
      */
     public function ensureAll(): void
     {
-        Fs::ensureDir($this->publicDir());
+        Fs::ensureDir($this->public());
         Fs::ensureDir($this->resources());
         Fs::ensureDir($this->modules());
         Fs::ensureDir($this->temp());
-    }
-
-    /**
-     * @param array<array-key,string> $segments
-     */
-    private function append(string $root, array $segments): string
-    {
-        return $segments === [] ? $root : Fs::join($root, ...array_values($segments));
     }
 }

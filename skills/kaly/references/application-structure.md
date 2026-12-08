@@ -117,8 +117,8 @@ final class FileRepository
 
 over reconstructing paths with `dirname()` or hard-coded absolute locations.
 `Paths` methods accept optional segments (`base('data', 'app.sqlite')`,
-`temp('cache')`). In a module `config.php`, read the same object through
-`$module->paths()`; it is configuration context, never a service locator.
+`public('uploads')`, `temp('cache')`). In a module `config.php`, read the same
+object through `$module->paths()`; it is configuration context, never a service locator.
 
 Kaly's conventional directories include:
 
