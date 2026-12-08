@@ -316,12 +316,14 @@ final class Scaffolder
 
     private function assertComposerScriptAliasAvailable(string $script): void
     {
-        $aliases = $this->composerData()->{'scripts-aliases'} ?? null;
-        if (!$aliases instanceof stdClass) {
+        $data = $this->composerData();
+        $aliases = $data->{'scripts-aliases'} ?? null;
+        $scripts = $data->scripts ?? null;
+        if (!$aliases instanceof stdClass || !$scripts instanceof stdClass) {
             return;
         }
         foreach (get_object_vars($aliases) as $target => $aliasList) {
-            if (is_array($aliasList) && in_array($script, $aliasList, true)) {
+            if (property_exists($scripts, $target) && is_array($aliasList) && in_array($script, $aliasList, true)) {
                 throw new Ex("Cannot scaffold script '{$script}': composer script '{$target}' already uses it as an alias");
             }
         }

@@ -217,6 +217,21 @@ class ScaffolderTest extends TestCase
         (new Scaffolder($this->dir, false))->planScript('seed');
     }
 
+    public function testMakeScriptIgnoresOrphanComposerScriptAliases(): void
+    {
+        $this->writeComposer([
+            'name' => 'test/app',
+            'scripts-aliases' => [
+                'removed' => ['seed'],
+            ],
+        ]);
+        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
+
+        $plan = (new Scaffolder($this->dir, false))->planScript('seed');
+
+        $this->assertNotSame([], $plan->operations);
+    }
+
     public function testMakeScriptRejectsACustomVendorDirectory(): void
     {
         $this->writeComposer([
