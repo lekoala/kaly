@@ -84,8 +84,10 @@ final class Module implements RouteScope
     private array $whenAllLoaded = [];
     private bool $frozen = false;
 
-    public function __construct(string $dir)
-    {
+    public function __construct(
+        string $dir,
+        private readonly ?Paths $paths = null,
+    ) {
         if (!is_dir($dir)) {
             throw new InvalidArgumentException("Module directory '{$dir}' does not exist");
         }
@@ -97,9 +99,9 @@ final class Module implements RouteScope
         $this->definitions = new Definitions();
     }
 
-    public static function fromConfig(string $file): self
+    public static function fromConfig(string $file, ?Paths $paths = null): self
     {
-        return new self(dirname($file));
+        return new self(dirname($file), $paths);
     }
 
     // #region Configuration, from config.php
@@ -261,9 +263,24 @@ final class Module implements RouteScope
 
     // #region Read
 
-    public function dir(): string
+    public function dir(string ...$segments): string
     {
-        return $this->dir;
+        return $this->append($this->dir, $segments);
+    }
+
+    /**
+     * The application paths, available to configuration when the module is loaded by an App.
+     *
+     * This is configuration context, never service access: services still come
+     * from the definitions or the container factories that receive them.
+     */
+    public function paths(): Paths
+    {
+        if ($this->paths === null) {
+            throw new LogicException("Module '{$this->name}' is not attached to an application: paths are available when loaded by App");
+        }
+
+        return $this->paths;
     }
 
     public function name(): string
@@ -344,14 +361,14 @@ final class Module implements RouteScope
         return $this->dir . '/config.php';
     }
 
-    public function srcDir(): string
+    public function srcDir(string ...$segments): string
     {
-        return $this->dir . '/src';
+        return $this->append(Fs::join($this->dir, 'src'), $segments);
     }
 
-    public function templatesDir(): string
+    public function templatesDir(string ...$segments): string
     {
-        return $this->dir . '/templates';
+        return $this->append(Fs::join($this->dir, 'templates'), $segments);
     }
 
     public function hasTemplates(): bool
@@ -367,14 +384,22 @@ final class Module implements RouteScope
      * compiles, bundles, minifies, rewrites, or resolves frontend
      * dependencies.
      */
-    public function assetsDir(): string
+    public function assetsDir(string ...$segments): string
     {
-        return $this->dir . '/assets';
+        return $this->append(Fs::join($this->dir, 'assets'), $segments);
     }
 
     public function hasAssets(): bool
     {
         return is_dir($this->assetsDir());
+    }
+
+    /**
+     * @param array<array-key,string> $segments
+     */
+    private function append(string $root, array $segments): string
+    {
+        return $segments === [] ? $root : Fs::join($root, ...array_values($segments));
     }
 
     // #endregion

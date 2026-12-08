@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Kaly\Tests;
 
 use Kaly\Core\Module;
+use Kaly\Core\Paths;
+use Kaly\Util\Fs;
+use LogicException;
 use PHPUnit\Framework\TestCase;
 
 class ModuleTest extends TestCase
@@ -33,5 +36,34 @@ class ModuleTest extends TestCase
 
         $this->assertSame($expected, $names);
         $this->assertNotEmpty($names);
+    }
+
+    public function testStandaloneModuleHasNoApplicationPaths(): void
+    {
+        $module = new Module(__DIR__ . '/modules/TestModule');
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('not attached to an application');
+        $module->paths();
+    }
+
+    public function testModuleKeepsTheApplicationPathsItWasLoadedWith(): void
+    {
+        $paths = new Paths(sys_get_temp_dir() . '/kaly-module-paths');
+        $module = new Module(__DIR__ . '/modules/TestModule', $paths);
+
+        $this->assertSame($paths, $module->paths());
+    }
+
+    public function testModuleDirectoriesAcceptPathSegments(): void
+    {
+        $module = new Module(__DIR__ . '/modules/TestModule');
+        $dir = Fs::dir(__DIR__ . '/modules/TestModule');
+
+        $this->assertSame($dir, $module->dir());
+        $this->assertSame(Fs::join($dir, 'data', 'blog.sqlite'), $module->dir('data', 'blog.sqlite'));
+        $this->assertSame(Fs::join($dir, 'src', 'Controller'), $module->srcDir('Controller'));
+        $this->assertSame(Fs::join($dir, 'templates', 'posts', 'index.phtml'), $module->templatesDir('posts', 'index.phtml'));
+        $this->assertSame(Fs::join($dir, 'assets', 'css', 'blog.css'), $module->assetsDir('css', 'blog.css'));
     }
 }

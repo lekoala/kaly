@@ -75,6 +75,23 @@ one request -> one context -> the whole cycle -> one response
 See [Runtime](runtime.md) for the rules this relies on: Kaly is an HTTP
 framework, not an execution runtime.
 
+## Application paths
+
+`Kaly\Core\Paths` describes the conventional application directories. Its methods
+return the current directory without arguments and accept optional path segments:
+
+```php
+$paths->base();                         // the application base
+$paths->base('data', 'blog.sqlite');
+$paths->temp('cache');
+$paths->resources('lang', 'fr.json');
+```
+
+Infrastructure services receive `Paths` by constructor. A module `config.php`
+runs before the container binding exists, so it reads the same object through
+`$module->paths()` instead. The public `$paths->base` property remains available;
+prefer the methods when joining segments.
+
 ## PHP error handling
 
 By default, `boot()` owns PHP's global error handling: it sets

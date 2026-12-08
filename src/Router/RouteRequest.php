@@ -24,6 +24,7 @@ final readonly class RouteRequest
      * @param string $module The module namespace
      * @param array<string,true> $ownedActions Canonical controller actions owned by explicit routing, ignored by the convention
      * @param bool $localeExplicit Whether the routing imposes `$locale`, as opposed to the application default
+     * @param string|null $moduleId The decamelized module id, when the router knows it exactly
      */
     public function __construct(
         public ServerRequestInterface $request,
@@ -33,6 +34,7 @@ final readonly class RouteRequest
         public ?string $locale = null,
         public array $ownedActions = [],
         public bool $localeExplicit = false,
+        public ?string $moduleId = null,
     ) {}
 
     /**
@@ -43,7 +45,16 @@ final readonly class RouteRequest
      */
     public function withOwnedActions(array $ownedActions): self
     {
-        return new self($this->request, $this->segments, $this->prefix, $this->module, $this->locale, $ownedActions, $this->localeExplicit);
+        return new self(
+            $this->request,
+            $this->segments,
+            $this->prefix,
+            $this->module,
+            $this->locale,
+            $ownedActions,
+            $this->localeExplicit,
+            $this->moduleId,
+        );
     }
 
     /**
@@ -52,7 +63,16 @@ final readonly class RouteRequest
      */
     public function withLocale(?string $locale, bool $localeExplicit = true): self
     {
-        return new self($this->request, $this->segments, $this->prefix, $this->module, $locale, $this->ownedActions, $localeExplicit);
+        return new self(
+            $this->request,
+            $this->segments,
+            $this->prefix,
+            $this->module,
+            $locale,
+            $this->ownedActions,
+            $localeExplicit,
+            $this->moduleId,
+        );
     }
 
     /**
@@ -99,6 +119,7 @@ final readonly class RouteRequest
             $this->locale,
             $this->module,
             $this->localeExplicit,
+            $this->moduleId,
         );
     }
 }

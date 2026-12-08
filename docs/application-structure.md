@@ -444,9 +444,11 @@ error status; Kaly preserves the exception's status and headers. There is no
 implicit error-template naming convention: the application chooses its module,
 templates and renderer.
 
-Error views pass through `Kaly\Core\ViewResponder`, just like controller views.
-They receive `i18n`, `url`, `asset`, `auth`, `csrf` and `csp`, bound to the current
-request. The kaly-tpl adapter also passes these helpers to layouts and partials.
+Error views pass through `Kaly\Core\ViewResponder` with the same request
+capabilities as controller views, but without module-first template inference:
+their plain names stay application-level. They receive `i18n`, `url`, `asset`,
+`auth`, `csrf` and `csp`, bound to the current request. The kaly-tpl adapter also
+passes these helpers to layouts and partials.
 Reading authentication or the CSRF field name does not create a session.
 Requesting a CSRF token can create one, as in an ordinary view.
 

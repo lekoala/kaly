@@ -164,8 +164,8 @@ over throwing and allows partial output.
 Use `Fs::join(string ...$segments)` to compose filesystem paths:
 
 ```php
-$databaseFile = Fs::join($paths->resources(), 'database.sqlite');
-Fs::ensureDir(Fs::join($paths->publicDir(), 'uploads'), 0o775);
+$databaseFile = $paths->resources('database.sqlite');
+Fs::ensureDir($paths->publicDir('uploads'), 0o775);
 ```
 
 `join()` ignores empty strings, preserves `"0"` and filesystem roots (Unix,

@@ -4,6 +4,26 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## Unreleased: default kaly-tpl renderer and module-first view names
+
+When `lekoala/kaly-tpl` is installed, Kaly now binds it as the default
+`RendererInterface` unless the application binds one explicitly. Applications that
+already configure Latte, Twig or kaly-tpl keep their renderer; no migration is
+needed. To opt out without choosing another engine, bind your own
+`RendererInterface` implementation.
+
+Unnamespaced controller view names now belong to the module that owns the route:
+`View::of('page')` in the `Shop` module renders `@shop/page`. There is no silent
+fallback to a same-named root template; a missing module template is an error. If a
+module controller intentionally rendered a shared root template, move that template
+into a module namespace and reference it explicitly (for example `@app/page`).
+Template names used inside templates (layouts and includes) remain engine-resolved;
+use namespaced references such as `@shop/layout` in multi-module applications.
+
+Module configs can now use `$module->paths()` instead of container factories only
+to reach `Paths`. The container `Paths` binding is unchanged. Module directory
+accessors also accept optional path segments, matching `Paths`.
+
 ## Unreleased: strict dotenv parsing
 
 `Env::parse()` no longer delegates to PHP's INI parser. The native parser truncated

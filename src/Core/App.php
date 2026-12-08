@@ -46,6 +46,8 @@ use Kaly\Router\TrailingSlash;
 use Kaly\Util\Env;
 use Kaly\Util\Fs;
 use Kaly\Util\Json;
+use Kaly\View\Adapter\KalyTplRenderer;
+use Kaly\View\RendererInterface;
 use LogicException;
 use Psr\Clock\ClockInterface;
 use Psr\Container\ContainerInterface;
@@ -612,8 +614,9 @@ final class App implements RequestHandlerInterface
 
     /**
      * Modules first (by priority), then the framework registrations and
-     * defaults, then the configure hooks as the last explicit pass before
-     * the lock. Locked once built.
+     * defaults, then the configure hooks as the last explicit pass. The
+     * zero-configuration renderer fills any remaining renderer gap after
+     * those explicit choices. Locked once built.
      */
     private function buildDefinitions(): Definitions
     {
@@ -775,6 +778,19 @@ final class App implements RequestHandlerInterface
         // while set()/bind() declare something new.
         $this->hooks->configure($definitions);
 
+        // kaly-tpl is the zero-configuration renderer once installed. The
+        // default comes after the explicit passes, so it only fills a gap and
+        // never conflicts with a module or configure() choice.
+        if (!$definitions->has(RendererInterface::class) && class_exists('Kaly\\Tpl\\ViewEngine') && $this->supportsKalyTplNamespaces()) {
+            $viewsPath = $this->defaultViewsPath();
+            $debug = $this->isDebug();
+            $definitions->set(RendererInterface::class, static function () use ($viewsPath, $debug): KalyTplRenderer {
+                $engine = new \Kaly\Tpl\ViewEngine($viewsPath);
+                $engine->debug($debug);
+                return new KalyTplRenderer($engine);
+            });
+        }
+
         $this->assertUnambiguousAssetSources($definitions, $defaultAssetSources);
 
         if ($definitions->has(ErrorViewInterface::class) && !$definitions->has(ErrorPageInterface::class)) {
@@ -782,6 +798,41 @@ final class App implements RequestHandlerInterface
         }
 
         return $definitions->lock();
+    }
+
+    /**
+     * kaly-tpl template namespaces are ASCII. A module id outside that alphabet
+     * cannot be registered at all: keep the historical no-renderer behavior
+     * instead of letting the optional default make the whole application fail
+     * to boot.
+     */
+    private function supportsKalyTplNamespaces(): bool
+    {
+        foreach ($this->modules as $module) {
+            if ($module->hasTemplates() && !preg_match('/^[A-Za-z_][A-Za-z0-9_.-]*$/', $module->id())) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Unnamespaced templates of the zero-configuration renderer resolve first
+     * against the module of the route. Their engine root is the templates
+     * folder of the module mounted on '/', so a single-module application can
+     * compose layouts and partials without repeating that path; otherwise the
+     * existing application base is only a neutral fallback root.
+     */
+    private function defaultViewsPath(): string
+    {
+        foreach ($this->modules as $module) {
+            if ($module->hasTemplates() && in_array('/', $module->getMount(), true)) {
+                return $module->templatesDir();
+            }
+        }
+
+        return $this->paths->base();
     }
 
     /**
@@ -800,7 +851,7 @@ final class App implements RequestHandlerInterface
         $modules = [];
         $order = 0;
         foreach (Module::findModulesInDir($this->paths->modules()) as $file) {
-            $module = Module::fromConfig($file);
+            $module = Module::fromConfig($file, $this->paths);
 
             // If not configured in composer, autoload files in module
             $srcDir = $module->srcDir();

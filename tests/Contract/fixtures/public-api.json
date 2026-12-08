@@ -464,17 +464,17 @@
             "Kaly\\Router\\RouteScope"
         ],
         "methods": {
-            "__construct": "public function __construct(string $dir)",
-            "assetsDir": "public function assetsDir(): string",
+            "__construct": "public function __construct(string $dir, ?Kaly\\Core\\Paths $paths = null)",
+            "assetsDir": "public function assetsDir(string ...$segments): string",
             "autoloadFiles": "public function autoloadFiles(): void",
             "claim": "public function claim(array|string $prefix, Closure $routes): Kaly\\Core\\Module // @param string|array<string,string> $prefix",
             "claims": "public function claims(): array // @return list<array{prefix:array<string,string>,routes:RoutesDeclaration}>",
             "configPath": "public function configPath(): string",
             "definitions": "public function definitions(): Kaly\\Di\\Definitions",
-            "dir": "public function dir(): string",
+            "dir": "public function dir(string ...$segments): string",
             "findModulesInDir": "public static function findModulesInDir(string $dir): array // @return array<string>",
             "freeze": "public function freeze(): void",
-            "fromConfig": "public static function fromConfig(string $file): Kaly\\Core\\Module",
+            "fromConfig": "public static function fromConfig(string $file, ?Kaly\\Core\\Paths $paths = null): Kaly\\Core\\Module",
             "getMount": "public function getMount(): array // @return array<string,string>",
             "getNamespace": "public function getNamespace(): string",
             "getPriority": "public function getPriority(): ?int",
@@ -492,12 +492,13 @@
             "mount": "public function mount(array|string $segment): Kaly\\Core\\Module // @param string|array<string,string> $segment",
             "name": "public function name(): string",
             "namespace": "public function namespace(string $namespace): Kaly\\Core\\Module",
+            "paths": "public function paths(): Kaly\\Core\\Paths",
             "priority": "public function priority(int $priority): Kaly\\Core\\Module",
             "resolver": "public function resolver(Kaly\\Router\\ResolverInterface|string $resolver, int $priority = 0): Kaly\\Core\\Module // @param ResolverInterface|class-string<ResolverInterface> $resolver",
             "resolvers": "public function resolvers(): array // @return list<array{priority:int,resolver:ResolverInterface|class-string<ResolverInterface>|RoutesDeclaration}>",
             "routes": "public function routes(Closure $routes): Kaly\\Core\\Module",
-            "srcDir": "public function srcDir(): string",
-            "templatesDir": "public function templatesDir(): string",
+            "srcDir": "public function srcDir(string ...$segments): string",
+            "templatesDir": "public function templatesDir(string ...$segments): string",
             "whenAllLoaded": "public function whenAllLoaded(Closure $callback): Kaly\\Core\\Module",
             "withoutConventionRouting": "public function withoutConventionRouting(): Kaly\\Core\\Module"
         }
@@ -519,13 +520,14 @@
         },
         "methods": {
             "__construct": "public function __construct(string $base)",
-            "assets": "public function assets(): string",
+            "assets": "public function assets(string ...$segments): string",
+            "base": "public function base(string ...$segments): string",
             "ensureAll": "public function ensureAll(): void",
-            "logs": "public function logs(): string",
-            "modules": "public function modules(): string",
-            "publicDir": "public function publicDir(): string",
-            "resources": "public function resources(): string",
-            "temp": "public function temp(): string",
+            "logs": "public function logs(string ...$segments): string",
+            "modules": "public function modules(string ...$segments): string",
+            "publicDir": "public function publicDir(string ...$segments): string",
+            "resources": "public function resources(string ...$segments): string",
+            "temp": "public function temp(string ...$segments): string",
             "tempFor": "public function tempFor(object|string $name): string"
         }
     },
@@ -568,7 +570,7 @@
         ],
         "methods": {
             "__construct": "public function __construct(Kaly\\I18n\\TranslatorInterface $translator, Psr\\Http\\Message\\ResponseFactoryInterface $responseFactory, Psr\\Http\\Message\\StreamFactoryInterface $streamFactory, Kaly\\Router\\RouterInterface $router, ?Kaly\\View\\RendererInterface $renderer = null, ?Kaly\\Asset\\AssetsInterface $assets = null, ?Kaly\\Http\\Csrf\\Csrf $csrf = null, Kaly\\I18n\\LocaleResolver $localeResolver = Kaly\\I18n\\LocaleResolver)",
-            "respond": "public function respond(Kaly\\View\\View $view, Kaly\\Core\\HttpContext $ctx): Psr\\Http\\Message\\ResponseInterface"
+            "respond": "public function respond(Kaly\\View\\View $view, Kaly\\Core\\HttpContext $ctx, bool $moduleFirst = true): Psr\\Http\\Message\\ResponseInterface"
         }
     },
     "Kaly\\Core\\ViolationMessageResolver": {
@@ -1722,11 +1724,12 @@
             "localeExplicit": "public readonly bool $localeExplicit",
             "middlewares": "public readonly array $middlewares",
             "module": "public readonly ?string $module",
+            "moduleId": "public readonly ?string $moduleId",
             "name": "public readonly ?string $name",
             "params": "public readonly array $params"
         },
         "methods": {
-            "__construct": "public function __construct(string $controller, string $action = Kaly\\Router\\RouterInterface::FALLBACK_ACTION, array $params = [], array $bindings = [], ?string $name = null, array $middlewares = [], ?string $inputClass = null, ?string $locale = null, ?string $module = null, bool $localeExplicit = true) // @param class-string $controller; @param array<int<0,max>|string,mixed> $params; @param array<string,mixed> $bindings; @param class-string<RequestInput>|null $inputClass; @param list<class-string> $middlewares",
+            "__construct": "public function __construct(string $controller, string $action = Kaly\\Router\\RouterInterface::FALLBACK_ACTION, array $params = [], array $bindings = [], ?string $name = null, array $middlewares = [], ?string $inputClass = null, ?string $locale = null, ?string $module = null, bool $localeExplicit = true, ?string $moduleId = null) // @param class-string $controller; @param array<int<0,max>|string,mixed> $params; @param array<string,mixed> $bindings; @param class-string<RequestInput>|null $inputClass; @param list<class-string> $middlewares",
             "moduleOf": "public static function moduleOf(string $controller): ?string",
             "withMiddlewares": "public function withMiddlewares(array $middlewares): Kaly\\Router\\Route // @param list<class-string> $middlewares"
         }
@@ -1804,13 +1807,14 @@
             "locale": "public readonly ?string $locale",
             "localeExplicit": "public readonly bool $localeExplicit",
             "module": "public readonly string $module",
+            "moduleId": "public readonly ?string $moduleId",
             "ownedActions": "public readonly array $ownedActions",
             "prefix": "public readonly string $prefix",
             "request": "public readonly Psr\\Http\\Message\\ServerRequestInterface $request",
             "segments": "public readonly array $segments"
         },
         "methods": {
-            "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request, array $segments, string $prefix, string $module, ?string $locale = null, array $ownedActions = [], bool $localeExplicit = false) // @param list<string> $segments; @param array<string,true> $ownedActions",
+            "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request, array $segments, string $prefix, string $module, ?string $locale = null, array $ownedActions = [], bool $localeExplicit = false, ?string $moduleId = null) // @param list<string> $segments; @param array<string,true> $ownedActions",
             "method": "public function method(): string",
             "path": "public function path(): string",
             "route": "public function route(string $controller, string $action = Kaly\\Router\\RouterInterface::FALLBACK_ACTION, array $params = [], array $bindings = [], ?string $name = null, array $middlewares = [], ?string $inputClass = null): Kaly\\Router\\Route // @param class-string $controller; @param array<int<0,max>|string,mixed> $params; @param array<string,mixed> $bindings; @param list<class-string> $middlewares; @param class-string<\\Kaly\\Http\\Input\\RequestInput>|null $inputClass",

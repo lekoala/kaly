@@ -18,6 +18,7 @@ use Kaly\I18n\TranslatorInterface;
 use Kaly\Router\RouterInterface;
 use Kaly\Router\UrlView;
 use Kaly\View\RendererInterface;
+use Kaly\View\TemplateLocatorInterface;
 use Kaly\View\View;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -40,11 +41,15 @@ final class ViewResponder
         $this->csrf ??= new Csrf();
     }
 
-    public function respond(View $view, HttpContext $ctx): ResponseInterface
+    /**
+     * Controller views resolve module-first; application error views opt out
+     * because their selector is independent of the route that failed.
+     */
+    public function respond(View $view, HttpContext $ctx, bool $moduleFirst = true): ResponseInterface
     {
         $start = $ctx->profile() !== null ? hrtime(true) : null;
         try {
-            return $this->renderResponse($view, $ctx);
+            return $this->renderResponse($view, $ctx, $moduleFirst);
         } finally {
             if ($start !== null) {
                 $ctx->profile()?->record('view', hrtime(true) - $start);
@@ -52,10 +57,12 @@ final class ViewResponder
         }
     }
 
-    private function renderResponse(View $view, HttpContext $ctx): ResponseInterface
+    private function renderResponse(View $view, HttpContext $ctx, bool $moduleFirst): ResponseInterface
     {
         if ($this->renderer === null) {
-            throw new Ex('A View was returned but no renderer is configured: bind a Kaly\View\RendererInterface implementation');
+            throw new Ex(
+                'A View was returned but no renderer is configured: install lekoala/kaly-tpl for the default renderer or bind a Kaly\View\RendererInterface implementation',
+            );
         }
         $renderer = $this->renderer;
         if (!$ctx->hasLocale()) {
@@ -77,10 +84,37 @@ final class ViewResponder
         $shared = $environment->variables();
         $this->assertNoReservedVariable($view->data, $shared);
 
+        $template = $moduleFirst ? $this->resolveTemplate($view->template, $ctx) : $view->template;
+
         return $this->responseFactory
             ->createResponse($view->status)
             ->withHeader('Content-Type', ContentType::HTML)
-            ->withBody($this->streamFactory->createStream($renderer->render($view->template, $view->data, $shared)));
+            ->withBody($this->streamFactory->createStream($renderer->render($template, $view->data, $shared)));
+    }
+
+    /**
+     * Unnamespaced controller views belong to the rendering module.
+     * Explicitly namespaced templates and route-less renders keep their name:
+     * without a route there is no module context to infer. When the renderer
+     * cannot locate templates, resolution stays entirely engine-owned.
+     */
+    private function resolveTemplate(string $template, HttpContext $ctx): string
+    {
+        if (
+            str_starts_with($template, '@')
+            || str_contains($template, '::')
+            || !$this->renderer instanceof TemplateLocatorInterface
+            || !$ctx->hasRoute()
+        ) {
+            return $template;
+        }
+
+        $moduleId = $ctx->route()->moduleId;
+        if ($moduleId === null || $moduleId === '') {
+            return $template;
+        }
+
+        return '@' . $moduleId . '/' . $template;
     }
 
     /**
