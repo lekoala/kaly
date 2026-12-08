@@ -29,8 +29,8 @@ applied after module configuration and `App::configure()`, so an explicit choice
 always wins. Without any renderer, returning a `View` throws and the exception
 points to `composer require lekoala/kaly-tpl`.
 
-kaly-tpl namespaces use ASCII letters, digits, `_`, `.` and `-`, and cannot start
-with a digit. If a module id with templates cannot be represented in that alphabet
+kaly-tpl namespaces start with an ASCII letter or `_`, followed by ASCII letters,
+digits, `_`, `.` or `-`. If a module id with templates cannot be represented in that alphabet
 (for example an accented id), Kaly leaves the renderer unbound rather than letting
 the optional default break application boot; use an ASCII-compatible module id or
 bind another renderer explicitly.
