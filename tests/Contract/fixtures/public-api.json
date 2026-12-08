@@ -1680,13 +1680,6 @@
             "isAdmissible": "public static function isAdmissible(ReflectionMethod $method): bool"
         }
     },
-    "Kaly\\Router\\ModuleNamespaceResolverInterface": {
-        "kind": "interface",
-        "extends": [],
-        "methods": {
-            "moduleId": "abstract public function moduleId(string $namespace): ?string"
-        }
-    },
     "Kaly\\Router\\RedirectUris": {
         "kind": "class",
         "modifiers": [
@@ -1849,7 +1842,6 @@
             "final"
         ],
         "implements": [
-            "Kaly\\Router\\ModuleNamespaceResolverInterface",
             "Kaly\\Router\\RouterInterface"
         ],
         "methods": {
@@ -1858,7 +1850,6 @@
             "getLocales": "public function getLocales(): array // @return list<string>",
             "getMounts": "public function getMounts(): array // @return array<string,array<string,string>>",
             "match": "public function match(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Router\\Route",
-            "moduleId": "public function moduleId(string $namespace): ?string",
             "url": "public function url(string $name, array $params = [], ?string $locale = null): string",
             "urlFor": "public function urlFor(array|string $handler, array $params = [], ?string $locale = null): string"
         }

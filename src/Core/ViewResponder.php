@@ -15,7 +15,6 @@ use Kaly\Http\Csrf\CsrfView;
 use Kaly\I18n\LocaleResolver;
 use Kaly\I18n\LocalizedTranslator;
 use Kaly\I18n\TranslatorInterface;
-use Kaly\Router\ModuleNamespaceResolverInterface;
 use Kaly\Router\RouterInterface;
 use Kaly\Router\UrlView;
 use Kaly\Util\Str;
@@ -113,14 +112,10 @@ final class ViewResponder
 
         $route = $ctx->route();
         $moduleId = $route->moduleId;
-        if ($moduleId === null && $route->module !== null) {
-            $moduleId = $this->router instanceof ModuleNamespaceResolverInterface ? $this->router->moduleId($route->module) : null;
-            // A custom RouterInterface may not expose its exact module map. Only
-            // the conventional single-segment spelling (`Shop` => `shop`) can be
-            // derived safely; a nested custom namespace never guesses a module id.
-            if ($moduleId === null && !str_contains($route->module, '\\')) {
-                $moduleId = Str::decamelize($route->module);
-            }
+        if ($moduleId === null && $route->module !== null && !str_contains($route->module, '\\')) {
+            // A custom route without an exact id can only use the conventional
+            // single-segment spelling (`Shop` => `shop`) safely.
+            $moduleId = Str::decamelize($route->module);
         }
         if ($moduleId === null || $moduleId === '') {
             return $template;

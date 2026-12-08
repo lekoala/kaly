@@ -29,7 +29,7 @@ use Psr\Http\Message\ServerRequestInterface;
  * The router is a shared service built at boot: route tables are compiled on
  * their first use and kept in memory, the per-request state lives in locals.
  */
-final class Router implements RouterInterface, ModuleNamespaceResolverInterface
+final class Router implements RouterInterface
 {
     /**
      * @var array<string,RouteScope> By module id
@@ -95,11 +95,6 @@ final class Router implements RouterInterface, ModuleNamespaceResolverInterface
             $this->registerClaims($module);
         }
         usort($this->claims, static fn(array $a, array $b): int => count($b['segments']) <=> count($a['segments']));
-    }
-
-    public function moduleId(string $namespace): ?string
-    {
-        return $this->namespaces[$namespace] ?? null;
     }
 
     // #region Matching
