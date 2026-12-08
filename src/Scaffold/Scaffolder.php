@@ -23,7 +23,7 @@ use stdClass;
  */
 final class Scaffolder
 {
-    private const SERVE_SCRIPT = 'php -S 127.0.0.1:8000 -t public public/router.php';
+    private const SERVE_SCRIPT = '@php -S 127.0.0.1:8000 -t public public/index.php';
     private const COMPOSER_DUMP_AUTOLOAD = 'composer dump-autoload --no-interaction --no-scripts';
 
     private string $baseDir;
@@ -50,7 +50,6 @@ final class Scaffolder
         foreach ([
             'bootstrap.php' => 'app/bootstrap.php',
             'public/index.php' => 'app/public/index.php',
-            'public/router.php' => 'app/public/router.php',
             'modules/App/config.php' => 'app/modules/App/config.php',
             'modules/App/src/Controller/IndexController.php' => 'app/modules/App/src/Controller/IndexController.php',
             '.env' => 'app/env',
