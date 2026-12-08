@@ -340,10 +340,15 @@ final class Scaffolder
         }
         $modifiers = DIRECTORY_SEPARATOR === '\\' ? 'i' : '';
         $pathPatterns = ['~(?<![\\w/\\\\.-])(?:\\./)?' . preg_quote($path, '~') . '(?![\\w/\\\\.-])~' . $modifiers];
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $windowsPath = str_replace('/', '\\', $path);
+            $pathPatterns[] = '~(?<![\\w/\\\\.-])(?:\\.[\\/\\\\])?' . preg_quote($windowsPath, '~') . '(?![\\w/\\\\.-])~i';
+        }
         $absolutePath = Fs::join($this->baseDir, $path);
         $absolutePaths = [$absolutePath];
         if (DIRECTORY_SEPARATOR === '\\') {
             $absolutePaths[] = str_replace('\\', '/', $absolutePath);
+            $absolutePaths[] = str_replace('/', '\\', $absolutePath);
         }
         foreach (array_unique($absolutePaths) as $candidate) {
             $pathPatterns[] = '~(?<![\\w/\\\\.-])' . preg_quote($candidate, '~') . '(?![\\w/\\\\.-])~' . $modifiers;
