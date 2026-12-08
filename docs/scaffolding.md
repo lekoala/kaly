@@ -66,8 +66,11 @@ Script names use lowercase letters, digits and dashes in colon-separated
 segments. Colons become dashes in a flat `bin/` directory: `db:seed` becomes
 `bin/db-seed.php`. The scaffolder rejects empty segments, path traversal,
 filesystem-hostile characters and collisions such as `db:seed` versus
-`db-seed`. Existing unrelated Composer scripts and descriptions are preserved;
-conflicting entries stop the operation.
+`db-seed`. Composer event names, built-in command names and aliases already
+used in `scripts-aliases` are rejected because they cannot execute the generated
+script reliably. Existing unrelated Composer scripts and descriptions are
+preserved; conflicting entries stop the operation. Like `init`, `make:script`
+expects Composer's default `vendor` directory.
 
 The generated script declares arguments and handles `--help` before loading
 `bootstrap.php`, then constructs and boots the application explicitly. It is an

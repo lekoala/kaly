@@ -25,6 +25,75 @@ final class Scaffolder
 {
     private const SERVE_SCRIPT = '@php -S 127.0.0.1:8000 -t public public/index.php';
     private const COMPOSER_DUMP_AUTOLOAD = 'composer dump-autoload --no-interaction --no-scripts';
+    private const COMPOSER_SCRIPT_EVENTS = [
+        'pre-install-cmd',
+        'post-install-cmd',
+        'pre-update-cmd',
+        'post-update-cmd',
+        'pre-status-cmd',
+        'post-status-cmd',
+        'pre-autoload-dump',
+        'post-autoload-dump',
+        'post-root-package-install',
+        'post-create-project-cmd',
+        'pre-archive-cmd',
+        'post-archive-cmd',
+    ];
+    private const COMPOSER_COMMAND_NAMES = [
+        'about',
+        'archive',
+        'audit',
+        'browse',
+        'bump',
+        'cc',
+        'check-platform-reqs',
+        'clear-cache',
+        'clearcache',
+        'completion',
+        'composer',
+        'config',
+        'create-project',
+        'depends',
+        'diagnose',
+        'dump-autoload',
+        'dumpautoload',
+        'exec',
+        'fund',
+        'global',
+        'help',
+        'home',
+        'i',
+        'info',
+        'init',
+        'install',
+        'licenses',
+        'list',
+        'outdated',
+        'policy',
+        'prohibits',
+        'r',
+        'reinstall',
+        'remove',
+        'repo',
+        'repository',
+        'require',
+        'rm',
+        'run',
+        'run-script',
+        'search',
+        'self-update',
+        'selfupdate',
+        'show',
+        'status',
+        'suggests',
+        'u',
+        'uninstall',
+        'update',
+        'upgrade',
+        'validate',
+        'why',
+        'why-not',
+    ];
 
     private string $baseDir;
 
@@ -47,6 +116,8 @@ final class Scaffolder
         $this->assertDefaultVendorDir();
 
         $operations = [];
+        $indexTemplate = $this->template('app/public/index.php');
+        $legacyIndexTemplate = str_replace('/** @var \\Kaly\\Core\\App $app */' . "\n", '', $indexTemplate);
         foreach ([
             'bootstrap.php' => 'app/bootstrap.php',
             'public/index.php' => 'app/public/index.php',
@@ -55,7 +126,9 @@ final class Scaffolder
             '.env' => 'app/env',
             '.env.local' => 'app/env.local',
         ] as $target => $template) {
-            $this->addFileOperation($operations, $target, $this->template($template));
+            $content = $target === 'public/index.php' ? $indexTemplate : $this->template($template);
+            $compatibleContents = $target === 'public/index.php' ? [$legacyIndexTemplate] : [];
+            $this->addFileOperation($operations, $target, $content, $compatibleContents);
         }
 
         $this->addGitignoreOperation($operations);
@@ -108,6 +181,14 @@ final class Scaffolder
         if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*(?::[a-z0-9]+(?:-[a-z0-9]+)*)*$/D', $script) !== 1) {
             throw new Ex("Invalid script name '{$script}': use lowercase letters, numbers and dashes in colon-separated segments");
         }
+        if (in_array($script, self::COMPOSER_SCRIPT_EVENTS, true)) {
+            throw new Ex("Invalid script name '{$script}': Composer reserves it as a script event");
+        }
+        if (in_array($script, self::COMPOSER_COMMAND_NAMES, true)) {
+            throw new Ex("Invalid script name '{$script}': Composer already uses it as a command");
+        }
+        $this->assertComposerScriptAliasAvailable($script);
+        $this->assertDefaultVendorDir();
         if (!is_file($this->absolute('bootstrap.php'))) {
             throw new Ex("Cannot scaffold script '{$script}': bootstrap.php is missing; run vendor/bin/kaly init first");
         }
@@ -233,6 +314,19 @@ final class Scaffolder
         }
     }
 
+    private function assertComposerScriptAliasAvailable(string $script): void
+    {
+        $aliases = $this->composerData()->{'scripts-aliases'} ?? null;
+        if (!$aliases instanceof stdClass) {
+            return;
+        }
+        foreach (get_object_vars($aliases) as $target => $aliasList) {
+            if (is_array($aliasList) && in_array($script, $aliasList, true)) {
+                throw new Ex("Cannot scaffold script '{$script}': composer script '{$target}' already uses it as an alias");
+            }
+        }
+    }
+
     private function assertScriptPathAvailable(string $script, string $path): void
     {
         $scripts = $this->composerData()->scripts ?? null;
@@ -271,15 +365,17 @@ final class Scaffolder
 
     /**
      * @param list<ScaffoldOperation> $operations
+     * @param list<string> $compatibleContents
      */
-    private function addFileOperation(array &$operations, string $path, string $content): void
+    private function addFileOperation(array &$operations, string $path, string $content, array $compatibleContents = []): void
     {
         $filename = $this->absolute($path);
         if (is_link($filename)) {
             throw new Ex("Cannot scaffold '{$path}': a symbolic link already exists");
         }
         if (is_file($filename)) {
-            if (Fs::getFile($filename) === $content) {
+            $existingContent = Fs::getFile($filename);
+            if ($existingContent === $content || in_array($existingContent, $compatibleContents, true)) {
                 return;
             }
             throw new Ex("Cannot scaffold '{$path}': the file already exists with different content");

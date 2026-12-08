@@ -57,6 +57,20 @@ class ScaffolderTest extends TestCase
         $this->assertSame([], $scaffolder->planInit()->operations);
     }
 
+    public function testInitAcceptsThePreviouslyGeneratedFrontController(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        $scaffolder = new Scaffolder($this->dir, false);
+        $scaffolder->apply($scaffolder->planInit());
+
+        $index = Fs::getFile($this->dir . '/public/index.php');
+        $legacyIndex = str_replace('/** @var \\Kaly\\Core\\App $app */' . "\n", '', $index);
+        $this->assertNotSame($index, $legacyIndex);
+        Fs::putFile($this->dir . '/public/index.php', $legacyIndex);
+
+        $this->assertSame([], $scaffolder->planInit()->operations);
+    }
+
     public function testInitDryRunDoesNotWrite(): void
     {
         $this->writeComposer(['name' => 'test/app']);
@@ -162,6 +176,60 @@ class ScaffolderTest extends TestCase
 
         $this->expectException(Ex::class);
         (new Scaffolder($this->dir, false))->planScript($name);
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function reservedComposerScriptNames(): array
+    {
+        return [
+            'script event' => ['pre-autoload-dump', 'script event'],
+            'composer command' => ['install', 'command'],
+            'composer command alias' => ['run', 'command'],
+        ];
+    }
+
+    #[DataProvider('reservedComposerScriptNames')]
+    public function testMakeScriptRejectsReservedComposerNames(string $name, string $reason): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
+
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage($reason);
+        (new Scaffolder($this->dir, false))->planScript($name);
+    }
+
+    public function testMakeScriptRejectsAComposerScriptAliasCollision(): void
+    {
+        $this->writeComposer([
+            'name' => 'test/app',
+            'scripts' => [
+                'db:seed' => '@php bin/db-seed.php',
+            ],
+            'scripts-aliases' => [
+                'db:seed' => ['seed'],
+            ],
+        ]);
+        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
+
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage("composer script 'db:seed' already uses it as an alias");
+        (new Scaffolder($this->dir, false))->planScript('seed');
+    }
+
+    public function testMakeScriptRejectsACustomVendorDirectory(): void
+    {
+        $this->writeComposer([
+            'name' => 'test/app',
+            'config' => [
+                'vendor-dir' => 'custom-vendor',
+            ],
+        ]);
+        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
+
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage('custom Composer vendor-dir');
+        (new Scaffolder($this->dir, false))->planScript('db:seed');
     }
 
     public function testMakeScriptRequiresTheApplicationBootstrap(): void
@@ -448,8 +516,8 @@ class ScaffolderTest extends TestCase
         $autoload = var_export(dirname(__DIR__) . '/vendor/autoload.php', true);
         $bootstrap = Fs::getFile($this->dir . '/bootstrap.php');
         $bootstrap = str_replace(
-            "require_once __DIR__ . '/vendor/autoload.php';",
-            'require_once ' . $autoload . ";\nrequire_once __DIR__ . '/vendor/autoload.php';",
+            "require __DIR__ . '/vendor/autoload.php';",
+            'require ' . $autoload . ";\nrequire __DIR__ . '/vendor/autoload.php';",
             $bootstrap,
         );
         Fs::putFile($this->dir . '/bootstrap.php', $bootstrap);
