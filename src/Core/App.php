@@ -699,7 +699,7 @@ final class App implements RequestHandlerInterface
         // The public directory is a scalar, so FileServer::class resolves out
         // of the box while the PSR factories it needs stay autowired.
         if (!array_key_exists('publicDir', $definitions->parametersFor(FileServer::class))) {
-            $definitions->parameter(FileServer::class, 'publicDir', $this->paths->publicDir());
+            $definitions->parameter(FileServer::class, 'publicDir', $this->paths->public());
         }
 
         // Asset sources use one immutable registry shared by url generation,
@@ -715,13 +715,13 @@ final class App implements RequestHandlerInterface
         // on /_assets), the production version falls back to
         // APP_ASSETS_VERSION then public/assets/.version, lazily.
         if (!array_key_exists('publicDir', $definitions->parametersFor(Assets::class))) {
-            $definitions->parameter(Assets::class, 'publicDir', $this->paths->publicDir());
+            $definitions->parameter(Assets::class, 'publicDir', $this->paths->public());
         }
         if (!array_key_exists('dev', $definitions->parametersFor(Assets::class))) {
             $definitions->parameter(Assets::class, 'dev', $this->debug);
         }
         if (!array_key_exists('publicDir', $definitions->parametersFor(AssetPublisher::class))) {
-            $definitions->parameter(AssetPublisher::class, 'publicDir', $this->paths->publicDir());
+            $definitions->parameter(AssetPublisher::class, 'publicDir', $this->paths->public());
         }
 
         // A debug logger (null logger if debug is disabled) if none is provided.

@@ -4,6 +4,18 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## Unreleased: homogeneous `Paths` method names
+
+`Paths::publicDir()` is renamed to `Paths::public()`. The `Dir` suffix implied a
+different contract from `modules()`, `resources()` and the other path methods
+even though they all return conventional paths derived from the base path and
+the variadic methods accept optional file or directory segments. No alias is
+kept before 1.0.
+
+Replace `$paths->publicDir()` with `$paths->public()`, and
+`$paths->publicDir(...$segments)` with `$paths->public(...$segments)`. Constructor
+parameters named `$publicDir` in lower-level services are unchanged.
+
 ## Unreleased: default kaly-tpl renderer and module-first view names
 
 When `lekoala/kaly-tpl` is installed, Kaly now binds it as the default
@@ -1119,7 +1131,7 @@ App::create(dirname(__DIR__))->run();
 | --- | --- |
 | `setDebug()` / `getDebug()` | `debug()` / `isDebug()` |
 | `getBooted()` | `isBooted()` |
-| `getBaseDir()`, `getPublicDir()`, `getTempDir()`, `getTempDirFor()`, `getModulesDir()`, `getResourcesDir()` | `paths()->base`, `paths()->publicDir()`, `paths()->temp()`, `paths()->tempFor()`, `paths()->modules()`, `paths()->resources()` |
+| `getBaseDir()`, `getPublicDir()`, `getTempDir()`, `getTempDirFor()`, `getModulesDir()`, `getResourcesDir()` | `paths()->base`, `paths()->public()`, `paths()->temp()`, `paths()->tempFor()`, `paths()->modules()`, `paths()->resources()` |
 | `App::FOLDER_*` constants | `Paths::MODULES`, `Paths::PUBLIC`, `Paths::TEMP`, `Paths::RESOURCES` |
 | `getCache()`, `cachedData()`, `App::APP_CACHE` | removed: inject a `CacheInterface` |
 | `getRequestHandler()` | removed: `getKernel()` |

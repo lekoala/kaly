@@ -124,7 +124,7 @@ A build step publishes the sources to an immutable versioned directory:
 
 ```php
 // bin/build.php
-$publisher = new AssetPublisher($sources, $paths->publicDir());
+$publisher = new AssetPublisher($sources, $paths->public());
 $publisher->publish();
 ```
 

@@ -83,6 +83,7 @@ return the current directory without arguments and accept optional path segments
 ```php
 $paths->base();                         // the application base
 $paths->base('data', 'blog.sqlite');
+$paths->public('uploads', 'avatar.png');
 $paths->temp('cache');
 $paths->resources('lang', 'fr.json');
 ```

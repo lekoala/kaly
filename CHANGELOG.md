@@ -8,6 +8,9 @@
   belong to the rendering module (`View::of('page')` renders `@shop/page`) when the
   renderer can locate templates, with explicit namespaces unchanged and no silent
   fallback to a same-named root template.
+- **Breaking:** `Paths::publicDir()` is renamed to `Paths::public()` so all
+  conventional path methods share the same naming contract, including optional
+  file segments. No alias is kept before 1.0; see [the migration guide](UPGRADE.md).
 - Modules loaded by an `App` expose their application paths through
   `Module::paths()`. `Paths` gains `base()` and optional path segments on its
   directory methods (`base('data', 'blog.sqlite')`, `temp('cache')`,

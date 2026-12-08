@@ -21,7 +21,7 @@ use Kaly\Util\Fs;
  * composer script, CI), never a runtime operation and never a framework CLI:
  *
  * ```php
- * $publisher = new AssetPublisher($sources, $paths->publicDir());
+ * $publisher = new AssetPublisher($sources, $paths->public());
  * $publisher->publish();
  * ```
  *
