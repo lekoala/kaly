@@ -336,15 +336,27 @@ final class Scaffolder
         if (!$scripts instanceof stdClass) {
             return;
         }
-        $pathPattern = '~(?<![\\w/\\\\.-])(?:\\./)?' . preg_quote($path, '~') . '(?![\\w/\\\\.-])~';
+        $modifiers = DIRECTORY_SEPARATOR === '\\' ? 'i' : '';
+        $pathPatterns = ['~(?<![\\w/\\\\.-])(?:\\./)?' . preg_quote($path, '~') . '(?![\\w/\\\\.-])~' . $modifiers];
+        $absolutePath = Fs::join($this->baseDir, $path);
+        $absolutePaths = [$absolutePath];
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $absolutePaths[] = str_replace('\\', '/', $absolutePath);
+        }
+        foreach (array_unique($absolutePaths) as $candidate) {
+            $pathPatterns[] = '~(?<![\\w/\\\\.-])' . preg_quote($candidate, '~') . '(?![\\w/\\\\.-])~' . $modifiers;
+        }
+
         foreach (get_object_vars($scripts) as $existing => $command) {
             $existing = (string) $existing;
             if ($existing === $script) {
                 continue;
             }
             foreach ($this->composerCommandStrings($command) as $commandString) {
-                if (preg_match($pathPattern, $commandString) === 1) {
-                    throw new Ex("Cannot scaffold script '{$script}': composer script '{$existing}' already uses '{$path}'");
+                foreach ($pathPatterns as $pathPattern) {
+                    if (preg_match($pathPattern, $commandString) === 1) {
+                        throw new Ex("Cannot scaffold script '{$script}': composer script '{$existing}' already uses '{$path}'");
+                    }
                 }
             }
         }

@@ -304,6 +304,21 @@ class ScaffolderTest extends TestCase
         (new Scaffolder($this->dir, false))->planScript('db-seed');
     }
 
+    public function testMakeScriptDetectsFilenameCollisionsThroughAnAbsoluteComposerPath(): void
+    {
+        $this->writeComposer([
+            'name' => 'test/app',
+            'scripts' => [
+                'db:seed' => '@php ' . $this->dir . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'db-seed.php',
+            ],
+        ]);
+        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
+
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage("composer script 'db:seed' already uses 'bin/db-seed.php'");
+        (new Scaffolder($this->dir, false))->planScript('db-seed');
+    }
+
     public function testMakeScriptAllowsANestedComposerPathThatMerelyContainsTheGeneratedPath(): void
     {
         $this->writeComposer([
