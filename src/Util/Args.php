@@ -220,10 +220,13 @@ final class Args
      */
     private static function rows(array $rows): array
     {
-        $width = max(0, ...array_map(strlen(...), array_keys($rows)));
+        $width = 0;
+        foreach (array_keys($rows) as $name) {
+            $width = max($width, strlen((string) $name));
+        }
         $lines = [];
         foreach ($rows as $name => $description) {
-            $lines[] = '  ' . str_pad($name, $width) . ($description === '' ? '' : '  ' . $description);
+            $lines[] = '  ' . str_pad((string) $name, $width) . ($description === '' ? '' : '  ' . $description);
         }
         return $lines;
     }
@@ -238,13 +241,14 @@ final class Args
     {
         $selfDocumenting = $description !== '' || self::hasDescriptions($flags) || self::hasDescriptions($values) || $positionals !== [];
         $flagDescriptions = self::descriptions($flags);
-        if ($selfDocumenting && !array_key_exists('help', $flagDescriptions)) {
+        $valueDescriptions = self::descriptions($values);
+        if ($selfDocumenting && !array_key_exists('help', $flagDescriptions) && !array_key_exists('help', $valueDescriptions)) {
             $flagDescriptions['help'] = 'Show this help';
         } elseif (($flagDescriptions['help'] ?? null) === '') {
             $flagDescriptions['help'] = 'Show this help';
         }
 
-        return [$flagDescriptions, self::descriptions($values), self::descriptions($positionals)];
+        return [$flagDescriptions, $valueDescriptions, self::descriptions($positionals)];
     }
 
     /**

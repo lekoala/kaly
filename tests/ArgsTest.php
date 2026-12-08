@@ -146,6 +146,22 @@ class ArgsTest extends TestCase
         $this->assertStringContainsString('--help  Display command usage', $args->usage());
     }
 
+    public function testHelpCanBeDeclaredAsAValueOption(): void
+    {
+        $args = Args::parse(['bin/import.php', '--help', 'topic'], values: ['help' => 'Help topic'], description: 'Import data');
+
+        $this->assertSame('topic', $args->value('help'));
+        $this->assertStringContainsString('--help <help>  Help topic', $args->usage());
+    }
+
+    public function testNumericPositionalNamesGenerateUsage(): void
+    {
+        $args = Args::parse(['bin/import.php'], positionals: ['2026']);
+
+        $this->assertStringContainsString('<2026>', $args->usage());
+        $this->assertStringContainsString('  2026', $args->usage());
+    }
+
     public function testInvalidPositionalNameIsAProgrammingError(): void
     {
         $this->expectException(\Kaly\Ex::class);
