@@ -8,8 +8,9 @@ how to migrate.
 
 `Paths::publicDir()` is renamed to `Paths::public()`. The `Dir` suffix implied a
 different contract from `modules()`, `resources()` and the other path methods
-even though they all return conventional absolute paths and all accept optional
-file or directory segments. No alias is kept before 1.0.
+even though they all return conventional paths derived from the base path and
+the variadic methods accept optional file or directory segments. No alias is
+kept before 1.0.
 
 Replace `$paths->publicDir()` with `$paths->public()`, and
 `$paths->publicDir(...$segments)` with `$paths->public(...$segments)`. Constructor
