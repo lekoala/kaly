@@ -263,9 +263,9 @@ final class Module implements RouteScope
 
     // #region Read
 
-    public function dir(): string
+    public function dir(string ...$segments): string
     {
-        return $this->dir;
+        return $this->append($this->dir, $segments);
     }
 
     /**
@@ -361,14 +361,14 @@ final class Module implements RouteScope
         return $this->dir . '/config.php';
     }
 
-    public function srcDir(): string
+    public function srcDir(string ...$segments): string
     {
-        return $this->dir . '/src';
+        return $this->append(Fs::join($this->dir, 'src'), $segments);
     }
 
-    public function templatesDir(): string
+    public function templatesDir(string ...$segments): string
     {
-        return $this->dir . '/templates';
+        return $this->append(Fs::join($this->dir, 'templates'), $segments);
     }
 
     public function hasTemplates(): bool
@@ -384,14 +384,22 @@ final class Module implements RouteScope
      * compiles, bundles, minifies, rewrites, or resolves frontend
      * dependencies.
      */
-    public function assetsDir(): string
+    public function assetsDir(string ...$segments): string
     {
-        return $this->dir . '/assets';
+        return $this->append(Fs::join($this->dir, 'assets'), $segments);
     }
 
     public function hasAssets(): bool
     {
         return is_dir($this->assetsDir());
+    }
+
+    /**
+     * @param array<array-key,string> $segments
+     */
+    private function append(string $root, array $segments): string
+    {
+        return $segments === [] ? $root : Fs::join($root, ...array_values($segments));
     }
 
     // #endregion

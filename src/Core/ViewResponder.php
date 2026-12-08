@@ -17,7 +17,6 @@ use Kaly\I18n\LocalizedTranslator;
 use Kaly\I18n\TranslatorInterface;
 use Kaly\Router\RouterInterface;
 use Kaly\Router\UrlView;
-use Kaly\Util\Str;
 use Kaly\View\RendererInterface;
 use Kaly\View\TemplateLocatorInterface;
 use Kaly\View\View;
@@ -94,7 +93,7 @@ final class ViewResponder
     }
 
     /**
-     * Unnamespaced controller views belong to the rendering module first.
+     * Unnamespaced controller views belong to the rendering module.
      * Explicitly namespaced templates and route-less renders keep their name:
      * without a route there is no module context to infer. When the renderer
      * cannot locate templates, resolution stays entirely engine-owned.
@@ -110,19 +109,12 @@ final class ViewResponder
             return $template;
         }
 
-        $route = $ctx->route();
-        $moduleId = $route->moduleId;
-        if ($moduleId === null && $route->module !== null && !str_contains($route->module, '\\')) {
-            // A custom route without an exact id can only use the conventional
-            // single-segment spelling (`Shop` => `shop`) safely.
-            $moduleId = Str::decamelize($route->module);
-        }
+        $moduleId = $ctx->route()->moduleId;
         if ($moduleId === null || $moduleId === '') {
             return $template;
         }
 
-        $namespaced = '@' . $moduleId . '/' . $template;
-        return $this->renderer->has($namespaced) ? $namespaced : $template;
+        return '@' . $moduleId . '/' . $template;
     }
 
     /**

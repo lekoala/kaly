@@ -5,12 +5,15 @@
 - `lekoala/kaly-tpl` is now the zero-configuration default renderer when installed:
   Kaly lazily binds a debug-aware `KalyTplRenderer` after module and `configure()`
   choices, so explicit renderer bindings still win. Unnamespaced controller views
-  resolve against the rendering module first (`View::of('page')` tries `@shop/page`)
-  when the renderer can locate templates, with explicit namespaces unchanged.
+  belong to the rendering module (`View::of('page')` renders `@shop/page`) when the
+  renderer can locate templates, with explicit namespaces unchanged and no silent
+  fallback to a same-named root template.
 - Modules loaded by an `App` expose their application paths through
   `Module::paths()`. `Paths` gains `base()` and optional path segments on its
   directory methods (`base('data', 'blog.sqlite')`, `temp('cache')`,
   `resources('lang', 'fr.json')`) while keeping the public `$base` property.
+  `Module::dir()`, `srcDir()`, `templatesDir()` and `assetsDir()` accept the
+  same optional path segments for module-local files.
 - `vendor/bin/kaly` now provides development-only scaffolding: `init` creates a
   minimal conventional application and `make:module` creates a module with its
   Composer autoloading, without introducing a runtime CLI or overwriting

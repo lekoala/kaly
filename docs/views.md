@@ -277,24 +277,27 @@ module `templates/` directory under the module id (the decamelized module name):
 namespace points to `modules/Shop/templates/`. A page is referenced with the engine's native
 name, such as `@shop/page` for kaly-tpl or `@shop/page.latte` for Latte.
 
-A controller view without a namespace resolves against the module that owns the route first:
-`View::of('page')` in `Shop` tries `@shop/page` when the renderer implements
-`TemplateLocatorInterface`, then falls back to the plain `page` name when the module has no
-such template. `View::of('@other/page')` and the `other::page` spelling stay explicit. Error
-views are application-level rather than controller views: they keep the plain name whether
-or not routing had already matched a module, as does any other route-less render.
+A controller view without a namespace belongs to the module that owns the route:
+`View::of('page')` in `Shop` renders `@shop/page` when the renderer implements
+`TemplateLocatorInterface`. There is no silent fallback to a same-named root template: a
+missing module template is an error. Names are engine-native, so the Latte or Twig spelling
+is `View::of('page.latte')` or `View::of('page.twig')`, resolved as `@shop/page.latte` or
+`@shop/page.twig`. `View::of('@other/page')` and the `other::page` spelling stay explicit.
+Error views are application-level rather than controller views: they keep the plain name
+whether or not routing had already matched a module, as does any other route-less render.
 
 This registration is automatic with `kaly-tpl`, Latte (`LatteRenderer` resolves namespaces
 through its loader) and Twig (`TwigRenderer` registers them on a `FilesystemLoader`, which is
-the default setup). A renderer backed by another loader (a Twig `ArrayLoader`, a Latte
-`StringLoader`) cannot register paths: use plain names with those.
+the default setup). A renderer backed by a non-filesystem loader (a Twig `ArrayLoader`, a
+Latte `StringLoader`) cannot register module paths automatically. Module-first resolution is
+still semantic rather than loader-specific: store its module templates under namespaced
+logical names, and do not confuse inline template source with a Kaly template name.
 
 Names referenced inside a template are resolved by the engine, not by `ViewResponder`.
-kaly-tpl does not infer the current module in `$v->layout('layout')` or `$v->inc('partial')`.
 The zero-configuration engine uses the templates directory of the module mounted on `/` as its
 unnamespaced root when one exists, so single-module applications can compose layouts and
-partials without repeating a path. In a multi-module template outside that root, write the
-namespace explicitly:
+partials without repeating a path. In multi-module templates, explicit namespaces remain the
+clearest way to cross module boundaries:
 
 ```php
 $v->layout('@shop/layout');

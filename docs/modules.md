@@ -143,6 +143,9 @@ $di->set(Database::class, fn() => Database::connect(
 application `Paths` and module directories, but no `$module->get()` or service
 locator. `Paths` methods accept optional segments and join them safely:
 `base('data', 'blog.sqlite')`, `temp('cache')` or `resources('lang', 'fr.json')`.
+The module directory accessors mirror that API for module-local files:
+`dir('data', 'blog.sqlite')`, `templatesDir('posts', 'index.phtml')`,
+`assetsDir('css', 'blog.css')` or `srcDir('Controller')`.
 
 A module config should be **fast, declarative and side effect free**: no I/O, no
 database connection, no request dependent work, no expensive instantiation. Prefer a

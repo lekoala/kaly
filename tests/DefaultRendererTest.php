@@ -117,6 +117,49 @@ final class DefaultRendererTest extends TestCase
         $this->assertSame('other page', (string) $otherResponse->getBody());
     }
 
+    public function testAMissingModuleTemplateDoesNotFallBackToTheRootModule(): void
+    {
+        Fs::ensureDir($this->base . '/modules/Other/templates');
+        $app = $this->fixtureApp(['page.phtml' => 'app page']);
+        $this->writeRoutedModuleConfig('Other', mount: 'other');
+
+        $response = $app->handle(new ServerRequest('GET', '/other/page'));
+
+        $this->assertSame(500, $response->getStatusCode());
+        $this->assertStringNotContainsString('app page', (string) $response->getBody());
+    }
+
+    public function testModuleFirstResolutionAppliesToLatte(): void
+    {
+        Fs::ensureDir($this->base . '/latte-root');
+        Fs::putFile($this->base . '/latte-root/page.latte', 'latte root');
+        $app = $this->fixtureApp(['page.latte' => 'latte module'], configBody: <<<'PHP'
+            $engine = new \Latte\Engine();
+            $engine->setLoader(new \Latte\Loaders\FileLoader($module->paths()->base('latte-root')));
+            $di->set(RendererInterface::class, new \Kaly\View\Adapter\LatteRenderer($engine));
+            PHP);
+
+        $response = $app->handle(new ServerRequest('GET', '/latte'));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('latte module', (string) $response->getBody());
+    }
+
+    public function testModuleFirstResolutionAppliesToTwig(): void
+    {
+        Fs::ensureDir($this->base . '/twig-root');
+        Fs::putFile($this->base . '/twig-root/page.twig', 'twig root');
+        $app = $this->fixtureApp(['page.twig' => 'twig module'], configBody: <<<'PHP'
+            $twig = new \Twig\Environment(new \Twig\Loader\FilesystemLoader($module->paths()->base('twig-root')));
+            $di->set(RendererInterface::class, new \Kaly\View\Adapter\TwigRenderer($twig));
+            PHP);
+
+        $response = $app->handle(new ServerRequest('GET', '/twig'));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('twig module', (string) $response->getBody());
+    }
+
     public function testAnExplicitModuleRendererWinsOverTheDefault(): void
     {
         $app = $this->fixtureApp(['page.phtml' => 'module page'], configBody: <<<'PHP'
@@ -128,7 +171,7 @@ final class DefaultRendererTest extends TestCase
         $this->assertSame('custom page', (string) $response->getBody());
     }
 
-    public function testModuleFirstFallsBackToAnExplicitEngineRoot(): void
+    public function testModuleFirstDoesNotFallBackToAnExplicitEngineRoot(): void
     {
         Fs::ensureDir($this->base . '/custom-templates');
         Fs::putFile($this->base . '/custom-templates/page.phtml', 'shared page');
@@ -138,7 +181,8 @@ final class DefaultRendererTest extends TestCase
 
         $response = $app->handle(new ServerRequest('GET', '/page'));
 
-        $this->assertSame('shared page', (string) $response->getBody());
+        $this->assertSame(500, $response->getStatusCode());
+        $this->assertStringNotContainsString('shared page', (string) $response->getBody());
     }
 
     public function testAConfigureHookCanStillSetTheRenderer(): void
@@ -277,6 +321,8 @@ final class DefaultRendererTest extends TestCase
         $config .= <<<'PHP'
                     $routes->get('/page', [TemplateViewFixture::class, 'page']);
                     $routes->get('/layout', [TemplateViewFixture::class, 'layout']);
+                    $routes->get('/latte', [TemplateViewFixture::class, 'lattePage']);
+                    $routes->get('/twig', [TemplateViewFixture::class, 'twigPage']);
                     $routes->get('/explicit', [TemplateViewFixture::class, 'explicit']);
                     $routes->get('/fail', [TemplateViewFixture::class, 'failure']);
                 });

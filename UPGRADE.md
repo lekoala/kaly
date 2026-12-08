@@ -12,17 +12,17 @@ already configure Latte, Twig or kaly-tpl keep their renderer; no migration is
 needed. To opt out without choosing another engine, bind your own
 `RendererInterface` implementation.
 
-Unnamespaced controller view names now resolve against the module that owns the
-route before falling back to the plain engine name: `View::of('page')` in the
-`Shop` module prefers `@shop/page`. Most explicitly configured module roots already
-resolve to the same file. If an application intentionally relied on a shared root
-template while a module template with the same name exists, rename one of them or
-reference another module explicitly (`@other/page`). Template names used inside
-templates (layouts and includes) remain engine-resolved; use namespaced references
-such as `@shop/layout` in multi-module applications.
+Unnamespaced controller view names now belong to the module that owns the route:
+`View::of('page')` in the `Shop` module renders `@shop/page`. There is no silent
+fallback to a same-named root template; a missing module template is an error. If a
+module controller intentionally rendered a shared root template, move that template
+into a module namespace and reference it explicitly (for example `@app/page`).
+Template names used inside templates (layouts and includes) remain engine-resolved;
+use namespaced references such as `@shop/layout` in multi-module applications.
 
 Module configs can now use `$module->paths()` instead of container factories only
-to reach `Paths`. The container `Paths` binding is unchanged.
+to reach `Paths`. The container `Paths` binding is unchanged. Module directory
+accessors also accept optional path segments, matching `Paths`.
 
 ## Unreleased: strict dotenv parsing
 

@@ -465,13 +465,13 @@
         ],
         "methods": {
             "__construct": "public function __construct(string $dir, ?Kaly\\Core\\Paths $paths = null)",
-            "assetsDir": "public function assetsDir(): string",
+            "assetsDir": "public function assetsDir(string ...$segments): string",
             "autoloadFiles": "public function autoloadFiles(): void",
             "claim": "public function claim(array|string $prefix, Closure $routes): Kaly\\Core\\Module // @param string|array<string,string> $prefix",
             "claims": "public function claims(): array // @return list<array{prefix:array<string,string>,routes:RoutesDeclaration}>",
             "configPath": "public function configPath(): string",
             "definitions": "public function definitions(): Kaly\\Di\\Definitions",
-            "dir": "public function dir(): string",
+            "dir": "public function dir(string ...$segments): string",
             "findModulesInDir": "public static function findModulesInDir(string $dir): array // @return array<string>",
             "freeze": "public function freeze(): void",
             "fromConfig": "public static function fromConfig(string $file, ?Kaly\\Core\\Paths $paths = null): Kaly\\Core\\Module",
@@ -497,8 +497,8 @@
             "resolver": "public function resolver(Kaly\\Router\\ResolverInterface|string $resolver, int $priority = 0): Kaly\\Core\\Module // @param ResolverInterface|class-string<ResolverInterface> $resolver",
             "resolvers": "public function resolvers(): array // @return list<array{priority:int,resolver:ResolverInterface|class-string<ResolverInterface>|RoutesDeclaration}>",
             "routes": "public function routes(Closure $routes): Kaly\\Core\\Module",
-            "srcDir": "public function srcDir(): string",
-            "templatesDir": "public function templatesDir(): string",
+            "srcDir": "public function srcDir(string ...$segments): string",
+            "templatesDir": "public function templatesDir(string ...$segments): string",
             "whenAllLoaded": "public function whenAllLoaded(Closure $callback): Kaly\\Core\\Module",
             "withoutConventionRouting": "public function withoutConventionRouting(): Kaly\\Core\\Module"
         }

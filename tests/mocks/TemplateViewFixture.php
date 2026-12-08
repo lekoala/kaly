@@ -19,6 +19,16 @@ class TemplateViewFixture extends AbstractController
         return View::of('page-with-layout');
     }
 
+    public function lattePage(): View
+    {
+        return View::of('page.latte');
+    }
+
+    public function twigPage(): View
+    {
+        return View::of('page.twig');
+    }
+
     public function explicit(): View
     {
         return View::of('@other/page');
