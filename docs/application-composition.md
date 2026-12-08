@@ -302,8 +302,8 @@ $app->boot();
 $container = $app->container();
 ```
 
-The same composition root can therefore serve `public/index.php`, `bin/console`,
-workers, cron scripts and maintenance tools. A console shell can simply consume
+The same composition root can therefore serve `public/index.php`, `bin/*.php`
+scripts, workers, cron scripts and maintenance tools. A CLI script can simply consume
 the booted application's services. See the [console](recipes/console.md) and
 [cron](recipes/cron.md) recipes.
 

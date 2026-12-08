@@ -11,6 +11,7 @@ closes them before exiting:
 
 ```php
 // bin/send-reminders.php
+/** @var \Kaly\Core\App $app */
 $app = require dirname(__DIR__) . '/bootstrap.php';
 $app->boot();
 

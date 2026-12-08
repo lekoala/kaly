@@ -2072,9 +2072,10 @@
         ],
         "methods": {
             "flag": "public function flag(string $name): bool",
-            "parse": "public static function parse(array $argv, array $flags = [], array $values = []): Kaly\\Util\\Args // @param list<string> $argv; @param list<string> $flags; @param list<string> $values",
+            "parse": "public static function parse(array $argv, array $flags = [], array $values = [], array $positionals = [], string $description = ''): Kaly\\Util\\Args // @param list<string> $argv; @param list<string>|array<string,string> $flags; @param list<string>|array<string,string> $values; @param list<string>|array<string,string> $positionals",
             "positional": "public function positional(int $index): string",
             "positionals": "public function positionals(): array // @return list<string>",
+            "usage": "public function usage(): string",
             "value": "public function value(string $name): ?string"
         }
     },

@@ -41,14 +41,44 @@ a precise `string` return type; its docblock only documents the other action
 result kinds available when the developer changes that type deliberately.
 
 The command also registers `App\` in `autoload.psr-4`, adds the Composer
-`serve` script and runs `composer dump-autoload --no-scripts`. The refresh is
-repeated even when no file changes, so rerunning the command recovers a failed
-refresh; it can also be repaired manually before serving the application.
-`init` expects Composer's default `vendor` directory.
+`serve` script, describes it as `Start the PHP development server` in Composer's
+`scripts-descriptions`, and runs `composer dump-autoload --no-scripts`. The
+refresh is repeated even when no file changes, so rerunning the command recovers
+a failed refresh; it can also be repaired manually before serving the
+application. `init` expects Composer's default `vendor` directory.
 
 `.env` carries safe defaults (`APP_DEBUG=false`) and is meant to be tracked.
 `.env.local` enables debug mode locally and is added to `.gitignore`; it is a
 development file and must not be deployed to production.
+
+## Create a CLI script
+
+```bash
+vendor/bin/kaly make:script db:seed --description="Populate the database with demo content"
+```
+
+This creates `bin/db-seed.php`, registers `"db:seed": "@php bin/db-seed.php"` in
+`composer.json`, and stores the description in Composer's native
+`scripts-descriptions` object. `composer run --list` therefore exposes both the
+command and its purpose without opening the implementation.
+
+Script names use lowercase letters, digits and dashes in colon-separated
+segments, and each segment starts with a letter. Colons become dashes in a flat
+`bin/` directory: `db:seed` becomes
+`bin/db-seed.php`. The scaffolder rejects empty segments, path traversal,
+filesystem-hostile characters and collisions such as `db:seed` versus
+`db-seed`. Composer event names, built-in command names and aliases already
+used in `scripts-aliases` are rejected because they cannot execute the generated
+script reliably. Existing unrelated Composer scripts and descriptions are
+preserved; conflicting entries stop the operation. Like `init`, `make:script`
+expects Composer's default `vendor` directory.
+
+The generated script declares arguments and handles `--help` before loading
+`bootstrap.php`, then constructs and boots the application explicitly. It is an
+ordinary editable PHP file. Because `bin/` scripts are not Composer-autoloaded
+classes, scaffolding a script does not run `composer dump-autoload`. See
+[Console scripts](recipes/console.md) for execution, argument declarations and
+help output.
 
 ## Create a module
 
@@ -76,7 +106,7 @@ The scaffolder is deliberately small:
 
 - it never overwrites a different existing file;
 - it is idempotent when the expected file already exists;
-- it refuses conflicting Composer autoload or script entries;
+- it refuses conflicting Composer autoload, script or script-description entries;
 - it prints every file it creates or updates;
 - `--dry-run` shows the operations without writing them;
 - it does not generate empty `Domain`, `Application` or `Infrastructure`

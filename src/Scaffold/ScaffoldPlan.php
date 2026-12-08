@@ -14,5 +14,6 @@ final readonly class ScaffoldPlan
      */
     public function __construct(
         public array $operations,
+        public bool $refreshAutoload = true,
     ) {}
 }

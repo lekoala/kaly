@@ -133,5 +133,29 @@
             "@php -S 127.0.0.1:8080 demos/app/public/index.php"
         ]
     },
+    "scripts-descriptions": {
+        "test": "Run the complete validation suite",
+        "test:consumer": "Run the consumer package proofs",
+        "phpunit": "Run PHPUnit with assertions enabled",
+        "phpunit:prod": "Run PHPUnit with assertions disabled",
+        "phpunit:only": "Run the tests marked in the only group",
+        "phpunit:coverage": "Run PHPUnit with coverage output",
+        "infection": "Run mutation testing",
+        "phpstan": "Run all PHPStan analyses",
+        "phpstan:src": "Analyze the framework sources with PHPStan",
+        "phpstan:tests": "Analyze tests and demos with PHPStan",
+        "mago:lint": "Lint the PHP sources with Mago",
+        "mago:guard": "Run Mago architecture guards",
+        "mago:types": "Run the Mago type inference checks",
+        "mago:format": "Format the PHP sources with Mago",
+        "format:check": "Check PHP source formatting",
+        "fmt": "Format the PHP source files",
+        "bench": "Benchmark application boot",
+        "api:dump": "Regenerate the public API snapshot",
+        "api:check": "Check the public API snapshot",
+        "docs": "Serve the documentation locally",
+        "demos": "Serve the demo applications",
+        "demo:app": "Serve the scaffold-style demo application"
+    },
     "prefer-stable": true
 }

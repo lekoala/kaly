@@ -96,6 +96,88 @@ class ArgsTest extends TestCase
         self::parse($args);
     }
 
+    public function testHelpIsNotImplicitForLegacyDeclarations(): void
+    {
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage('Unknown option --help');
+        self::parse(['--help']);
+    }
+
+    public function testDescriptionsDoNotDeclareHelpImplicitly(): void
+    {
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage('Unknown option --help');
+        Args::parse(['bin/import.php', '--help'], flags: ['force' => 'Allow destructive operations']);
+    }
+
+    public function testDescribedDeclarationsGenerateUsageAndSupportHelp(): void
+    {
+        $args = Args::parse(
+            ['bin/import.php', '--help'],
+            flags: [
+                'dry-run' => 'Show changes without writing them',
+                'help' => 'Show this help',
+            ],
+            values: ['format' => 'Export format'],
+            positionals: ['export' => 'Export archive'],
+            description: 'Import an export archive',
+        );
+
+        $this->assertTrue($args->flag('help'));
+        $this->assertSame(<<<'TXT'
+            Import an export archive
+
+            Usage:
+              bin/import.php [--dry-run] [--help] [--format <format>] <export>
+
+            Options:
+              --dry-run          Show changes without writing them
+              --help             Show this help
+              --format <format>  Export format
+
+            Arguments:
+              export  Export archive
+
+            TXT, $args->usage());
+    }
+
+    public function testExplicitHelpFlagRemainsCompatible(): void
+    {
+        $args = Args::parse(['bin/import.php', '--help'], flags: ['help']);
+
+        $this->assertTrue($args->flag('help'));
+        $this->assertStringContainsString('--help  Show this help', $args->usage());
+    }
+
+    public function testCustomHelpDescriptionIsPreserved(): void
+    {
+        $args = Args::parse(['bin/import.php'], flags: ['help' => 'Display command usage']);
+
+        $this->assertStringContainsString('--help  Display command usage', $args->usage());
+    }
+
+    public function testHelpCanBeDeclaredAsAValueOption(): void
+    {
+        $args = Args::parse(['bin/import.php', '--help', 'topic'], values: ['help' => 'Help topic'], description: 'Import data');
+
+        $this->assertSame('topic', $args->value('help'));
+        $this->assertStringContainsString('--help <help>  Help topic', $args->usage());
+    }
+
+    public function testNumericPositionalNamesGenerateUsage(): void
+    {
+        $args = Args::parse(['bin/import.php'], positionals: ['2026']);
+
+        $this->assertStringContainsString('<2026>', $args->usage());
+        $this->assertStringContainsString('  2026', $args->usage());
+    }
+
+    public function testInvalidPositionalNameIsAProgrammingError(): void
+    {
+        $this->expectException(\Kaly\Ex::class);
+        Args::parse([], positionals: ['input file']);
+    }
+
     public function testMissingPositionalThrows(): void
     {
         $args = self::parse(['a.zip']);
