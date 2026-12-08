@@ -158,6 +158,18 @@ final class DefaultRendererTest extends TestCase
         $this->assertSame('error page', (string) $response->getBody());
     }
 
+    public function testUnsupportedKalyTplNamespacesKeepTheNoRendererBehavior(): void
+    {
+        Fs::ensureDir($this->base . '/modules/Café/templates');
+        Fs::putFile($this->base . '/modules/Café/templates/page.phtml', 'café page');
+        $this->writeRoutedModuleConfig('Café');
+        $app = App::create($this->base, false);
+
+        $app->boot();
+
+        $this->assertFalse($app->container()->has(RendererInterface::class));
+    }
+
     public function testModuleConfigurationCanReachApplicationPaths(): void
     {
         $app = $this->fixtureApp(['page.phtml' => 'module page'], configBody: <<<'PHP'

@@ -781,7 +781,7 @@ final class App implements RequestHandlerInterface
         // kaly-tpl is the zero-configuration renderer once installed. The
         // default comes after the explicit passes, so it only fills a gap and
         // never conflicts with a module or configure() choice.
-        if (!$definitions->has(RendererInterface::class) && class_exists('Kaly\\Tpl\\ViewEngine')) {
+        if (!$definitions->has(RendererInterface::class) && class_exists('Kaly\\Tpl\\ViewEngine') && $this->supportsKalyTplNamespaces()) {
             $viewsPath = $this->defaultViewsPath();
             $debug = $this->isDebug();
             $definitions->set(RendererInterface::class, static function () use ($viewsPath, $debug): KalyTplRenderer {
@@ -798,6 +798,23 @@ final class App implements RequestHandlerInterface
         }
 
         return $definitions->lock();
+    }
+
+    /**
+     * kaly-tpl template namespaces are ASCII. A module id outside that alphabet
+     * cannot be registered at all: keep the historical no-renderer behavior
+     * instead of letting the optional default make the whole application fail
+     * to boot.
+     */
+    private function supportsKalyTplNamespaces(): bool
+    {
+        foreach ($this->modules as $module) {
+            if ($module->hasTemplates() && !preg_match('/^[A-Za-z_][A-Za-z0-9_.-]*$/', $module->id())) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
