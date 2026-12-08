@@ -112,10 +112,7 @@ function createScaffoldProject(string $root, string $consumer): string
         throw new RuntimeException('The consumer composer.json does not contain the expected path repository');
     }
     $data['repositories'][0]['url'] = $root;
-    file_put_contents(
-        $directory . '/composer.json',
-        json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
-    );
+    file_put_contents($directory . '/composer.json', json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
     return $directory;
 }
 
@@ -149,27 +146,30 @@ function proveScaffoldedApplication(string $root, string $consumer): void
         if (!is_string($script) || !str_contains($script, '/** @var \\Kaly\\Core\\App $app */')) {
             throw new RuntimeException('The generated script must carry the fully qualified bootstrap annotation');
         }
-        $scriptWithFormat = str_replace("// 'format' => 'Output format',", "'format' => 'Output format',", $script);
+        $scriptWithFormat = str_replace('values: [],', "values: ['format' => 'Output format'],", $script);
         if ($scriptWithFormat === $script) {
             throw new RuntimeException('The generated script must demonstrate editable argument declarations');
         }
         $script = $scriptWithFormat;
-        $script .= "\$paths = \$app->container()->get(\\Kaly\\Core\\Paths::class);\n"
+        $script .=
+            "\$paths = \$app->container()->get(\\Kaly\\Core\\Paths::class);\n"
             . "if (!\$paths instanceof \\Kaly\\Core\\Paths) {\n"
             . "    throw new RuntimeException('The generated script must resolve a typed application service');\n"
             . "}\n";
         file_put_contents($scriptFile, $script);
         runCommand(['composer', 'db:seed'], $directory);
 
-        $script = str_replace("// 'force' => 'Required because this operation destroys data',", "'force' => 'Required because this operation destroys data',", $script);
-        $helpBlock = "if (\$args->flag('help')) {\n"
-            . "    fwrite(STDOUT, \$args->usage());\n"
-            . "    exit(0);\n"
-            . "}";
-        $forceCheck = "\n\nif (!\$args->flag('force')) {\n"
+        $script = str_replace(
+            "flags: ['help'],",
+            "flags: ['help' => 'Show this help', 'force' => 'Required because this operation destroys data'],",
+            $script,
+        );
+        $helpBlock = "if (\$args->flag('help')) {\n" . "    echo \$args->usage();\n" . "    exit(0);\n" . '}';
+        $forceCheck =
+            "\n\nif (!\$args->flag('force')) {\n"
             . "    fwrite(STDERR, \"Refusing to run without --force\\n\");\n"
             . "    exit(2);\n"
-            . "}";
+            . '}';
         $script = str_replace($helpBlock, $helpBlock . $forceCheck, $script);
         if (!str_contains($script, $forceCheck)) {
             throw new RuntimeException('The generated script must remain editable for confirmation flags');

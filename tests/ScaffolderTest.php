@@ -131,6 +131,7 @@ class ScaffolderTest extends TestCase
         $script = Fs::getFile($this->dir . '/bin/db-seed.php');
         $this->assertStringContainsString('Populate the database with demo content', $script);
         $this->assertStringContainsString('/** @var \\Kaly\\Core\\App $app */', $script);
+        $this->assertStringContainsString("flags: ['help'],", $script);
         $this->assertStringContainsString("\$args->flag('help')", $script);
         $this->assertSame('@php bin/db-seed.php', $this->composerValue(['scripts', 'db:seed']));
         $this->assertSame('Populate the database with demo content', $this->composerValue(['scripts-descriptions', 'db:seed']));
@@ -163,6 +164,8 @@ class ScaffolderTest extends TestCase
             'slash' => ['db/seed'],
             'path traversal' => ['../seed'],
             'leading dash' => ['-seed'],
+            'digit-only' => ['123'],
+            'digit-starting segment' => ['db:2seed'],
             'windows device name' => ['con'],
             'windows device collision' => ['com1'],
         ];
@@ -271,7 +274,7 @@ class ScaffolderTest extends TestCase
         (new Scaffolder($this->dir, false))->planScript('db:seed');
     }
 
-    public function testMakeScriptAcceptsADigitOnlyName(): void
+    public function testMakeScriptHandlesExistingDigitOnlyComposerNames(): void
     {
         $this->writeComposer([
             'name' => 'test/app',
@@ -284,7 +287,7 @@ class ScaffolderTest extends TestCase
         ]);
         Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
 
-        $plan = (new Scaffolder($this->dir, false))->planScript('123', 'Run the numeric script');
+        $plan = (new Scaffolder($this->dir, false))->planScript('db:seed');
 
         $this->assertNotSame([], $plan->operations);
     }

@@ -39,8 +39,8 @@ final class Args
 
     /**
      * Flags, values and positionals accept the historical list of names or a
-     * map of name => description. Self-documenting declarations add `--help`
-     * automatically; list-only legacy declarations keep their historical behavior.
+     * map of name => description. Declare `help` explicitly when the script
+     * handles it; descriptions never change parsing behavior.
      *
      * @param list<string> $argv Arguments as PHP provides them, starting with the script
      * @param list<string>|array<string,string> $flags Options without a value
@@ -56,12 +56,7 @@ final class Args
         array $positionals = [],
         string $description = '',
     ): self {
-        [$flagDescriptions, $valueDescriptions, $positionalDescriptions] = self::declarationDescriptions(
-            $flags,
-            $values,
-            $positionals,
-            $description,
-        );
+        [$flagDescriptions, $valueDescriptions, $positionalDescriptions] = self::declarationDescriptions($flags, $values, $positionals);
 
         $declaredFlags = self::declare(array_keys($flagDescriptions), [], false);
         $declaredValues = self::declare(array_keys($valueDescriptions), $declaredFlags, null);
@@ -237,31 +232,14 @@ final class Args
      * @param list<string>|array<string,string> $positionals
      * @return array{array<string,string>,array<string,string>,array<string,string>}
      */
-    private static function declarationDescriptions(array $flags, array $values, array $positionals, string $description): array
+    private static function declarationDescriptions(array $flags, array $values, array $positionals): array
     {
-        $selfDocumenting = $description !== '' || self::hasDescriptions($flags) || self::hasDescriptions($values) || $positionals !== [];
         $flagDescriptions = self::descriptions($flags);
-        $valueDescriptions = self::descriptions($values);
-        if ($selfDocumenting && !array_key_exists('help', $flagDescriptions) && !array_key_exists('help', $valueDescriptions)) {
-            $flagDescriptions['help'] = 'Show this help';
-        } elseif (($flagDescriptions['help'] ?? null) === '') {
+        if (($flagDescriptions['help'] ?? null) === '') {
             $flagDescriptions['help'] = 'Show this help';
         }
 
-        return [$flagDescriptions, $valueDescriptions, self::descriptions($positionals)];
-    }
-
-    /**
-     * @param list<string>|array<string,string> $declarations
-     */
-    private static function hasDescriptions(array $declarations): bool
-    {
-        foreach ($declarations as $name => $_) {
-            if (!is_int($name)) {
-                return true;
-            }
-        }
-        return false;
+        return [$flagDescriptions, self::descriptions($values), self::descriptions($positionals)];
     }
 
     /**

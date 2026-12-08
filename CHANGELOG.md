@@ -26,8 +26,9 @@
   unrelated entries, detects command, description, alias, reserved Composer name
   and filename collisions, and skips the unnecessary autoload refresh. `Args`
   accepts optional descriptions for flags, value options and positional
-  arguments, derives `usage()` from the same declarations, and declares `--help`
-  for self-documenting parsers while preserving list-only legacy parsing exactly.
+  arguments, derives `usage()` from the same declarations, and supports an
+  explicitly declared `help` flag without changing parsing behavior through
+  documentation. Kaly's own Composer scripts use the same native descriptions.
 - **Breaking:** `Env::parse()` now uses Kaly's strict dotenv scanner rather than
   PHP's INI parser. The format is a textual representation of server environment
   variables, not a shell-like configuration language: inline `#` comments, literal

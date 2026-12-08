@@ -87,9 +87,8 @@ Arr::groupBy($records, $key);
 `Kaly\Util\Args` is the small parser for ordinary PHP scripts in `bin/`. Declare
 accepted flags and value options as simple arrays; use `name => description`
 when usage should be self-documenting. Positional names document arguments but
-do not create a fixed positional schema. `--help` is declared automatically for
-self-documenting declarations, while list-only legacy declarations keep their
-historical parsing behavior.
+do not create a fixed positional schema. Declare `help` explicitly in `flags`
+when the script handles it; descriptions never change parsing behavior.
 
 `Args` never prints or exits. Parse before loading the application bootstrap in
 CLI entry points, handle `help` with `$args->usage()`, and let the script choose

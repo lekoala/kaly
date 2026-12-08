@@ -178,8 +178,10 @@ final class Scaffolder
     public function planScript(string $script, string $description = ''): ScaffoldPlan
     {
         $script = trim($script);
-        if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*(?::[a-z0-9]+(?:-[a-z0-9]+)*)*$/D', $script) !== 1) {
-            throw new Ex("Invalid script name '{$script}': use lowercase letters, numbers and dashes in colon-separated segments");
+        if (preg_match('/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?::[a-z][a-z0-9]*(?:-[a-z0-9]+)*)*$/D', $script) !== 1) {
+            throw new Ex(
+                "Invalid script name '{$script}': use lowercase letters, numbers and dashes in colon-separated segments that start with a letter",
+            );
         }
         if (in_array($script, self::COMPOSER_SCRIPT_EVENTS, true)) {
             throw new Ex("Invalid script name '{$script}': Composer reserves it as a script event");

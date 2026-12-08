@@ -63,7 +63,8 @@ This creates `bin/db-seed.php`, registers `"db:seed": "@php bin/db-seed.php"` in
 command and its purpose without opening the implementation.
 
 Script names use lowercase letters, digits and dashes in colon-separated
-segments. Colons become dashes in a flat `bin/` directory: `db:seed` becomes
+segments, and each segment starts with a letter. Colons become dashes in a flat
+`bin/` directory: `db:seed` becomes
 `bin/db-seed.php`. The scaffolder rejects empty segments, path traversal,
 filesystem-hostile characters and collisions such as `db:seed` versus
 `db-seed`. Composer event names, built-in command names and aliases already

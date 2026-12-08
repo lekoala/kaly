@@ -103,11 +103,21 @@ class ArgsTest extends TestCase
         self::parse(['--help']);
     }
 
+    public function testDescriptionsDoNotDeclareHelpImplicitly(): void
+    {
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage('Unknown option --help');
+        Args::parse(['bin/import.php', '--help'], flags: ['force' => 'Allow destructive operations']);
+    }
+
     public function testDescribedDeclarationsGenerateUsageAndSupportHelp(): void
     {
         $args = Args::parse(
             ['bin/import.php', '--help'],
-            flags: ['dry-run' => 'Show changes without writing them'],
+            flags: [
+                'dry-run' => 'Show changes without writing them',
+                'help' => 'Show this help',
+            ],
             values: ['format' => 'Export format'],
             positionals: ['export' => 'Export archive'],
             description: 'Import an export archive',

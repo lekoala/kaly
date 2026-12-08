@@ -74,24 +74,18 @@ require_once dirname(__DIR__) . '/vendor/autoload.php';
 try {
     $args = Args::parse(
         $argv,
-        flags: [
-            // 'force' => 'Required because this operation destroys data',
-        ],
-        values: [
-            // 'format' => 'Output format',
-        ],
-        positionals: [
-            // 'file' => 'Input file',
-        ],
+        flags: ['help'],
+        values: [],
+        positionals: [],
         description: 'Populate the database with demo content',
     );
 } catch (Ex $e) {
-    fwrite(STDERR, $e->getMessage() . "\n");
+    fwrite(STDERR, $e->getMessage() . PHP_EOL);
     exit(2);
 }
 
 if ($args->flag('help')) {
-    fwrite(STDOUT, $args->usage());
+    echo $args->usage();
     exit(0);
 }
 
@@ -99,7 +93,7 @@ if ($args->flag('help')) {
 $app = require dirname(__DIR__) . '/bootstrap.php';
 $app->boot();
 
-// Use $app->container() to retrieve typed application services here.
+// Your script goes here.
 ```
 
 Help is therefore available before construction and boot. It still works when
@@ -120,6 +114,7 @@ description, or `name => description` for self-documenting declarations:
 $args = Args::parse(
     $argv,
     flags: [
+        'help' => 'Show this help',
         'force' => 'Required because existing records are deleted',
     ],
     values: [
@@ -144,11 +139,11 @@ the help cannot drift from the accepted flags and options:
 Reset and import an archive
 
 Usage:
-  bin/import.php [--force] [--help] [--format <format>] <archive>
+  bin/import.php [--help] [--force] [--format <format>] <archive>
 
 Options:
-  --force            Required because existing records are deleted
   --help             Show this help
+  --force            Required because existing records are deleted
   --format <format>  Output format
 
 Arguments:
@@ -159,11 +154,11 @@ Positional names are descriptive documentation. They are not enforced as a
 fixed positional schema; values are still read by index with `positional()`.
 This keeps the parser small and preserves the existing parsing behavior.
 
-When any description or positional declaration is used, `--help` is declared
-automatically unless the application already declared it. List-only legacy
-declarations keep the historical behavior exactly and do not implicitly accept
-`--help`; this avoids turning help into a no-op flag in older scripts that never
-handled it.
+`--help` is never implicit: declare it in `flags` when the script handles it.
+A plain `'help'` entry receives the standard “Show this help” description,
+while `'help' => '...'` customizes it. Descriptions never change parsing
+behavior, so adding documentation to an existing script cannot make an
+unhandled `--help` flag fall through to destructive application logic.
 
 `Args` never prints, exits or terminates the process. It throws `Kaly\Ex` for
 unknown arguments, missing option values and invalid declarations. The script
