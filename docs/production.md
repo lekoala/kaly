@@ -98,6 +98,7 @@ skipped and loaded at runtime as usual.
 // bin/preload.php
 use Kaly\Core\Preload;
 
+/** @var \Kaly\Core\App $app */
 $app = require dirname(__DIR__) . '/bootstrap.php';
 Preload::record($app, ['/', '/health/'])->write(dirname(__DIR__) . '/preload.php');
 ```

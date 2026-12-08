@@ -293,6 +293,7 @@ console bundle, on the connection the container already builds:
 
 ```php
 // bin/migrate.php
+/** @var \Kaly\Core\App $app */
 $app = require dirname(__DIR__) . '/bootstrap.php';
 $connection = $app->boot()->container()->get(Connection::class);
 

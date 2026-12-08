@@ -13,8 +13,8 @@ use Kaly\Ex;
  * ambiguity of `--dry-run export.zip`. Supported: `--flag`, `--name=value`,
  * `--name value`, the `--` separator, options before or after positionals.
  * Unknown, repeated or malformed options throw `Kaly\Ex`, never exit: the
- * script decides the exit code. Short options, negation, repeated values and
- * help generation are out of scope; use symfony/console for them.
+ * script decides the exit code. Short options, negation, repeated values,
+ * typed values and subcommands remain out of scope; use symfony/console for them.
  */
 final class Args
 {
@@ -22,24 +22,50 @@ final class Args
      * @param array<string,bool> $flags
      * @param array<string,?string> $values
      * @param list<string> $positionals
+     * @param array<string,string> $flagDescriptions
+     * @param array<string,string> $valueDescriptions
+     * @param array<string,string> $positionalDescriptions
      */
     private function __construct(
         private readonly array $flags,
         private readonly array $values,
         private readonly array $positionals,
+        private readonly array $flagDescriptions,
+        private readonly array $valueDescriptions,
+        private readonly array $positionalDescriptions,
+        private readonly string $description,
+        private readonly string $script,
     ) {}
 
     /**
+     * Flags, values and positionals accept the historical list of names or a
+     * map of name => description. Self-documenting declarations add `--help`
+     * automatically; list-only legacy declarations keep their historical behavior.
+     *
      * @param list<string> $argv Arguments as PHP provides them, starting with the script
-     * @param list<string> $flags Options without a value
-     * @param list<string> $values Options requiring a value
+     * @param list<string>|array<string,string> $flags Options without a value
+     * @param list<string>|array<string,string> $values Options requiring a value
+     * @param list<string>|array<string,string> $positionals Positional argument descriptions
+     * @param string $description Script description shown before usage
      * @throws Ex When the arguments do not match the declared options
      */
-    public static function parse(array $argv, array $flags = [], array $values = []): self
-    {
-        $declaredFlags = self::declare($flags, [], false);
-        $declaredValues = self::declare($values, $declaredFlags, null);
-        $positionals = [];
+    public static function parse(
+        array $argv,
+        array $flags = [],
+        array $values = [],
+        array $positionals = [],
+        string $description = '',
+    ): self {
+        [$flagDescriptions, $valueDescriptions, $positionalDescriptions] = self::declarationDescriptions(
+            $flags,
+            $values,
+            $positionals,
+            $description,
+        );
+
+        $declaredFlags = self::declare(array_keys($flagDescriptions), [], false);
+        $declaredValues = self::declare(array_keys($valueDescriptions), $declaredFlags, null);
+        $positionalsParsed = [];
         $seen = [];
 
         $args = array_slice($argv, 1);
@@ -47,11 +73,11 @@ final class Args
         for ($i = 0; $i < $count; $i++) {
             $arg = $args[$i];
             if ($arg === '--') {
-                array_push($positionals, ...array_slice($args, $i + 1));
+                array_push($positionalsParsed, ...array_slice($args, $i + 1));
                 break;
             }
             if ($arg === '-' || !str_starts_with($arg, '-')) {
-                $positionals[] = $arg;
+                $positionalsParsed[] = $arg;
                 continue;
             }
             if (!str_starts_with($arg, '--')) {
@@ -90,7 +116,16 @@ final class Args
             }
         }
 
-        return new self($declaredFlags, $declaredValues, $positionals);
+        return new self(
+            $declaredFlags,
+            $declaredValues,
+            $positionalsParsed,
+            $flagDescriptions,
+            $valueDescriptions,
+            $positionalDescriptions,
+            $description,
+            is_string($argv[0] ?? null) && $argv[0] !== '' ? $argv[0] : 'script.php',
+        );
     }
 
     /**
@@ -134,6 +169,128 @@ final class Args
     }
 
     /**
+     * Generate usage from the same declarations used for parsing. The script
+     * decides where and when to write it.
+     */
+    public function usage(): string
+    {
+        $parts = [];
+        foreach (array_keys($this->flagDescriptions) as $name) {
+            $parts[] = '[--' . $name . ']';
+        }
+        foreach (array_keys($this->valueDescriptions) as $name) {
+            $parts[] = '[--' . $name . ' <' . $name . '>]';
+        }
+        foreach (array_keys($this->positionalDescriptions) as $name) {
+            $parts[] = '<' . $name . '>';
+        }
+
+        $lines = [];
+        if ($this->description !== '') {
+            $lines[] = $this->description;
+            $lines[] = '';
+        }
+        $lines[] = 'Usage:';
+        $lines[] = '  ' . $this->script . ($parts === [] ? '' : ' ' . implode(' ', $parts));
+
+        $options = [];
+        foreach ($this->flagDescriptions as $name => $description) {
+            $options['--' . $name] = $description;
+        }
+        foreach ($this->valueDescriptions as $name => $description) {
+            $options['--' . $name . ' <' . $name . '>'] = $description;
+        }
+        if ($options !== []) {
+            $lines[] = '';
+            $lines[] = 'Options:';
+            array_push($lines, ...self::rows($options));
+        }
+        if ($this->positionalDescriptions !== []) {
+            $lines[] = '';
+            $lines[] = 'Arguments:';
+            array_push($lines, ...self::rows($this->positionalDescriptions));
+        }
+
+        return implode("\n", $lines) . "\n";
+    }
+
+    /**
+     * @param array<string,string> $rows
+     * @return list<string>
+     */
+    private static function rows(array $rows): array
+    {
+        $width = max(0, ...array_map(strlen(...), array_keys($rows)));
+        $lines = [];
+        foreach ($rows as $name => $description) {
+            $lines[] = '  ' . str_pad($name, $width) . ($description === '' ? '' : '  ' . $description);
+        }
+        return $lines;
+    }
+
+    /**
+     * @param list<string>|array<string,string> $flags
+     * @param list<string>|array<string,string> $values
+     * @param list<string>|array<string,string> $positionals
+     * @return array{array<string,string>,array<string,string>,array<string,string>}
+     */
+    private static function declarationDescriptions(array $flags, array $values, array $positionals, string $description): array
+    {
+        $selfDocumenting = $description !== '' || self::hasDescriptions($flags) || self::hasDescriptions($values) || $positionals !== [];
+        $flagDescriptions = self::descriptions($flags);
+        if ($selfDocumenting && !array_key_exists('help', $flagDescriptions)) {
+            $flagDescriptions['help'] = 'Show this help';
+        } elseif (($flagDescriptions['help'] ?? null) === '') {
+            $flagDescriptions['help'] = 'Show this help';
+        }
+
+        return [$flagDescriptions, self::descriptions($values), self::descriptions($positionals)];
+    }
+
+    /**
+     * @param list<string>|array<string,string> $declarations
+     */
+    private static function hasDescriptions(array $declarations): bool
+    {
+        foreach ($declarations as $name => $_) {
+            if (!is_int($name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @param list<string>|array<string,string> $declarations
+     * @return array<string,string>
+     */
+    private static function descriptions(array $declarations): array
+    {
+        $normalized = [];
+        foreach ($declarations as $name => $description) {
+            if (is_int($name)) {
+                if (!is_string($description)) {
+                    throw new Ex('Argument declarations must be names or name => description pairs');
+                }
+                $name = $description;
+                $description = '';
+            } elseif (!is_string($description)) {
+                throw new Ex('Argument declarations must be names or name => description pairs');
+            }
+            if (preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/D', $name) !== 1) {
+                throw new Ex(
+                    "Option name \"{$name}\" must start with a letter or digit and contain only letters, digits, dashes or underscores",
+                );
+            }
+            if (array_key_exists($name, $normalized)) {
+                throw new Ex("Option --{$name} is declared more than once");
+            }
+            $normalized[$name] = $description;
+        }
+        return $normalized;
+    }
+
+    /**
      * @template T
      * @param list<string> $names
      * @param array<string,mixed> $taken
@@ -144,11 +301,6 @@ final class Args
     {
         $declared = [];
         foreach ($names as $name) {
-            if (preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/D', $name) !== 1) {
-                throw new Ex(
-                    "Option name \"{$name}\" must start with a letter or digit and contain only letters, digits, dashes or underscores",
-                );
-            }
             if (isset($declared[$name]) || array_key_exists($name, $taken)) {
                 throw new Ex("Option --{$name} is declared more than once");
             }

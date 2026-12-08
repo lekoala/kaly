@@ -11,8 +11,9 @@ declare(strict_types=1);
 
 /**
  * @param list<string> $command
+ * @return array{int,string,string}
  */
-function runCommand(array $command, string $cwd): void
+function runCommandCapture(array $command, string $cwd): array
 {
     $stdoutFile = tempnam(sys_get_temp_dir(), 'kaly-consumer-stdout');
     $stderrFile = tempnam(sys_get_temp_dir(), 'kaly-consumer-stderr');
@@ -39,15 +40,7 @@ function runCommand(array $command, string $cwd): void
 
         $stdout = file_get_contents($stdoutFile);
         $stderr = file_get_contents($stderrFile);
-        if (is_string($stdout) && $stdout !== '') {
-            fwrite(STDOUT, $stdout);
-        }
-        if ($exit !== 0) {
-            if (is_string($stderr) && $stderr !== '') {
-                fwrite(STDERR, $stderr);
-            }
-            throw new RuntimeException('Command failed with exit code ' . $exit . ': ' . implode(' ', $command));
-        }
+        return [$exit, is_string($stdout) ? $stdout : '', is_string($stderr) ? $stderr : ''];
     } finally {
         if (is_file($stdoutFile)) {
             unlink($stdoutFile);
@@ -56,6 +49,24 @@ function runCommand(array $command, string $cwd): void
             unlink($stderrFile);
         }
     }
+}
+
+/**
+ * @param list<string> $command
+ */
+function runCommand(array $command, string $cwd): string
+{
+    [$exit, $stdout, $stderr] = runCommandCapture($command, $cwd);
+    if ($stdout !== '') {
+        fwrite(STDOUT, $stdout);
+    }
+    if ($exit !== 0) {
+        if ($stderr !== '') {
+            fwrite(STDERR, $stderr);
+        }
+        throw new RuntimeException('Command failed with exit code ' . $exit . ': ' . implode(' ', $command));
+    }
+    return $stdout;
 }
 
 function removeDirectory(string $directory): void
@@ -125,6 +136,75 @@ function proveScaffoldedApplication(string $root, string $consumer): void
         runCommand([PHP_BINARY, $directory . '/vendor/bin/kaly', 'init'], $directory);
         runCommand([PHP_BINARY, $directory . '/vendor/bin/kaly', 'make:module', 'Blog'], $directory);
         runCommand([PHP_BINARY, $directory . '/vendor/bin/kaly', 'make:module', 'content-hub'], $directory);
+        runCommand([
+            PHP_BINARY,
+            $directory . '/vendor/bin/kaly',
+            'make:script',
+            'db:seed',
+            '--description=Populate the database with demo content',
+        ], $directory);
+
+        $scriptFile = $directory . '/bin/db-seed.php';
+        $script = file_get_contents($scriptFile);
+        if (!is_string($script) || !str_contains($script, '/** @var \\Kaly\\Core\\App $app */')) {
+            throw new RuntimeException('The generated script must carry the fully qualified bootstrap annotation');
+        }
+        $scriptWithFormat = str_replace("// 'format' => 'Output format',", "'format' => 'Output format',", $script);
+        if ($scriptWithFormat === $script) {
+            throw new RuntimeException('The generated script must demonstrate editable argument declarations');
+        }
+        $script = $scriptWithFormat;
+        $script .= "\$paths = \$app->container()->get(\\Kaly\\Core\\Paths::class);\n"
+            . "if (!\$paths instanceof \\Kaly\\Core\\Paths) {\n"
+            . "    throw new RuntimeException('The generated script must resolve a typed application service');\n"
+            . "}\n";
+        file_put_contents($scriptFile, $script);
+        runCommand(['composer', 'db:seed'], $directory);
+
+        $script = str_replace("// 'force' => 'Required because this operation destroys data',", "'force' => 'Required because this operation destroys data',", $script);
+        $helpBlock = "if (\$args->flag('help')) {\n"
+            . "    fwrite(STDOUT, \$args->usage());\n"
+            . "    exit(0);\n"
+            . "}";
+        $forceCheck = "\n\nif (!\$args->flag('force')) {\n"
+            . "    fwrite(STDERR, \"Refusing to run without --force\\n\");\n"
+            . "    exit(2);\n"
+            . "}";
+        $script = str_replace($helpBlock, $helpBlock . $forceCheck, $script);
+        if (!str_contains($script, $forceCheck)) {
+            throw new RuntimeException('The generated script must remain editable for confirmation flags');
+        }
+        file_put_contents($scriptFile, $script);
+        runCommand(['composer', 'db:seed', '--', '--force'], $directory);
+
+        $listed = runCommand(['composer', 'run', '--list'], $directory);
+        if (!str_contains($listed, 'db:seed Populate the database with demo content')) {
+            throw new RuntimeException('Composer must list the generated script description');
+        }
+        $directHelp = runCommand([PHP_BINARY, 'bin/db-seed.php', '--help'], $directory);
+        if (
+            !str_contains($directHelp, 'Populate the database with demo content')
+            || !str_contains($directHelp, '--help')
+            || !str_contains($directHelp, '--format <format>')
+        ) {
+            throw new RuntimeException('Direct script help must be self-documenting');
+        }
+        $composerHelp = runCommand(['composer', 'db:seed', '--', '--help'], $directory);
+        if (!str_contains($composerHelp, 'Usage:')) {
+            throw new RuntimeException('Composer must forward --help to the generated script');
+        }
+        [$unknownExit, , $unknownError] = runCommandCapture([PHP_BINARY, 'bin/db-seed.php', '--unknown'], $directory);
+        if ($unknownExit !== 2 || !str_contains($unknownError, 'Unknown option --unknown')) {
+            throw new RuntimeException('Unknown script arguments must be rejected clearly');
+        }
+        [$missingExit, , $missingError] = runCommandCapture([PHP_BINARY, 'bin/db-seed.php', '--format'], $directory);
+        if ($missingExit !== 2 || !str_contains($missingError, 'Option --format requires a value')) {
+            throw new RuntimeException('Missing script option values must be rejected clearly');
+        }
+        [$forceExit, , $forceError] = runCommandCapture([PHP_BINARY, 'bin/db-seed.php'], $directory);
+        if ($forceExit !== 2 || !str_contains($forceError, 'Refusing to run without --force')) {
+            throw new RuntimeException('Destructive script operations must enforce explicit confirmation flags');
+        }
 
         $proof = <<<'PHP'
             <?php
@@ -162,6 +242,12 @@ function proveScaffoldedApplication(string $root, string $consumer): void
             PHP;
         file_put_contents($directory . '/prove-scaffold.php', $proof);
         runCommand([PHP_BINARY, $directory . '/prove-scaffold.php'], $directory);
+
+        file_put_contents($directory . '/bootstrap.php', "<?php throw new RuntimeException('BOOTSTRAP-MUST-NOT-RUN');\n");
+        $brokenHelp = runCommand([PHP_BINARY, 'bin/db-seed.php', '--help'], $directory);
+        if (!str_contains($brokenHelp, 'Usage:')) {
+            throw new RuntimeException('Script help must not construct or boot the application');
+        }
     } finally {
         removeDirectory($directory);
     }

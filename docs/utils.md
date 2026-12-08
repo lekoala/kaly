@@ -157,7 +157,8 @@ over throwing and allows partial output.
   (dot-segment guard, recursive helpers) and `Kaly\Util\Base64Url` round out
   the toolbox.
 - `Kaly\Util\Args` parses the arguments of a `bin/*.php` script against its
-  declared options. See the [console recipe](recipes/console.md#arguments).
+  declared options and can generate usage from described declarations. See the
+  [console recipe](recipes/console.md#declare-arguments-and-generate-help).
 
 ### Filesystem paths
 

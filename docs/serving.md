@@ -21,6 +21,7 @@ my-app/
 use Kaly\Http\Middleware\FileServer;
 use Kaly\Http\Middleware\PreventSensitivePathAccess;
 
+/** @var \Kaly\Core\App $app */
 $app = require dirname(__DIR__) . '/bootstrap.php';
 
 if (PHP_SAPI === 'cli-server') {

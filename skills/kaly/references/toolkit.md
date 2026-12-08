@@ -82,6 +82,21 @@ Arr::groupBy($records, $key);
   parsing input is not validating it. Read the input-and-forms reference for
   HTTP input mapping and validation.
 
+## CLI arguments
+
+`Kaly\Util\Args` is the small parser for ordinary PHP scripts in `bin/`. Declare
+accepted flags and value options as simple arrays; use `name => description`
+when usage should be self-documenting. Positional names document arguments but
+do not create a fixed positional schema. `--help` is declared automatically for
+self-documenting declarations, while list-only legacy declarations keep their
+historical parsing behavior.
+
+`Args` never prints or exits. Parse before loading the application bootstrap in
+CLI entry points, handle `help` with `$args->usage()`, and let the script choose
+its output and status codes. Require explicit confirmation flags such as
+`--force` for destructive operations. Do not introduce a second argument parser
+or a console framework for ordinary scripts.
+
 ## Time values
 
 `Kaly\Util\Dates` strictly parses common date, time and RFC 3339 instant

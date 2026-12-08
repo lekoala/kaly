@@ -27,11 +27,19 @@ After copying the skill, check it against the installed package when upgrading.
 ## Scaffolding
 
 Recent Kaly versions ship `vendor/bin/kaly` as a development-only scaffolder:
-`init` creates the ordinary application files and `make:module Blog` creates a
-conventional module answering under `/blog`. Use it when bootstrapping or
-adding a module. Do not edit the package templates under `vendor/`; the files
+`init` creates the ordinary application files, `make:module Blog` creates a
+conventional module answering under `/blog`, and `make:script db:seed
+--description="..."` creates an ordinary `bin/db-seed.php` plus Composer
+`scripts`/`scripts-descriptions` entries. Use it when bootstrapping or adding a
+module or script. Do not edit the package templates under `vendor/`; the files
 written in the application are ordinary application code and belong to it. The
 scaffolder is not a runtime CLI and does not boot the application.
+
+Generated CLI scripts declare their `Kaly\Util\Args` flags, value options and
+positionals with descriptions, handle `--help` before loading `bootstrap.php`,
+then construct and boot the application explicitly. Run them directly or through
+Composer (`composer db:seed -- --force`); do not replace them with a console
+framework or a second argument parser.
 
 The generated application has one public PHP entry point. `public/index.php`
 also acts as the PHP built-in server router and registers the development

@@ -65,6 +65,9 @@ final class Scaffolder
             [
                 'serve' => ['Composer\\Config::disableProcessTimeout', self::SERVE_SCRIPT],
             ],
+            [
+                'serve' => 'Start the PHP development server',
+            ],
         );
 
         return new ScaffoldPlan($operations);
@@ -99,6 +102,38 @@ final class Scaffolder
         return new ScaffoldPlan($operations);
     }
 
+    public function planScript(string $script, string $description = ''): ScaffoldPlan
+    {
+        $script = trim($script);
+        if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*(?::[a-z0-9]+(?:-[a-z0-9]+)*)*$/D', $script) !== 1) {
+            throw new Ex("Invalid script name '{$script}': use lowercase letters, numbers and dashes in colon-separated segments");
+        }
+        if (!is_file($this->absolute('bootstrap.php'))) {
+            throw new Ex("Cannot scaffold script '{$script}': bootstrap.php is missing; run vendor/bin/kaly init first");
+        }
+
+        $fileBase = str_replace(':', '-', $script);
+        if (preg_match('/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/D', $fileBase) === 1) {
+            throw new Ex("Invalid script name '{$script}': '{$fileBase}' is a reserved filesystem name");
+        }
+        $file = $fileBase . '.php';
+        $path = 'bin/' . $file;
+        $this->assertScriptPathAvailable($script, $path);
+
+        $description = trim($description);
+        if ($description === '') {
+            $description = 'Run the ' . $script . ' script';
+        }
+
+        $operations = [];
+        $this->addFileOperation($operations, $path, $this->template('script/bin-script.php', [
+            '{{description}}' => var_export($description, true),
+        ]));
+        $this->addComposerOperations($operations, [], [$script => '@php ' . $path], [$script => $description]);
+
+        return new ScaffoldPlan($operations, false);
+    }
+
     /**
      * Write the planned files. Returns implementation notes for the user.
      *
@@ -124,7 +159,7 @@ final class Scaffolder
         }
 
         $notes = [];
-        if ($this->refreshAutoload) {
+        if ($this->refreshAutoload && $plan->refreshAutoload) {
             if ($dryRun) {
                 $notes[] = 'Would run ' . self::COMPOSER_DUMP_AUTOLOAD;
             } else {
@@ -198,6 +233,42 @@ final class Scaffolder
         }
     }
 
+    private function assertScriptPathAvailable(string $script, string $path): void
+    {
+        $scripts = $this->composerData()->scripts ?? null;
+        if (!$scripts instanceof stdClass) {
+            return;
+        }
+        foreach (get_object_vars($scripts) as $existing => $command) {
+            if ($existing === $script) {
+                continue;
+            }
+            foreach ($this->composerCommandStrings($command) as $commandString) {
+                if (str_contains($commandString, $path)) {
+                    throw new Ex("Cannot scaffold script '{$script}': composer script '{$existing}' already uses '{$path}'");
+                }
+            }
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function composerCommandStrings(mixed $command): array
+    {
+        if (is_string($command)) {
+            return [$command];
+        }
+        if (!is_array($command)) {
+            return [];
+        }
+        $strings = [];
+        foreach ($command as $part) {
+            array_push($strings, ...$this->composerCommandStrings($part));
+        }
+        return $strings;
+    }
+
     /**
      * @param list<ScaffoldOperation> $operations
      */
@@ -261,8 +332,9 @@ final class Scaffolder
      * @param list<ScaffoldOperation> $operations
      * @param array<string,string> $psr4
      * @param array<string,string|list<string>> $scripts
+     * @param array<string,string> $scriptDescriptions
      */
-    private function addComposerOperations(array &$operations, array $psr4, array $scripts): void
+    private function addComposerOperations(array &$operations, array $psr4, array $scripts, array $scriptDescriptions = []): void
     {
         $path = 'composer.json';
         $original = Fs::getFile($this->absolute($path));
@@ -315,6 +387,27 @@ final class Scaffolder
                     continue;
                 }
                 $composerScripts->{$name} = $command;
+                $changed = true;
+            }
+        }
+
+        if ($scriptDescriptions !== []) {
+            $composerDescriptions = $data->{'scripts-descriptions'} ?? null;
+            if ($composerDescriptions === null) {
+                $composerDescriptions = new stdClass();
+                $data->{'scripts-descriptions'} = $composerDescriptions;
+            }
+            if (!$composerDescriptions instanceof stdClass) {
+                throw new Ex("Cannot update '{$path}': scripts-descriptions is not an object");
+            }
+            foreach ($scriptDescriptions as $name => $description) {
+                if (property_exists($composerDescriptions, $name)) {
+                    if ($composerDescriptions->{$name} !== $description) {
+                        throw new Ex("Cannot update '{$path}': description for script {$name} is already defined");
+                    }
+                    continue;
+                }
+                $composerDescriptions->{$name} = $description;
                 $changed = true;
             }
         }

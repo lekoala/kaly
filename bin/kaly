@@ -34,11 +34,13 @@ $usage = <<<'TXT'
     Usage:
       vendor/bin/kaly init [--dry-run]
       vendor/bin/kaly make:module <Name> [--dry-run]
+      vendor/bin/kaly make:script <name> [--description=<text>] [--dry-run]
       vendor/bin/kaly help
 
     Commands:
       init              Create a minimal application in the current directory
       make:module       Create a conventional module and register its autoloading
+      make:script       Create an application script and register it with Composer
       help              Show this help
 
     TXT;
@@ -56,7 +58,7 @@ if (in_array($command, ['help', '--help', '-h'], true)) {
 }
 
 try {
-    $parsed = Args::parse([$argv[0], ...$arguments], flags: ['dry-run']);
+    $parsed = Args::parse([$argv[0], ...$arguments], flags: ['dry-run'], values: ['description']);
     $dryRun = $parsed->flag('dry-run');
     $positional = $parsed->positionals();
 
@@ -70,12 +72,23 @@ try {
         if ($positional !== []) {
             throw new Ex('init does not accept arguments');
         }
+        if ($parsed->value('description') !== null) {
+            throw new Ex('init does not accept --description');
+        }
         $plan = $scaffolder->planInit();
     } elseif ($command === 'make:module') {
         if (count($positional) !== 1) {
             throw new Ex('make:module expects exactly one module name');
         }
+        if ($parsed->value('description') !== null) {
+            throw new Ex('make:module does not accept --description');
+        }
         $plan = $scaffolder->planModule($positional[0]);
+    } elseif ($command === 'make:script') {
+        if (count($positional) !== 1) {
+            throw new Ex('make:script expects exactly one script name');
+        }
+        $plan = $scaffolder->planScript($positional[0], $parsed->value('description') ?? '');
     } else {
         fwrite(STDERR, "Unknown command {$command}\n\n" . $usage);
         exit(2);
