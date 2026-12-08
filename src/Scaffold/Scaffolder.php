@@ -539,7 +539,16 @@ final class Scaffolder
             $vendorDir = str_replace('\\', '/', $vendorDir);
         }
         if (str_starts_with($vendorDir, '/') || preg_match('/^[A-Za-z]:/', $vendorDir) === 1) {
-            return false;
+            $expected = Fs::join($this->baseDir, 'vendor');
+            if (DIRECTORY_SEPARATOR === '\\') {
+                $expected = str_replace('\\', '/', $expected);
+            }
+            $vendorDir = rtrim($vendorDir, '/');
+            $expected = rtrim($expected, '/');
+            if (DIRECTORY_SEPARATOR === '\\') {
+                return strcasecmp($vendorDir, $expected) === 0;
+            }
+            return $vendorDir === $expected;
         }
 
         $segments = [];

@@ -232,6 +232,21 @@ class ScaffolderTest extends TestCase
         (new Scaffolder($this->dir, false))->planScript('db:seed');
     }
 
+    public function testMakeScriptAcceptsTheDefaultVendorDirectoryAsAnAbsolutePath(): void
+    {
+        $this->writeComposer([
+            'name' => 'test/app',
+            'config' => [
+                'vendor-dir' => $this->dir . DIRECTORY_SEPARATOR . 'vendor',
+            ],
+        ]);
+        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
+
+        $plan = (new Scaffolder($this->dir, false))->planScript('db:seed');
+
+        $this->assertNotSame([], $plan->operations);
+    }
+
     public function testMakeScriptRequiresTheApplicationBootstrap(): void
     {
         $this->writeComposer(['name' => 'test/app']);
