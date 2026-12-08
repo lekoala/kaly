@@ -24,7 +24,6 @@ composer serve
 ```text
 bootstrap.php
 public/index.php
-public/router.php
 modules/App/config.php
 modules/App/src/Controller/IndexController.php
 .env
@@ -34,7 +33,12 @@ modules/App/src/Controller/IndexController.php
 
 The `App` module is mounted on `/`, so the application answers immediately on
 `http://127.0.0.1:8000`. `bootstrap.php` shares the application construction
-between HTTP, future tests and CLI scripts.
+between HTTP, future tests and CLI scripts. `public/index.php` is the only
+public PHP entry point: PHP's built-in server also uses it as its router script
+and registers the development static-file middleware there (see
+[Serving](serving.md)). The generated index action returns a plain string with
+a precise `string` return type; its docblock only documents the other action
+result kinds available when the developer changes that type deliberately.
 
 The command also registers `App\` in `autoload.psr-4`, adds the Composer
 `serve` script and runs `composer dump-autoload --no-scripts`. The refresh is

@@ -33,6 +33,11 @@ adding a module. Do not edit the package templates under `vendor/`; the files
 written in the application are ordinary application code and belong to it. The
 scaffolder is not a runtime CLI and does not boot the application.
 
+The generated application has one public PHP entry point. `public/index.php`
+also acts as the PHP built-in server router and registers the development
+`FileServer` before `PreventSensitivePathAccess`; do not reintroduce a separate
+`public/router.php` or a broad `is_file()` shortcut.
+
 ## Core model
 
 Kaly is a small modular PSR HTTP framework. Prefer its existing conventions

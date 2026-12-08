@@ -12,20 +12,24 @@ runtime: plain PHP already serves pretty urls. The application owns these files
 ```text
 my-app/
 ├── public/
-│   ├── index.php    boots App and runs the request
-│   └── router.php   static files through, everything else to index.php
+│   └── index.php    boots App and runs every request
 └── composer.json
 ```
 
 ```php
-// public/router.php
-$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+// public/index.php
+use Kaly\Http\Middleware\FileServer;
+use Kaly\Http\Middleware\PreventSensitivePathAccess;
 
-if ($path !== '/' && is_file(__DIR__ . $path)) {
-    return false;
+$app = require dirname(__DIR__) . '/bootstrap.php';
+
+if (PHP_SAPI === 'cli-server') {
+    $app->middleware()
+        ->incoming(FileServer::class, priority: -100)
+        ->incoming(PreventSensitivePathAccess::class);
 }
 
-require __DIR__ . '/index.php';
+$app->run();
 ```
 
 ```json
@@ -33,7 +37,7 @@ require __DIR__ . '/index.php';
     "scripts": {
         "serve": [
             "Composer\\Config::disableProcessTimeout",
-            "php -S 127.0.0.1:8000 -t public public/router.php"
+            "@php -S 127.0.0.1:8000 -t public public/index.php"
         ]
     }
 }
@@ -43,10 +47,17 @@ require __DIR__ . '/index.php';
 composer serve
 ```
 
-When PHP's built-in server receives a PHP file, it uses it as the router:
-returning `false` serves a static file directly, anything else runs the
-application. Production works the same way with any server that forwards
-unknown paths to `index.php` (nginx `try_files`, Apache `FallbackResource`).
+PHP's built-in server uses `public/index.php` as its router script, so every
+request reaches the application — including dynamic urls containing dots such
+as `/sitemap.xml` or `/feed.xml`. In this development server only, `FileServer`
+serves existing public files through Kaly's public-file policy instead of
+duplicating a fragile `is_file()` router in the application. Encoded paths,
+hidden files, traversal attempts, symlinks and executable sources follow the
+same rules as the middleware. `/index.php` itself is not served as a static
+file and normally reaches the guard as a `404`. Production works the same way
+with any server that forwards unknown paths to `index.php` (nginx `try_files`,
+Apache `FallbackResource`); its native static-file serving bypasses this
+development middleware.
 
 ## Assets in development
 
@@ -189,7 +200,7 @@ and [RFC 9111](https://www.rfc-editor.org/rfc/rfc9111.html#section-4.3.4).
 ## Who serves what
 
 - `AssetServer` serves asset *sources* in development (`/_assets/*`).
-- `FileServer` (and the plain-PHP `router.php` above) expose `public/`.
+- `FileServer` (registered by the development `public/index.php` above) exposes `public/`.
 - Application routes stay ordinary routes: a controller can answer
   `/sitemap.xml` or `/robots.txt` like any other path — no new public server
   in Asset is needed for those.

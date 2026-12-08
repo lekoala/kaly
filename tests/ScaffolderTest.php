@@ -39,7 +39,7 @@ class ScaffolderTest extends TestCase
         $this->assertSame([], $notes);
         $this->assertFileExists($this->dir . '/bootstrap.php');
         $this->assertFileExists($this->dir . '/public/index.php');
-        $this->assertFileExists($this->dir . '/public/router.php');
+        $this->assertFileDoesNotExist($this->dir . '/public/router.php');
         $this->assertFileExists($this->dir . '/modules/App/config.php');
         $this->assertFileExists($this->dir . '/modules/App/src/Controller/IndexController.php');
         $this->assertSame("APP_DEBUG=false\nAPP_TIMEZONE=UTC\nAPP_SECRET=\n", Fs::getFile($this->dir . '/.env'));
@@ -48,7 +48,7 @@ class ScaffolderTest extends TestCase
 
         $this->assertSame('modules/App/src/', $this->composerValue(['autoload', 'psr-4', 'App\\']));
         $this->assertSame(
-            ['Composer\\Config::disableProcessTimeout', 'php -S 127.0.0.1:8000 -t public public/router.php'],
+            ['Composer\\Config::disableProcessTimeout', '@php -S 127.0.0.1:8000 -t public public/index.php'],
             $this->composerValue(['scripts', 'serve']),
         );
         $this->assertStringContainsString("\$module->mount('/')", Fs::getFile($this->dir . '/modules/App/config.php'));
@@ -291,6 +291,96 @@ class ScaffolderTest extends TestCase
         (new Scaffolder($this->dir, false))->planModule('Blog');
     }
 
+    public function testGeneratedApplicationUsesOneFrontControllerOnPhpServer(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        $scaffolder = new Scaffolder($this->dir);
+        try {
+            $scaffolder->apply($scaffolder->planInit());
+        } catch (Ex $e) {
+            if (str_starts_with($e->getMessage(), 'Composer autoload refresh failed')) {
+                $this->markTestSkipped('The composer executable is not available');
+            }
+            throw $e;
+        }
+
+        // The generated application normally gets Kaly from its own Composer
+        // installation. This fixture only runs dump-autoload, so preload the
+        // repository autoloader before the generated one.
+        $autoload = var_export(dirname(__DIR__) . '/vendor/autoload.php', true);
+        $bootstrap = Fs::getFile($this->dir . '/bootstrap.php');
+        $bootstrap = str_replace(
+            "require __DIR__ . '/vendor/autoload.php';",
+            'require ' . $autoload . ";\nrequire __DIR__ . '/vendor/autoload.php';",
+            $bootstrap,
+        );
+        Fs::putFile($this->dir . '/bootstrap.php', $bootstrap);
+
+        Fs::putFile($this->dir . '/public/hello world.txt', "static text\n");
+        Fs::putFile($this->dir . '/public/feed.xml', "<xml>feed</xml>\n");
+        Fs::putFile($this->dir . '/public/.env', 'DOTFILE-SENTINEL');
+        Fs::putFile($this->dir . '/private.txt', 'PRIVATE-SENTINEL');
+
+        $controller = Fs::getFile($this->dir . '/modules/App/src/Controller/IndexController.php');
+        $controller = preg_replace(
+            '/\n}\s*$/',
+            "\n\n    public function sitemap(): string\n    {\n        return 'dynamic sitemap';\n    }\n}\n",
+            $controller,
+        );
+        $this->assertIsString($controller);
+        Fs::putFile($this->dir . '/modules/App/src/Controller/IndexController.php', $controller);
+        Fs::putFile($this->dir . '/modules/App/config.php', <<<'PHP'
+            <?php
+
+            declare(strict_types=1);
+
+            use App\Controller\IndexController;
+            use Kaly\Core\Module;
+            use Kaly\Di\Definitions;
+            use Kaly\Router\Routes;
+
+            return static function (Module $module, Definitions $di): void {
+                $module->mount('/');
+                $module->routes(static function (Routes $routes): void {
+                    $routes->get('/sitemap.xml', [IndexController::class, 'sitemap']);
+                });
+            };
+            PHP);
+
+        [$process, $port] = $this->startPhpServer();
+        try {
+            [$status, $body] = $this->httpGet($port, '/');
+            $this->assertSame(200, $status);
+            $this->assertSame('Hello, Kaly!', $body);
+
+            [$status, $body] = $this->httpGet($port, '/hello%20world.txt');
+            $this->assertSame(200, $status);
+            $this->assertSame("static text\n", $body);
+
+            [$status, $body] = $this->httpGet($port, '/feed.xml');
+            $this->assertSame(200, $status);
+            $this->assertSame("<xml>feed</xml>\n", $body);
+
+            [$status, $body] = $this->httpGet($port, '/sitemap.xml');
+            $this->assertSame(200, $status);
+            $this->assertSame('dynamic sitemap', $body);
+
+            [$status, $body] = $this->httpGet($port, '/index.php');
+            $this->assertSame(404, $status);
+            $this->assertNotSame('', $body);
+            $this->assertStringNotContainsString('Hello, Kaly!', $body);
+
+            foreach (['/.env', '/../private.txt', '/%2e%2e/private.txt'] as $path) {
+                [$status, $body] = $this->httpGet($port, $path);
+                $this->assertSame(404, $status, $path);
+                $this->assertStringNotContainsString('SENTINEL', $body, $path);
+            }
+        } finally {
+            proc_terminate($process);
+            proc_close($process);
+        }
+    }
+
     public function testGeneratedApplicationAnswersByConvention(): void
     {
         $this->writeComposer(['name' => 'test/app']);
@@ -369,6 +459,70 @@ class ScaffolderTest extends TestCase
     private function writeComposer(array $data): void
     {
         Fs::putFile($this->dir . '/composer.json', Json::pretty($data) . "\n");
+    }
+
+    /**
+     * @return array{resource, int}
+     */
+    private function startPhpServer(): array
+    {
+        $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $error);
+        if ($socket === false) {
+            $this->markTestSkipped('Cannot allocate a local TCP port: ' . $error);
+        }
+        $name = stream_socket_get_name($socket, false);
+        fclose($socket);
+        $this->assertIsString($name);
+        $port = (int) substr($name, strrpos($name, ':') + 1);
+        $this->assertGreaterThan(0, $port);
+
+        $log = $this->dir . '/php-server.log';
+        $process = proc_open(
+            [PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', 'public', 'public/index.php'],
+            [
+                1 => ['file', $log, 'a'],
+                2 => ['file', $log, 'a'],
+            ],
+            $pipes,
+            $this->dir,
+        );
+        $this->assertIsResource($process);
+
+        for ($attempt = 0; $attempt < 100; $attempt++) {
+            $connection = @fsockopen('127.0.0.1', $port);
+            if (is_resource($connection)) {
+                fclose($connection);
+                return [$process, $port];
+            }
+            if (!proc_get_status($process)['running']) {
+                proc_close($process);
+                $this->fail('The PHP development server did not start: ' . Fs::getFile($log));
+            }
+            usleep(50_000);
+        }
+
+        proc_terminate($process);
+        proc_close($process);
+        $this->fail('The PHP development server did not accept connections: ' . Fs::getFile($log));
+    }
+
+    /**
+     * @return array{int, string}
+     */
+    private function httpGet(int $port, string $path): array
+    {
+        $socket = fsockopen('127.0.0.1', $port);
+        $this->assertIsResource($socket);
+        fwrite($socket, "GET {$path} HTTP/1.1\r\nHost: 127.0.0.1:{$port}\r\nConnection: close\r\n\r\n");
+        $response = (string) stream_get_contents($socket);
+        fclose($socket);
+
+        $head = explode("\r\n\r\n", $response, 2);
+        $this->assertCount(2, $head, 'Malformed HTTP response');
+        if (preg_match('#^HTTP/\S+ (\d{3}) #', $head[0], $matches) !== 1) {
+            $this->fail('Malformed HTTP status line');
+        }
+        return [(int) $matches[1], $head[1]];
     }
 
     /**
