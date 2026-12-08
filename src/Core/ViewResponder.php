@@ -108,15 +108,15 @@ final class ViewResponder
         }
 
         $route = $ctx->route();
-        if ($route->module === null) {
-            return $template;
-        }
-        $moduleId = $this->router instanceof ModuleNamespaceResolverInterface ? $this->router->moduleId($route->module) : null;
-        // A custom RouterInterface may not expose its exact module map. Only
-        // the conventional single-segment spelling (`Shop` => `shop`) can be
-        // derived safely; a nested custom namespace never guesses a module id.
-        if ($moduleId === null && !str_contains($route->module, '\\')) {
-            $moduleId = Str::decamelize($route->module);
+        $moduleId = $route->moduleId;
+        if ($moduleId === null && $route->module !== null) {
+            $moduleId = $this->router instanceof ModuleNamespaceResolverInterface ? $this->router->moduleId($route->module) : null;
+            // A custom RouterInterface may not expose its exact module map. Only
+            // the conventional single-segment spelling (`Shop` => `shop`) can be
+            // derived safely; a nested custom namespace never guesses a module id.
+            if ($moduleId === null && !str_contains($route->module, '\\')) {
+                $moduleId = Str::decamelize($route->module);
+            }
         }
         if ($moduleId === null || $moduleId === '') {
             return $template;

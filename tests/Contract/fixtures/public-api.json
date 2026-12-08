@@ -1731,11 +1731,12 @@
             "localeExplicit": "public readonly bool $localeExplicit",
             "middlewares": "public readonly array $middlewares",
             "module": "public readonly ?string $module",
+            "moduleId": "public readonly ?string $moduleId",
             "name": "public readonly ?string $name",
             "params": "public readonly array $params"
         },
         "methods": {
-            "__construct": "public function __construct(string $controller, string $action = Kaly\\Router\\RouterInterface::FALLBACK_ACTION, array $params = [], array $bindings = [], ?string $name = null, array $middlewares = [], ?string $inputClass = null, ?string $locale = null, ?string $module = null, bool $localeExplicit = true) // @param class-string $controller; @param array<int<0,max>|string,mixed> $params; @param array<string,mixed> $bindings; @param class-string<RequestInput>|null $inputClass; @param list<class-string> $middlewares",
+            "__construct": "public function __construct(string $controller, string $action = Kaly\\Router\\RouterInterface::FALLBACK_ACTION, array $params = [], array $bindings = [], ?string $name = null, array $middlewares = [], ?string $inputClass = null, ?string $locale = null, ?string $module = null, bool $localeExplicit = true, ?string $moduleId = null) // @param class-string $controller; @param array<int<0,max>|string,mixed> $params; @param array<string,mixed> $bindings; @param class-string<RequestInput>|null $inputClass; @param list<class-string> $middlewares",
             "moduleOf": "public static function moduleOf(string $controller): ?string",
             "withMiddlewares": "public function withMiddlewares(array $middlewares): Kaly\\Router\\Route // @param list<class-string> $middlewares"
         }
@@ -1813,13 +1814,14 @@
             "locale": "public readonly ?string $locale",
             "localeExplicit": "public readonly bool $localeExplicit",
             "module": "public readonly string $module",
+            "moduleId": "public readonly ?string $moduleId",
             "ownedActions": "public readonly array $ownedActions",
             "prefix": "public readonly string $prefix",
             "request": "public readonly Psr\\Http\\Message\\ServerRequestInterface $request",
             "segments": "public readonly array $segments"
         },
         "methods": {
-            "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request, array $segments, string $prefix, string $module, ?string $locale = null, array $ownedActions = [], bool $localeExplicit = false) // @param list<string> $segments; @param array<string,true> $ownedActions",
+            "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request, array $segments, string $prefix, string $module, ?string $locale = null, array $ownedActions = [], bool $localeExplicit = false, ?string $moduleId = null) // @param list<string> $segments; @param array<string,true> $ownedActions",
             "method": "public function method(): string",
             "path": "public function path(): string",
             "route": "public function route(string $controller, string $action = Kaly\\Router\\RouterInterface::FALLBACK_ACTION, array $params = [], array $bindings = [], ?string $name = null, array $middlewares = [], ?string $inputClass = null): Kaly\\Router\\Route // @param class-string $controller; @param array<int<0,max>|string,mixed> $params; @param array<string,mixed> $bindings; @param list<class-string> $middlewares; @param class-string<\\Kaly\\Http\\Input\\RequestInput>|null $inputClass",

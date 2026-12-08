@@ -103,6 +103,20 @@ final class DefaultRendererTest extends TestCase
         $this->assertSame('other page', (string) $response->getBody());
     }
 
+    public function testModuleFirstUsesTheExactModuleIdWhenNamespacesAreShared(): void
+    {
+        $app = $this->fixtureApp(['page.phtml' => 'app page'], configBody: "\$module->namespace('Shared');", otherTemplates: [
+            'page.phtml' => 'other page',
+        ]);
+        $this->writeRoutedModuleConfig('Other', "\$module->namespace('Shared');", 'other');
+
+        $appResponse = $app->handle(new ServerRequest('GET', '/page'));
+        $otherResponse = $app->handle(new ServerRequest('GET', '/other/page'));
+
+        $this->assertSame('app page', (string) $appResponse->getBody());
+        $this->assertSame('other page', (string) $otherResponse->getBody());
+    }
+
     public function testAnExplicitModuleRendererWinsOverTheDefault(): void
     {
         $app = $this->fixtureApp(['page.phtml' => 'module page'], configBody: <<<'PHP'

@@ -126,6 +126,7 @@ final class Router implements RouterInterface, ModuleNamespaceResolverInterface
             $module->getNamespace(),
             $effective,
             localeExplicit: $locale !== null,
+            moduleId: $id,
         );
 
         // The route comes back final: module and locale already inside,
