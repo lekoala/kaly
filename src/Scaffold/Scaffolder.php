@@ -323,6 +323,7 @@ final class Scaffolder
             return;
         }
         foreach (get_object_vars($aliases) as $target => $aliasList) {
+            $target = (string) $target;
             if (property_exists($scripts, $target) && is_array($aliasList) && in_array($script, $aliasList, true)) {
                 throw new Ex("Cannot scaffold script '{$script}': composer script '{$target}' already uses it as an alias");
             }
@@ -335,12 +336,14 @@ final class Scaffolder
         if (!$scripts instanceof stdClass) {
             return;
         }
+        $pathPattern = '~(?<![\\w/\\\\.-])(?:\\./)?' . preg_quote($path, '~') . '(?![\\w/\\\\.-])~';
         foreach (get_object_vars($scripts) as $existing => $command) {
+            $existing = (string) $existing;
             if ($existing === $script) {
                 continue;
             }
             foreach ($this->composerCommandStrings($command) as $commandString) {
-                if (str_contains($commandString, $path)) {
+                if (preg_match($pathPattern, $commandString) === 1) {
                     throw new Ex("Cannot scaffold script '{$script}': composer script '{$existing}' already uses '{$path}'");
                 }
             }
@@ -478,6 +481,7 @@ final class Scaffolder
                 throw new Ex("Cannot update '{$path}': scripts is not an object");
             }
             foreach ($scripts as $name => $command) {
+                $name = (string) $name;
                 if (property_exists($composerScripts, $name)) {
                     if ($composerScripts->{$name} !== $command) {
                         throw new Ex("Cannot update '{$path}': script {$name} is already defined");
@@ -499,6 +503,7 @@ final class Scaffolder
                 throw new Ex("Cannot update '{$path}': scripts-descriptions is not an object");
             }
             foreach ($scriptDescriptions as $name => $description) {
+                $name = (string) $name;
                 if (property_exists($composerDescriptions, $name)) {
                     if ($composerDescriptions->{$name} !== $description) {
                         throw new Ex("Cannot update '{$path}': description for script {$name} is already defined");
