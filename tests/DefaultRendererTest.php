@@ -172,6 +172,26 @@ final class DefaultRendererTest extends TestCase
         $this->assertSame('error page', (string) $response->getBody());
     }
 
+    public function testRoutedErrorViewsKeepTheUnnamespacedEngineRoot(): void
+    {
+        $app = $this->fixtureApp(['error.phtml' => 'root error'], otherTemplates: ['error.phtml' => 'other error'])->debug(false);
+        $this->writeRoutedModuleConfig('Other', mount: 'other');
+        $errorView = new class implements ErrorViewInterface {
+            public function view(Throwable $exception, HttpContext $ctx, int $status): View
+            {
+                return View::of('error');
+            }
+        };
+        $app->configure(static function (Definitions $di) use ($errorView): void {
+            $di->set(ErrorViewInterface::class, $errorView);
+        });
+
+        $response = $app->handle((new ServerRequest('GET', '/other/fail'))->withHeader('Accept', 'text/html'));
+
+        $this->assertSame(500, $response->getStatusCode());
+        $this->assertSame('root error', (string) $response->getBody());
+    }
+
     public function testUnsupportedKalyTplNamespacesKeepTheNoRendererBehavior(): void
     {
         Fs::ensureDir($this->base . '/modules/Café/templates');
@@ -258,6 +278,7 @@ final class DefaultRendererTest extends TestCase
                     $routes->get('/page', [TemplateViewFixture::class, 'page']);
                     $routes->get('/layout', [TemplateViewFixture::class, 'layout']);
                     $routes->get('/explicit', [TemplateViewFixture::class, 'explicit']);
+                    $routes->get('/fail', [TemplateViewFixture::class, 'failure']);
                 });
             };
             PHP;

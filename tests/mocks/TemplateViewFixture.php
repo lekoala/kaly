@@ -23,4 +23,9 @@ class TemplateViewFixture extends AbstractController
     {
         return View::of('@other/page');
     }
+
+    public function failure(): string
+    {
+        throw new \RuntimeException('failure');
+    }
 }

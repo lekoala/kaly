@@ -570,7 +570,7 @@
         ],
         "methods": {
             "__construct": "public function __construct(Kaly\\I18n\\TranslatorInterface $translator, Psr\\Http\\Message\\ResponseFactoryInterface $responseFactory, Psr\\Http\\Message\\StreamFactoryInterface $streamFactory, Kaly\\Router\\RouterInterface $router, ?Kaly\\View\\RendererInterface $renderer = null, ?Kaly\\Asset\\AssetsInterface $assets = null, ?Kaly\\Http\\Csrf\\Csrf $csrf = null, Kaly\\I18n\\LocaleResolver $localeResolver = Kaly\\I18n\\LocaleResolver)",
-            "respond": "public function respond(Kaly\\View\\View $view, Kaly\\Core\\HttpContext $ctx): Psr\\Http\\Message\\ResponseInterface"
+            "respond": "public function respond(Kaly\\View\\View $view, Kaly\\Core\\HttpContext $ctx, bool $moduleFirst = true): Psr\\Http\\Message\\ResponseInterface"
         }
     },
     "Kaly\\Core\\ViolationMessageResolver": {

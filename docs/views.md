@@ -274,9 +274,9 @@ name, such as `@shop/page` for kaly-tpl or `@shop/page.latte` for Latte.
 A controller view without a namespace resolves against the module that owns the route first:
 `View::of('page')` in `Shop` tries `@shop/page` when the renderer implements
 `TemplateLocatorInterface`, then falls back to the plain `page` name when the module has no
-such template. `View::of('@other/page')` and the `other::page` spelling stay explicit. A
-route-less render, such as an error view produced before routing, has no module context and
-keeps the plain name.
+such template. `View::of('@other/page')` and the `other::page` spelling stay explicit. Error
+views are application-level rather than controller views: they keep the plain name whether
+or not routing had already matched a module, as does any other route-less render.
 
 This registration is automatic with `kaly-tpl`, Latte (`LatteRenderer` resolves namespaces
 through its loader) and Twig (`TwigRenderer` registers them on a `FilesystemLoader`, which is

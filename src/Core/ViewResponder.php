@@ -43,11 +43,15 @@ final class ViewResponder
         $this->csrf ??= new Csrf();
     }
 
-    public function respond(View $view, HttpContext $ctx): ResponseInterface
+    /**
+     * Controller views resolve module-first; application error views opt out
+     * because their selector is independent of the route that failed.
+     */
+    public function respond(View $view, HttpContext $ctx, bool $moduleFirst = true): ResponseInterface
     {
         $start = $ctx->profile() !== null ? hrtime(true) : null;
         try {
-            return $this->renderResponse($view, $ctx);
+            return $this->renderResponse($view, $ctx, $moduleFirst);
         } finally {
             if ($start !== null) {
                 $ctx->profile()?->record('view', hrtime(true) - $start);
@@ -55,7 +59,7 @@ final class ViewResponder
         }
     }
 
-    private function renderResponse(View $view, HttpContext $ctx): ResponseInterface
+    private function renderResponse(View $view, HttpContext $ctx, bool $moduleFirst): ResponseInterface
     {
         if ($this->renderer === null) {
             throw new Ex(
@@ -82,7 +86,7 @@ final class ViewResponder
         $shared = $environment->variables();
         $this->assertNoReservedVariable($view->data, $shared);
 
-        $template = $this->resolveTemplate($view->template, $ctx);
+        $template = $moduleFirst ? $this->resolveTemplate($view->template, $ctx) : $view->template;
 
         return $this->responseFactory
             ->createResponse($view->status)
