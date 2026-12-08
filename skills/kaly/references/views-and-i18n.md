@@ -5,8 +5,14 @@
 A controller can return a view such as:
 
 ```php
-return View::of('@booking/appointment', ['appointment' => $appointment]);
+return View::of('appointment', ['appointment' => $appointment]);
 ```
+
+An unnamespaced view resolves against the module that owns the route first
+(`@booking/appointment` here) when the renderer can locate templates. Use an
+explicit namespace for another module: `View::of('@booking/appointment')`.
+When `lekoala/kaly-tpl` is installed, Kaly binds it as the default renderer
+unless the application binds `RendererInterface` explicitly.
 
 The `RendererInterface` required through `lekoala/kaly-contracts` `^1.2` has a
 single method:
@@ -49,7 +55,13 @@ for a conventional controller/action url through `urlFor()`. Both are bound to
 the locale of the render.
 
 With kaly-tpl, application locals remain isolated between templates: pass
-application data explicitly to partials and layouts when they need it.
+application data explicitly to partials and layouts when they need it. Output
+escaping is explicit: `<?= $value ?>` writes raw HTML, so use `$v->e()`,
+`$v->attr()`, `$v->url()` or `$v->json()` in the appropriate context.
+
+Names inside templates are engine-resolved. kaly-tpl does not infer the current
+module in `$v->layout()` or `$v->inc()`: use namespaced references such as
+`@booking/layout` in multi-module applications outside the root module.
 
 The Kaly adapter uses kaly-tpl's per-render API (current integrations use
 kaly-tpl `^0.6`). It forwards the capabilities as `sharedData` for the current

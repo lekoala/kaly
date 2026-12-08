@@ -110,12 +110,15 @@ final class FileRepository
 {
     public function __construct(Paths $paths)
     {
-        $this->file = $paths->resources() . '/data.txt';
+        $this->file = $paths->resources('data.txt');
     }
 }
 ```
 
 over reconstructing paths with `dirname()` or hard-coded absolute locations.
+`Paths` methods accept optional segments (`base('data', 'app.sqlite')`,
+`temp('cache')`). In a module `config.php`, read the same object through
+`$module->paths()`; it is configuration context, never a service locator.
 
 Kaly's conventional directories include:
 

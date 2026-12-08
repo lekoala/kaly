@@ -28,9 +28,9 @@ Kaly is an opinionated but lightweight application framework built on PHP standa
   typed translation values and localized rendering.
 - **User feedback:** semantic, translatable messages for ordinary responses,
   AJAX fragments and session-backed flash messages.
-- **Renderer agnostic:** Latte (recommended),
-  [kaly-tpl](https://github.com/lekoala/kaly-tpl) (lightweight native PHP) or
-  Twig, through tiny adapters.
+- **Renderer agnostic:** [kaly-tpl](https://github.com/lekoala/kaly-tpl) is the
+  zero-configuration default once installed (lightweight native PHP); Latte and
+  Twig stay supported through tiny adapters.
 - **Optional forms:** [kaly-forms](https://github.com/lekoala/kaly-forms)
   provides server-rendered forms without coupling form rendering to request
   handling or validation.
@@ -60,9 +60,10 @@ backward compatibility within `0.x`.
 
 ## Views
 
-Kaly ships no template engine: return a `Kaly\View\View` from a controller and register a
-`Kaly\View\RendererInterface` (see [docs/views.md](docs/views.md)). Optional adapters are
-provided for Latte, kaly-tpl and Twig.
+Kaly stays renderer agnostic, while `lekoala/kaly-tpl` becomes the default once
+installed: return a `Kaly\View\View` from a controller without registering a
+renderer. Latte and Twig remain supported through explicit `Kaly\View\RendererInterface`
+bindings (see [docs/views.md](docs/views.md)).
 
 ## Requirements
 

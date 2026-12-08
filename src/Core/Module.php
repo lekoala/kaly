@@ -84,8 +84,10 @@ final class Module implements RouteScope
     private array $whenAllLoaded = [];
     private bool $frozen = false;
 
-    public function __construct(string $dir)
-    {
+    public function __construct(
+        string $dir,
+        private readonly ?Paths $paths = null,
+    ) {
         if (!is_dir($dir)) {
             throw new InvalidArgumentException("Module directory '{$dir}' does not exist");
         }
@@ -97,9 +99,9 @@ final class Module implements RouteScope
         $this->definitions = new Definitions();
     }
 
-    public static function fromConfig(string $file): self
+    public static function fromConfig(string $file, ?Paths $paths = null): self
     {
-        return new self(dirname($file));
+        return new self(dirname($file), $paths);
     }
 
     // #region Configuration, from config.php
@@ -264,6 +266,21 @@ final class Module implements RouteScope
     public function dir(): string
     {
         return $this->dir;
+    }
+
+    /**
+     * The application paths, available to configuration when the module is loaded by an App.
+     *
+     * This is configuration context, never service access: services still come
+     * from the definitions or the container factories that receive them.
+     */
+    public function paths(): Paths
+    {
+        if ($this->paths === null) {
+            throw new LogicException("Module '{$this->name}' is not attached to an application: paths are available when loaded by App");
+        }
+
+        return $this->paths;
     }
 
     public function name(): string

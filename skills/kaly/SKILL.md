@@ -99,8 +99,9 @@ request state, clocks or long-running workers.
 
 ## Views and translations
 
-Use the renderer already selected by the application. Layout composition
-belongs to that engine; Kaly's `RendererInterface` stays minimal.
+Use the renderer already selected by the application; when kaly-tpl is installed
+and nothing is bound, it is Kaly's default. Layout composition belongs to that
+engine; Kaly's `RendererInterface` stays minimal.
 Treat `i18n`, `url`, `asset`, `auth`, `csrf` and `csp` as reserved request-bound
 capabilities. Do not mutate a shared translator to select the request locale.
 

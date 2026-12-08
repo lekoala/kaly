@@ -15,9 +15,12 @@ use Kaly\Http\Csrf\CsrfView;
 use Kaly\I18n\LocaleResolver;
 use Kaly\I18n\LocalizedTranslator;
 use Kaly\I18n\TranslatorInterface;
+use Kaly\Router\ModuleNamespaceResolverInterface;
 use Kaly\Router\RouterInterface;
 use Kaly\Router\UrlView;
+use Kaly\Util\Str;
 use Kaly\View\RendererInterface;
+use Kaly\View\TemplateLocatorInterface;
 use Kaly\View\View;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -55,7 +58,9 @@ final class ViewResponder
     private function renderResponse(View $view, HttpContext $ctx): ResponseInterface
     {
         if ($this->renderer === null) {
-            throw new Ex('A View was returned but no renderer is configured: bind a Kaly\View\RendererInterface implementation');
+            throw new Ex(
+                'A View was returned but no renderer is configured: install lekoala/kaly-tpl for the default renderer or bind a Kaly\View\RendererInterface implementation',
+            );
         }
         $renderer = $this->renderer;
         if (!$ctx->hasLocale()) {
@@ -77,10 +82,48 @@ final class ViewResponder
         $shared = $environment->variables();
         $this->assertNoReservedVariable($view->data, $shared);
 
+        $template = $this->resolveTemplate($view->template, $ctx);
+
         return $this->responseFactory
             ->createResponse($view->status)
             ->withHeader('Content-Type', ContentType::HTML)
-            ->withBody($this->streamFactory->createStream($renderer->render($view->template, $view->data, $shared)));
+            ->withBody($this->streamFactory->createStream($renderer->render($template, $view->data, $shared)));
+    }
+
+    /**
+     * Unnamespaced controller views belong to the rendering module first.
+     * Explicitly namespaced templates and route-less renders keep their name:
+     * without a route there is no module context to infer. When the renderer
+     * cannot locate templates, resolution stays entirely engine-owned.
+     */
+    private function resolveTemplate(string $template, HttpContext $ctx): string
+    {
+        if (
+            str_starts_with($template, '@')
+            || str_contains($template, '::')
+            || !$this->renderer instanceof TemplateLocatorInterface
+            || !$ctx->hasRoute()
+        ) {
+            return $template;
+        }
+
+        $route = $ctx->route();
+        if ($route->module === null) {
+            return $template;
+        }
+        $moduleId = $this->router instanceof ModuleNamespaceResolverInterface ? $this->router->moduleId($route->module) : null;
+        // A custom RouterInterface may not expose its exact module map. Only
+        // the conventional single-segment spelling (`Shop` => `shop`) can be
+        // derived safely; a nested custom namespace never guesses a module id.
+        if ($moduleId === null && !str_contains($route->module, '\\')) {
+            $moduleId = Str::decamelize($route->module);
+        }
+        if ($moduleId === null || $moduleId === '') {
+            return $template;
+        }
+
+        $namespaced = '@' . $moduleId . '/' . $template;
+        return $this->renderer->has($namespaced) ? $namespaced : $template;
     }
 
     /**

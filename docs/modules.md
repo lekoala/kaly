@@ -131,6 +131,19 @@ The module side of the configuration is fluent:
 The former format, where `config.php` used an implicit `$this`, is refused with an
 explicit message.
 
+`config.php` can also read the application paths through the module it already receives:
+
+```php
+$di->set(Database::class, fn() => Database::connect(
+    'sqlite:' . $module->paths()->base('data', 'blog.sqlite'),
+));
+```
+
+`Module::paths()` is configuration context, never service access: it exposes the
+application `Paths` and module directories, but no `$module->get()` or service
+locator. `Paths` methods accept optional segments and join them safely:
+`base('data', 'blog.sqlite')`, `temp('cache')` or `resources('lang', 'fr.json')`.
+
 A module config should be **fast, declarative and side effect free**: no I/O, no
 database connection, no request dependent work, no expensive instantiation. Prefer a
 factory over an eager instance, so that the cost stays dormant:

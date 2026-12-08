@@ -464,7 +464,7 @@
             "Kaly\\Router\\RouteScope"
         ],
         "methods": {
-            "__construct": "public function __construct(string $dir)",
+            "__construct": "public function __construct(string $dir, ?Kaly\\Core\\Paths $paths = null)",
             "assetsDir": "public function assetsDir(): string",
             "autoloadFiles": "public function autoloadFiles(): void",
             "claim": "public function claim(array|string $prefix, Closure $routes): Kaly\\Core\\Module // @param string|array<string,string> $prefix",
@@ -474,7 +474,7 @@
             "dir": "public function dir(): string",
             "findModulesInDir": "public static function findModulesInDir(string $dir): array // @return array<string>",
             "freeze": "public function freeze(): void",
-            "fromConfig": "public static function fromConfig(string $file): Kaly\\Core\\Module",
+            "fromConfig": "public static function fromConfig(string $file, ?Kaly\\Core\\Paths $paths = null): Kaly\\Core\\Module",
             "getMount": "public function getMount(): array // @return array<string,string>",
             "getNamespace": "public function getNamespace(): string",
             "getPriority": "public function getPriority(): ?int",
@@ -492,6 +492,7 @@
             "mount": "public function mount(array|string $segment): Kaly\\Core\\Module // @param string|array<string,string> $segment",
             "name": "public function name(): string",
             "namespace": "public function namespace(string $namespace): Kaly\\Core\\Module",
+            "paths": "public function paths(): Kaly\\Core\\Paths",
             "priority": "public function priority(int $priority): Kaly\\Core\\Module",
             "resolver": "public function resolver(Kaly\\Router\\ResolverInterface|string $resolver, int $priority = 0): Kaly\\Core\\Module // @param ResolverInterface|class-string<ResolverInterface> $resolver",
             "resolvers": "public function resolvers(): array // @return list<array{priority:int,resolver:ResolverInterface|class-string<ResolverInterface>|RoutesDeclaration}>",
@@ -519,13 +520,14 @@
         },
         "methods": {
             "__construct": "public function __construct(string $base)",
-            "assets": "public function assets(): string",
+            "assets": "public function assets(string ...$segments): string",
+            "base": "public function base(string ...$segments): string",
             "ensureAll": "public function ensureAll(): void",
-            "logs": "public function logs(): string",
-            "modules": "public function modules(): string",
-            "publicDir": "public function publicDir(): string",
-            "resources": "public function resources(): string",
-            "temp": "public function temp(): string",
+            "logs": "public function logs(string ...$segments): string",
+            "modules": "public function modules(string ...$segments): string",
+            "publicDir": "public function publicDir(string ...$segments): string",
+            "resources": "public function resources(string ...$segments): string",
+            "temp": "public function temp(string ...$segments): string",
             "tempFor": "public function tempFor(object|string $name): string"
         }
     },
@@ -1678,6 +1680,13 @@
             "isAdmissible": "public static function isAdmissible(ReflectionMethod $method): bool"
         }
     },
+    "Kaly\\Router\\ModuleNamespaceResolverInterface": {
+        "kind": "interface",
+        "extends": [],
+        "methods": {
+            "moduleId": "abstract public function moduleId(string $namespace): ?string"
+        }
+    },
     "Kaly\\Router\\RedirectUris": {
         "kind": "class",
         "modifiers": [
@@ -1838,6 +1847,7 @@
             "final"
         ],
         "implements": [
+            "Kaly\\Router\\ModuleNamespaceResolverInterface",
             "Kaly\\Router\\RouterInterface"
         ],
         "methods": {
@@ -1846,6 +1856,7 @@
             "getLocales": "public function getLocales(): array // @return list<string>",
             "getMounts": "public function getMounts(): array // @return array<string,array<string,string>>",
             "match": "public function match(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Router\\Route",
+            "moduleId": "public function moduleId(string $namespace): ?string",
             "url": "public function url(string $name, array $params = [], ?string $locale = null): string",
             "urlFor": "public function urlFor(array|string $handler, array $params = [], ?string $locale = null): string"
         }

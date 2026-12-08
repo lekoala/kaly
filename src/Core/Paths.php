@@ -33,37 +33,45 @@ final readonly class Paths
         $this->base = Fs::dir($base);
     }
 
-    public function modules(): string
+    /**
+     * The application base directory, or a file below it when segments are given.
+     */
+    public function base(string ...$segments): string
     {
-        return Fs::join($this->base, self::MODULES);
+        return $this->append($this->base, $segments);
     }
 
-    public function publicDir(): string
+    public function modules(string ...$segments): string
     {
-        return Fs::join($this->base, self::PUBLIC);
+        return $this->append(Fs::join($this->base, self::MODULES), $segments);
     }
 
-    public function resources(): string
+    public function publicDir(string ...$segments): string
     {
-        return Fs::join($this->base, self::RESOURCES);
+        return $this->append(Fs::join($this->base, self::PUBLIC), $segments);
     }
 
-    public function assets(): string
+    public function resources(string ...$segments): string
     {
-        return Fs::join($this->base, 'assets');
+        return $this->append(Fs::join($this->base, self::RESOURCES), $segments);
     }
 
-    public function temp(): string
+    public function assets(string ...$segments): string
     {
-        return Fs::join($this->base, self::TEMP);
+        return $this->append(Fs::join($this->base, 'assets'), $segments);
+    }
+
+    public function temp(string ...$segments): string
+    {
+        return $this->append(Fs::join($this->base, self::TEMP), $segments);
     }
 
     /**
      * The disposable runtime logs folder
      */
-    public function logs(): string
+    public function logs(string ...$segments): string
     {
-        return Fs::join($this->temp(), 'logs');
+        return $this->append(Fs::join($this->temp(), 'logs'), $segments);
     }
 
     /**
@@ -85,5 +93,13 @@ final readonly class Paths
         Fs::ensureDir($this->resources());
         Fs::ensureDir($this->modules());
         Fs::ensureDir($this->temp());
+    }
+
+    /**
+     * @param array<array-key,string> $segments
+     */
+    private function append(string $root, array $segments): string
+    {
+        return $segments === [] ? $root : Fs::join($root, ...array_values($segments));
     }
 }

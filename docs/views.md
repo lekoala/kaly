@@ -7,7 +7,8 @@ nav_order: 9
 
 Kaly is renderer agnostic. The core only exposes:
 
-- `Kaly\View\View` — a controller result: `View::of('@module/template', $data)`;
+- `Kaly\View\View` — a controller result: `View::of('template', $data)` (`@module/template`
+  for another module);
   `withStatus(404)` answers with another status code;
 - `Kaly\View\RendererInterface` — `render(string $template, array $data = [], array $shared = []): string`,
   provided by [`lekoala/kaly-contracts`](https://github.com/lekoala/kaly-contracts) like the task
@@ -20,7 +21,13 @@ renders application error views selected by `Kaly\Core\ErrorViewInterface` (see
 [application error pages](application-structure.md#custom-html-error-pages)).
 An `array` is returned as JSON (200), a
 `Kaly\Http\JsonResult::of($data, 201)` as JSON with its status code and headers,
-a `string` as HTML. If no renderer is configured, returning a `View` throws.
+a `string` as HTML.
+
+Once `lekoala/kaly-tpl` is installed, Kaly binds it as the default renderer when
+the application has not bound `RendererInterface` itself. The default is lazy and
+applied after module configuration and `App::configure()`, so an explicit choice
+always wins. Without any renderer, returning a `View` throws and the exception
+points to `composer require lekoala/kaly-tpl`.
 
 ## Page data and shared capabilities
 
@@ -175,17 +182,54 @@ environment: a global mutated for one request leaks into the next in a worker.
 
 ## Choosing a renderer
 
-| Engine   | When                             | Adapter                             |
-|----------|----------------------------------|-------------------------------------|
-| Latte    | recommended template language    | `Kaly\View\Adapter\LatteRenderer`   |
-| kaly-tpl | lightweight native PHP templates | `Kaly\View\Adapter\KalyTplRenderer` |
-| Twig     | existing Twig ecosystem          | `Kaly\View\Adapter\TwigRenderer`    |
+| Engine   | When | Adapter |
+|----------|------|---------|
+| kaly-tpl | default once installed: plain PHP templates, explicit escaping, friendly to IDE and static analysis | `Kaly\View\Adapter\KalyTplRenderer` |
+| Latte    | a template language with automatic, contextual escaping | `Kaly\View\Adapter\LatteRenderer` |
+| Twig     | an existing Twig ecosystem | `Kaly\View\Adapter\TwigRenderer` |
 
 Adapters are optional: install the engine you want and register the adapter as the
-`RendererInterface`. Kaly never abstracts engine-specific features (extensions, filters,
-sandbox, blocks): configure those directly on the engine.
+`RendererInterface` when the default does not fit. Kaly never abstracts engine-specific
+features (extensions, filters, sandbox, blocks): configure those directly on the engine.
 
-### Latte (recommended)
+### kaly-tpl (default)
+
+```bash
+composer require lekoala/kaly-tpl:^0.6
+```
+
+No `RendererInterface` binding is needed: Kaly creates a `KalyTplRenderer` around a
+`ViewEngine`, enables engine debugging with `App::isDebug()`, and registers every module
+`templates/` directory on it. Configure the engine explicitly when the application needs
+custom escaping, formatting, docblocks or another root:
+
+```php
+use Kaly\Tpl\ViewEngine;
+use Kaly\View\Adapter\KalyTplRenderer;
+use Kaly\View\RendererInterface;
+
+$engine = new ViewEngine(__DIR__ . '/views');
+
+$definitions->set(RendererInterface::class, new KalyTplRenderer($engine));
+```
+
+kaly-tpl uses plain PHP, so output escaping is explicit. `<?= $value ?>` writes raw
+HTML; escape values in the context where they appear:
+
+```php
+<h1><?= $v->e($title) ?></h1>
+<a href="<?= $v->url($url('account')) ?>">Account</a>
+```
+
+Use `$v->e()` for HTML text, `$v->attr()` for attributes, `$v->url()` for urls and
+`$v->json()` for JSON embedded in HTML.
+
+Mago's PHP analyzer can also check kaly-tpl's `.phtml` files. Add `phtml` to
+`[source].extensions` alongside `php`, include your template directories in
+`[source].paths`, and supply `@var` annotations or let kaly-tpl generate them
+during a debug render. See the [Mago recipe for kaly-tpl views](https://github.com/lekoala/kaly-mago#analyze-kaly-tpl-views-with-mago).
+
+### Latte
 
 ```bash
 composer require latte/latte
@@ -203,28 +247,7 @@ $latte->setLoader(new FileLoader(__DIR__ . '/views'));
 $definitions->set(RendererInterface::class, new LatteRenderer($latte));
 ```
 
-### kaly-tpl (lightweight native PHP)
-
-```bash
-composer require lekoala/kaly-tpl:^0.6
-```
-
-```php
-use Kaly\Tpl\ViewEngine;
-use Kaly\View\Adapter\KalyTplRenderer;
-use Kaly\View\RendererInterface;
-
-$engine = new ViewEngine(__DIR__ . '/views');
-
-$definitions->set(RendererInterface::class, new KalyTplRenderer($engine));
-```
-
-Mago's PHP analyzer can also check kaly-tpl's `.phtml` files. Add `phtml` to
-`[source].extensions` alongside `php`, include your template directories in
-`[source].paths`, and supply `@var` annotations or let kaly-tpl generate them
-during a debug render. See the [Mago recipe for kaly-tpl views](https://github.com/lekoala/kaly-mago#analyze-kaly-tpl-views-with-mago).
-
-### Twig (also supported)
+### Twig
 
 ```bash
 composer require twig/twig
@@ -248,7 +271,26 @@ module `templates/` directory under the module id (the decamelized module name):
 namespace points to `modules/Shop/templates/`. A page is referenced with the engine's native
 name, such as `@shop/page` for kaly-tpl or `@shop/page.latte` for Latte.
 
+A controller view without a namespace resolves against the module that owns the route first:
+`View::of('page')` in `Shop` tries `@shop/page` when the renderer implements
+`TemplateLocatorInterface`, then falls back to the plain `page` name when the module has no
+such template. `View::of('@other/page')` and the `other::page` spelling stay explicit. A
+route-less render, such as an error view produced before routing, has no module context and
+keeps the plain name.
+
 This registration is automatic with `kaly-tpl`, Latte (`LatteRenderer` resolves namespaces
 through its loader) and Twig (`TwigRenderer` registers them on a `FilesystemLoader`, which is
 the default setup). A renderer backed by another loader (a Twig `ArrayLoader`, a Latte
 `StringLoader`) cannot register paths: use plain names with those.
+
+Names referenced inside a template are resolved by the engine, not by `ViewResponder`.
+kaly-tpl does not infer the current module in `$v->layout('layout')` or `$v->inc('partial')`.
+The zero-configuration engine uses the templates directory of the module mounted on `/` as its
+unnamespaced root when one exists, so single-module applications can compose layouts and
+partials without repeating a path. In a multi-module template outside that root, write the
+namespace explicitly:
+
+```php
+$v->layout('@shop/layout');
+echo $v->inc('@shop/_card', ['product' => $product]);
+```
