@@ -11,8 +11,9 @@ return View::of('appointment', ['appointment' => $appointment]);
 An unnamespaced view resolves against the module that owns the route first
 (`@booking/appointment` here) when the renderer can locate templates. Use an
 explicit namespace for another module: `View::of('@booking/appointment')`.
-When `lekoala/kaly-tpl` is installed, Kaly binds it as the default renderer
-unless the application binds `RendererInterface` explicitly.
+Application error views stay application-level and do not use this module-first
+inference. When `lekoala/kaly-tpl` is installed, Kaly binds it as the default
+renderer unless the application binds `RendererInterface` explicitly.
 
 The `RendererInterface` required through `lekoala/kaly-contracts` `^1.2` has a
 single method:
