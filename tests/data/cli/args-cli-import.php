@@ -6,6 +6,7 @@ use Kaly\Util\Args;
 
 require dirname(__DIR__, 3) . '/vendor/autoload.php';
 
+/** @var list<string> $argv */
 $args = Args::cli(
     $argv,
     flags: ['force' => 'Allow destructive operations'],
