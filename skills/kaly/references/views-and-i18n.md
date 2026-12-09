@@ -14,7 +14,10 @@ module template is an error rather than a silent root fallback. Use an explicit
 namespace for another module: `View::of('@booking/appointment')`. Application
 error views stay application-level and do not use this module-first inference.
 When `lekoala/kaly-tpl` is installed, Kaly binds it as the default renderer
-unless the application binds `RendererInterface` explicitly.
+unless the application binds `RendererInterface` explicitly. The default renderer
+consumes the container's lazy `Kaly\Tpl\ViewEngine` service. Customize that service
+with `$di->callback(ViewEngine::class, ...)`, or replace its definition when construction
+must change; do not hide a manually constructed engine inside a private renderer binding.
 
 The `RendererInterface` required through `lekoala/kaly-contracts` `^1.2` has a
 single method:

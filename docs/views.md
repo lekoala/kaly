@@ -204,20 +204,51 @@ features (extensions, filters, sandbox, blocks): configure those directly on the
 composer require lekoala/kaly-tpl:^0.6
 ```
 
-No `RendererInterface` binding is needed: Kaly creates a `KalyTplRenderer` around a
-`ViewEngine`, enables engine debugging with `App::isDebug()`, and registers every module
-`templates/` directory on it. Configure the engine explicitly when the application needs
-custom escaping, formatting, docblocks or another root:
+No `RendererInterface` binding is needed: Kaly registers `ViewEngine` as a lazy service,
+enables engine debugging with `App::isDebug()`, registers every module `templates/`
+directory on it, and creates a `KalyTplRenderer` around that same engine. Configure the
+engine through a container callback when the application needs custom escaping,
+formatting or managed template docblocks:
 
 ```php
 use Kaly\Tpl\ViewEngine;
-use Kaly\View\Adapter\KalyTplRenderer;
-use Kaly\View\RendererInterface;
 
-$engine = new ViewEngine(__DIR__ . '/views');
-
-$definitions->set(RendererInterface::class, new KalyTplRenderer($engine));
+$di->callback(
+    ViewEngine::class,
+    static fn(ViewEngine $view) => $view->autoDocblock(),
+);
 ```
+
+`autoDocblock()` is explicitly opt-in, and managed docblocks are written only while
+engine debugging is active. The activation can also depend on application state; for
+example, make the local-development policy explicit:
+
+```php
+use Kaly\Core\App;
+use Kaly\Di\Container;
+use Kaly\Tpl\ViewEngine;
+
+$di->callback(
+    ViewEngine::class,
+    static fn(ViewEngine $view, Container $container) =>
+        $view->autoDocblock($container->get(App::class)->isDebug()),
+);
+```
+
+Replace the engine definition when the application needs another root or construction
+options. The default renderer still consumes this service:
+
+```php
+use Kaly\Tpl\ViewEngine;
+
+$di->set(
+    ViewEngine::class,
+    static fn(): ViewEngine => new ViewEngine(__DIR__ . '/views'),
+);
+```
+
+An explicit `RendererInterface` binding, such as a manually configured `KalyTplRenderer`,
+Latte or Twig adapter, still takes precedence over the default kaly-tpl composition.
 
 kaly-tpl uses plain PHP, so output escaping is explicit. `<?= $value ?>` writes raw
 HTML; escape values in the context where they appear:

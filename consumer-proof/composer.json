@@ -6,6 +6,7 @@
     "require": {
         "php": "^8.3",
         "lekoala/kaly": "*",
+        "lekoala/kaly-tpl": "^0.6",
         "nyholm/psr7": "^1.8"
     },
     "repositories": [
