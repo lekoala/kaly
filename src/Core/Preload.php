@@ -111,7 +111,13 @@ final class Preload
     public function write(string $file): void
     {
         $tmp = Fs::join(dirname($file), '.' . basename($file) . '.' . getmypid() . '.tmp');
-        if (!Fs::putFile($tmp, $this->script($file)) || !@rename($tmp, $file)) {
+        try {
+            Fs::putFile($tmp, $this->script($file));
+        } catch (Ex $e) {
+            @unlink($tmp);
+            throw new Ex("Cannot write the preload script to {$file}", 0, $e);
+        }
+        if (!@rename($tmp, $file)) {
             @unlink($tmp);
             throw new Ex("Cannot write the preload script to {$file}");
         }

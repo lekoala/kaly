@@ -2214,7 +2214,7 @@
             "hasDotSegment": "public static function hasDotSegment(string $path): bool",
             "isInside": "public static function isInside(string $dir, string $path): bool",
             "join": "public static function join(string ...$segments): string",
-            "putFile": "public static function putFile(string $filename, string $data): bool",
+            "putFile": "public static function putFile(string $filename, string $data): void",
             "relativePath": "public static function relativePath(string $baseDir, string $path): string",
             "removeDir": "public static function removeDir(string $dir): void"
         }

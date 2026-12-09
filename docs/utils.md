@@ -185,8 +185,13 @@ at a directory boundary: `/app/modules/Foo/src` relative to `/app` becomes
 `modules/Foo/src`, while `/application/src` remains unchanged. This operation
 is lexical, accepts both separator styles and compares case-sensitively.
 
+`Fs::putFile()` creates the parent directory when needed and throws `Kaly\Ex`
+when the write fails or is incomplete. It returns `void`: a successful return is
+the success guarantee.
+
 `Fs::removeDir()` removes a directory recursively, removing symlinks and Windows
-junctions themselves without following their targets.
+junctions themselves without following their targets. A missing directory is a
+no-op; an existing non-directory path or a removal failure throws `Kaly\Ex`.
 
 `Fs::getFile()` throws `Kaly\Ex` when the file cannot be read: an empty existing
 file still returns `''`, while a missing or unreadable file is a failure. Guard
