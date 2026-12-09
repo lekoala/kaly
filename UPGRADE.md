@@ -38,7 +38,9 @@ Behavior changes of `parse()`:
   plain `Kaly\Ex` programming errors.
 - `help` is reserved for the conventional flag. `cli()` accepts it without a
   declaration; declaring it in `flags` only customizes its description. Declaring
-  it as a value option or positional name is a programming error.
+  it as a value option is a programming error. A positional argument may be
+  named `help`: positional arguments and `--` options occupy separate input
+  namespaces.
 
 `Args::parse()` remains pure: it never prints and never exits. Use it only when a
 script deliberately implements its own output and exit-code conventions. Unlike

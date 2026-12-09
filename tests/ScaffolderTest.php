@@ -83,15 +83,62 @@ class ScaffolderTest extends TestCase
         $this->assertSame(['name' => 'test/app'], Json::decodeMap(Fs::getFile($this->dir . '/composer.json')));
     }
 
-    public function testScaffolderCliDoesNotScaffoldWhenHelpFollowsACommand(): void
+    public function testScaffolderCliInitHelpDoesNotWriteFiles(): void
     {
         [$exit, $stdout, $stderr] = $this->php([dirname(__DIR__) . '/bin/kaly', 'init', '--help'], $this->dir);
 
-        $this->assertSame(1, $exit);
+        $this->assertSame(0, $exit, $stderr);
+        $this->assertSame('', $stderr);
+        $this->assertStringContainsString('bin/kaly init', $stdout);
+        $this->assertStringContainsString('--dry-run', $stdout);
+        $entries = array_diff(scandir($this->dir) ?: [], ['.', '..']);
+        $this->assertSame([], array_values($entries));
+    }
+
+    public function testScaffolderCliModuleHelpDoesNotWriteFiles(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        $composer = Fs::getFile($this->dir . '/composer.json');
+
+        [$exit, $stdout, $stderr] = $this->php([dirname(__DIR__) . '/bin/kaly', 'make:module', 'Blog', '--help'], $this->dir);
+
+        $this->assertSame(0, $exit, $stderr);
+        $this->assertSame('', $stderr);
+        $this->assertStringContainsString('bin/kaly make:module', $stdout);
+        $this->assertStringContainsString('<Name>', $stdout);
+        $this->assertStringContainsString('--dry-run', $stdout);
+        $this->assertSame($composer, Fs::getFile($this->dir . '/composer.json'));
+        $this->assertFileDoesNotExist($this->dir . '/modules/Blog/config.php');
+    }
+
+    public function testScaffolderCliScriptHelpDoesNotWriteFiles(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
+        $composer = Fs::getFile($this->dir . '/composer.json');
+        $bootstrap = Fs::getFile($this->dir . '/bootstrap.php');
+
+        [$exit, $stdout, $stderr] = $this->php([dirname(__DIR__) . '/bin/kaly', 'make:script', 'db:seed', '--help'], $this->dir);
+
+        $this->assertSame(0, $exit, $stderr);
+        $this->assertSame('', $stderr);
+        $this->assertStringContainsString('bin/kaly make:script', $stdout);
+        $this->assertStringContainsString('--description <description>', $stdout);
+        $this->assertStringContainsString('<name>', $stdout);
+        $this->assertSame($composer, Fs::getFile($this->dir . '/composer.json'));
+        $this->assertSame($bootstrap, Fs::getFile($this->dir . '/bootstrap.php'));
+        $this->assertFileDoesNotExist($this->dir . '/bin/db-seed.php');
+    }
+
+    public function testScaffolderCliRejectsOptionsOtherCommandsDoNotAccept(): void
+    {
+        [$exit, $stdout, $stderr] = $this->php([dirname(__DIR__) . '/bin/kaly', 'init', '--description', 'Custom'], $this->dir);
+
+        $this->assertSame(2, $exit);
         $this->assertSame('', $stdout);
-        $this->assertStringContainsString('Unknown option --help', $stderr);
-        $this->assertFileDoesNotExist($this->dir . '/bootstrap.php');
-        $this->assertFileDoesNotExist($this->dir . '/composer.json');
+        $this->assertStringContainsString('Unknown option --description', $stderr);
+        $entries = array_diff(scandir($this->dir) ?: [], ['.', '..']);
+        $this->assertSame([], array_values($entries));
     }
 
     public function testMakeModuleScaffoldsAConventionalModule(): void

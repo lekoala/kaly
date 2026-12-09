@@ -362,9 +362,6 @@ final class Args
         if (array_key_exists(self::HELP, $valueDescriptions)) {
             throw new Ex('Option --help is reserved for the help convention');
         }
-        if (array_key_exists(self::HELP, $positionalDescriptions)) {
-            throw new Ex('Positional argument help is reserved for the help convention');
-        }
         if ($includeHelp && !array_key_exists(self::HELP, $flagDescriptions)) {
             $flagDescriptions[self::HELP] = '';
         }

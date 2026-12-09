@@ -172,9 +172,10 @@ they do not print the full usage. Programming errors use plain `Kaly\Ex` and are
 not converted to exit 2. Invalid user input uses the more specific
 `Kaly\Util\ArgsInputException`.
 
-`help` is reserved for this convention. It is always a flag; declaring it in
-`flags` only customizes its description, while declaring it as a value option or
-positional name is a programming error.
+`help` is reserved for this convention as an option. It is always a flag;
+declaring it in `flags` only customizes its description, while declaring it as a
+value option is a programming error. A positional argument may be named `help`:
+positional arguments and `--` options occupy separate input namespaces.
 
 Help precedence follows the option grammar rather than a string search in
 `$argv`. `--help` does not count after `--` or inside `--format=--help`. In

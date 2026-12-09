@@ -207,11 +207,12 @@ class ArgsTest extends TestCase
         Args::parse(['bin/import.php'], values: ['help' => 'Help topic']);
     }
 
-    public function testHelpCannotBeDeclaredAsAPositional(): void
+    public function testHelpCanBeDeclaredAsAPositional(): void
     {
-        $this->expectException(Ex::class);
-        $this->expectExceptionMessage('Positional argument help is reserved for the help convention');
-        Args::parse(['bin/import.php'], positionals: ['help' => 'Help topic']);
+        $args = Args::parse(['bin/import.php', 'install'], positionals: ['help' => 'Help topic']);
+
+        $this->assertSame('install', $args->positional('help'));
+        $this->assertStringContainsString('<help>', $args->usage());
     }
 
     public function testNumericPositionalNamesGenerateUsage(): void

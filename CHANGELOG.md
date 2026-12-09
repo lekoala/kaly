@@ -29,7 +29,9 @@
   unrelated entries, detects command, description, alias, reserved Composer name
   and filename collisions, and skips the unnecessary autoload refresh. Generated
   scripts use one `Args::cli()` program boundary before the application bootstrap.
-  Kaly's own Composer scripts use the same native descriptions.
+  Scaffolder commands declare their own exact options and generate command-specific
+  `--help` before any file or Composer mutation. Kaly's own Composer scripts use
+  the same native descriptions.
 - **Breaking:** `Args` declarations are exact input contracts. Declared
   positionals are required, extra positionals are rejected, positional values can
   be read by name, `help` is reserved as the conventional flag, and invalid user

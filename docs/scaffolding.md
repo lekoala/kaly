@@ -7,7 +7,9 @@ nav_order: 3
 
 Kaly applications need no CLI at runtime. `vendor/bin/kaly` is only a
 development tool: it writes ordinary application files that you then own, and
-it never boots the application.
+it never boots the application. Run `vendor/bin/kaly <command> --help` for the
+exact options of `init`, `make:module` or `make:script`; help exits before any
+file or Composer mutation.
 
 ## Initialize an application
 
