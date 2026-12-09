@@ -457,8 +457,8 @@ final class Scaffolder
     private function addComposerOperations(array &$operations, array $psr4, array $scripts, array $scriptDescriptions = []): void
     {
         $path = 'composer.json';
-        $original = Fs::getFile($this->absolute($path));
-        $data = $this->composerData();
+        $original = $this->composerContents();
+        $data = $this->composerData($original);
         $changed = false;
 
         if ($psr4 !== []) {
@@ -586,7 +586,7 @@ final class Scaffolder
         return implode('/', $segments) === 'vendor';
     }
 
-    private function composerData(): stdClass
+    private function composerContents(): string
     {
         $path = 'composer.json';
         $filename = $this->absolute($path);
@@ -594,8 +594,16 @@ final class Scaffolder
             throw new Ex("Cannot scaffold without '{$path}'");
         }
 
+        return Fs::getFile($filename);
+    }
+
+    private function composerData(?string $contents = null): stdClass
+    {
+        $path = 'composer.json';
+        $contents ??= $this->composerContents();
+
         try {
-            $data = json_decode(Fs::getFile($filename), false, 512, JSON_THROW_ON_ERROR);
+            $data = json_decode($contents, false, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $e) {
             throw new Ex("Cannot parse '{$path}': {$e->getMessage()}", 0, $e);
         }

@@ -19,13 +19,15 @@ use Kaly\Ex;
 final class Fs
 {
     /**
-     * Read a whole file, returning an empty string when unreadable.
+     * Read a whole file.
+     *
+     * @throws Ex When the file cannot be read
      */
     public static function getFile(string $filename): string
     {
         $contents = @file_get_contents($filename);
         if ($contents === false) {
-            $contents = '';
+            throw new Ex("Unable to read file: {$filename}");
         }
         return $contents;
     }

@@ -188,9 +188,12 @@ is lexical, accepts both separator styles and compares case-sensitively.
 `Fs::removeDir()` removes a directory recursively, removing symlinks and Windows
 junctions themselves without following their targets.
 
-`Fs::getFile()` returns an empty string for unreadable files;
-`Fs::contentType()` falls back to `application/octet-stream` when MIME detection
-fails, including with Kaly's error handler enabled.
+`Fs::getFile()` throws `Kaly\Ex` when the file cannot be read: an empty existing
+file still returns `''`, while a missing or unreadable file is a failure. Guard
+genuinely optional reads explicitly, for example
+`is_file($path) ? Fs::getFile($path) : ''`. `Fs::contentType()` falls back to
+`application/octet-stream` when MIME detection fails, including with Kaly's
+error handler enabled.
 
 `Fs::ensureDir($directory, $mode = 0o755)` creates directories recursively and
 tolerates another process creating the directory concurrently. Creation failures
