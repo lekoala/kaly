@@ -16,8 +16,12 @@ use Kaly\Util\Fs;
 use Kaly\View\Adapter\KalyTplRenderer;
 use Kaly\View\RendererInterface;
 use Kaly\View\View;
+use Nyholm\Psr7\Response;
 use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use Throwable;
 
 final class DefaultRendererTest extends TestCase
@@ -195,6 +199,76 @@ final class DefaultRendererTest extends TestCase
         $response = $app->handle(new ServerRequest('GET', '/page'));
 
         $this->assertSame('hook page', (string) $response->getBody());
+    }
+
+    public function testDefaultRendererUsesTheContainerViewEngine(): void
+    {
+        $app = $this->fixtureApp(['page.phtml' => 'module page']);
+        $app->boot();
+
+        $engine = $app->container()->get(ViewEngine::class);
+        $renderer = $app->container()->get(RendererInterface::class);
+        $this->assertInstanceOf(KalyTplRenderer::class, $renderer);
+        $engineProperty = new \ReflectionProperty($renderer, 'engine');
+
+        $this->assertSame($engine, $engineProperty->getValue($renderer));
+    }
+
+    public function testViewEngineCallbacksCustomizeTheDefaultEngine(): void
+    {
+        $app = $this->fixtureApp(['page.phtml' => '<?= $engineCallback ?>'], configBody: <<<'PHP'
+            $di->callback(
+                ViewEngine::class,
+                static fn(ViewEngine $view) => $view->addGlobal('engineCallback', 'callback configured'),
+            );
+            PHP);
+
+        $response = $app->handle(new ServerRequest('GET', '/page'));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('callback configured', (string) $response->getBody());
+    }
+
+    public function testAnExplicitViewEngineIsUsedByTheDefaultRenderer(): void
+    {
+        Fs::ensureDir($this->base . '/custom-templates');
+        $app = $this->fixtureApp(['page.phtml' => '<?= $engineSource ?>'], configBody: <<<'PHP'
+            $di->set(
+                ViewEngine::class,
+                static fn(): ViewEngine => (new ViewEngine($module->paths()->base('custom-templates')))
+                    ->addGlobal('engineSource', 'explicit engine'),
+            );
+            PHP);
+
+        $response = $app->handle(new ServerRequest('GET', '/page'));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('explicit engine', (string) $response->getBody());
+    }
+
+    public function testTheDefaultViewEngineIsBuiltLazilyOnDemand(): void
+    {
+        $state = new class {
+            public bool $configured = false;
+        };
+        $app = $this->fixtureApp(['page.phtml' => 'module page']);
+        $app->configure(static function (Definitions $di) use ($state): void {
+            $di->callback(ViewEngine::class, static function () use ($state): void {
+                $state->configured = true;
+            });
+            $di->set(RequestHandlerInterface::class, new class implements RequestHandlerInterface {
+                public function handle(ServerRequestInterface $request): ResponseInterface
+                {
+                    return new Response();
+                }
+            });
+        });
+
+        $app->boot();
+
+        $this->assertFalse($state->configured);
+        $this->assertInstanceOf(ViewEngine::class, $app->container()->get(ViewEngine::class));
+        $this->assertTrue($state->configured);
     }
 
     public function testRouteLessErrorViewsUseTheUnnamespacedEngineRoot(): void

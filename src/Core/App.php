@@ -43,6 +43,7 @@ use Kaly\Log\FileLogger;
 use Kaly\Router\Router;
 use Kaly\Router\RouterInterface;
 use Kaly\Router\TrailingSlash;
+use Kaly\Tpl\ViewEngine;
 use Kaly\Util\Env;
 use Kaly\Util\Fs;
 use Kaly\Util\Json;
@@ -621,6 +622,11 @@ final class App implements RequestHandlerInterface
     private function buildDefinitions(): Definitions
     {
         $definitions = $this->loadModules();
+        $defaultParameter = static function (string $class, string $name, mixed $value) use ($definitions): void {
+            if (!array_key_exists($name, $definitions->parametersFor($class))) {
+                $definitions->parameter($class, $name, $value);
+            }
+        };
 
         // Whatever the app (modules, configure hooks) bound explicitly wins over
         // the framework defaults below. Capture this before they are applied:
@@ -653,14 +659,10 @@ final class App implements RequestHandlerInterface
             }
         }
 
-        if (!array_key_exists('defaultLocale', $definitions->parametersFor(Translator::class))) {
-            $definitions->parameter(Translator::class, 'defaultLocale', $this->locales[0] ?? 'en');
-        }
+        $defaultParameter(Translator::class, 'defaultLocale', $this->locales[0] ?? 'en');
 
         // A timezone is configuration, not an autowired DateTimeZone service.
-        if (!array_key_exists('timezone', $definitions->parametersFor(SystemClock::class))) {
-            $definitions->parameter(SystemClock::class, 'timezone', null);
-        }
+        $defaultParameter(SystemClock::class, 'timezone', null);
 
         // The root secret is read when first resolved, so an application
         // without signatures needs no APP_SECRET. Never generated silently.
@@ -685,9 +687,7 @@ final class App implements RequestHandlerInterface
         }
 
         // The default exception handler explains failures in debug mode only
-        if (!array_key_exists('debug', $definitions->parametersFor(ExceptionHandler::class))) {
-            $definitions->parameter(ExceptionHandler::class, 'debug', $this->debug);
-        }
+        $defaultParameter(ExceptionHandler::class, 'debug', $this->debug);
 
         // Localized public error bodies out of the box: the handler stays the
         // historical one, translation composes around it. Rebind the
@@ -698,9 +698,7 @@ final class App implements RequestHandlerInterface
 
         // The public directory is a scalar, so FileServer::class resolves out
         // of the box while the PSR factories it needs stay autowired.
-        if (!array_key_exists('publicDir', $definitions->parametersFor(FileServer::class))) {
-            $definitions->parameter(FileServer::class, 'publicDir', $this->paths->public());
-        }
+        $defaultParameter(FileServer::class, 'publicDir', $this->paths->public());
 
         // Asset sources use one immutable registry shared by url generation,
         // development serving and publishing. A custom definition is the
@@ -714,15 +712,9 @@ final class App implements RequestHandlerInterface
         // Assets resolves out of the box: dev mode follows debug (dev urls
         // on /_assets), the production version falls back to
         // APP_ASSETS_VERSION then public/assets/.version, lazily.
-        if (!array_key_exists('publicDir', $definitions->parametersFor(Assets::class))) {
-            $definitions->parameter(Assets::class, 'publicDir', $this->paths->public());
-        }
-        if (!array_key_exists('dev', $definitions->parametersFor(Assets::class))) {
-            $definitions->parameter(Assets::class, 'dev', $this->debug);
-        }
-        if (!array_key_exists('publicDir', $definitions->parametersFor(AssetPublisher::class))) {
-            $definitions->parameter(AssetPublisher::class, 'publicDir', $this->paths->public());
-        }
+        $defaultParameter(Assets::class, 'publicDir', $this->paths->public());
+        $defaultParameter(Assets::class, 'dev', $this->debug);
+        $defaultParameter(AssetPublisher::class, 'publicDir', $this->paths->public());
 
         // A debug logger (null logger if debug is disabled) if none is provided.
         // When the application configured its own PSR-3 logger, debug
@@ -781,14 +773,16 @@ final class App implements RequestHandlerInterface
         // kaly-tpl is the zero-configuration renderer once installed. The
         // default comes after the explicit passes, so it only fills a gap and
         // never conflicts with a module or configure() choice.
-        if (!$definitions->has(RendererInterface::class) && class_exists('Kaly\\Tpl\\ViewEngine') && $this->supportsKalyTplNamespaces()) {
-            $viewsPath = $this->defaultViewsPath();
-            $debug = $this->isDebug();
-            $definitions->set(RendererInterface::class, static function () use ($viewsPath, $debug): KalyTplRenderer {
-                $engine = new \Kaly\Tpl\ViewEngine($viewsPath);
-                $engine->debug($debug);
-                return new KalyTplRenderer($engine);
-            });
+        if (!$definitions->has(RendererInterface::class) && class_exists(ViewEngine::class) && $this->supportsKalyTplNamespaces()) {
+            if (!$definitions->has(ViewEngine::class)) {
+                $viewsPath = $this->defaultViewsPath();
+                $debug = $this->isDebug();
+                $definitions->set(ViewEngine::class, static fn(): ViewEngine => (new ViewEngine($viewsPath))->debug($debug));
+            }
+            $definitions->set(
+                RendererInterface::class,
+                static fn(Container $container): KalyTplRenderer => new KalyTplRenderer($container->get(ViewEngine::class)),
+            );
         }
 
         $this->assertUnambiguousAssetSources($definitions, $defaultAssetSources);

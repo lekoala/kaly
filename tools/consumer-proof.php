@@ -141,6 +141,57 @@ function proveScaffoldedApplication(string $root, string $consumer): void
             '--description=Populate the database with demo content',
         ], $directory);
 
+        $configFile = $directory . '/modules/App/config.php';
+        $config = file_get_contents($configFile);
+        if (!is_string($config)) {
+            throw new RuntimeException('Failed to read the generated App module configuration');
+        }
+        $config = str_replace(
+            "use Kaly\Di\Definitions;\n",
+            "use Kaly\Di\Definitions;\nuse Kaly\Tpl\ViewEngine;\n",
+            $config,
+            $useReplacements,
+        );
+        $config = str_replace(
+            "return static function (Module \$module, Definitions \$di): void {\n",
+            "return static function (Module \$module, Definitions \$di): void {\n"
+            . "    \$di->callback(\n"
+            . "        ViewEngine::class,\n"
+            . "        static fn(ViewEngine \$view) => \$view->autoDocblock(),\n"
+            . "    );\n",
+            $config,
+            $callbackReplacements,
+        );
+        if ($useReplacements !== 1 || $callbackReplacements !== 1) {
+            throw new RuntimeException('The generated App module configuration must demonstrate a ViewEngine callback');
+        }
+        file_put_contents($configFile, $config);
+
+        file_put_contents($directory . '/modules/App/src/Controller/IndexController.php', <<<'PHP'
+            <?php
+
+            declare(strict_types=1);
+
+            namespace App\Controller;
+
+            use Kaly\View\View;
+
+            final class IndexController
+            {
+                public function index(): View
+                {
+                    return View::of('proof', ['proofMessage' => 'consumer']);
+                }
+            }
+            PHP);
+
+        $templateDir = $directory . '/modules/App/templates';
+        if (!is_dir($templateDir) && !mkdir($templateDir, 0o777, true)) {
+            throw new RuntimeException('Failed to create the consumer template directory');
+        }
+        $templateFile = $templateDir . '/proof.phtml';
+        file_put_contents($templateFile, 'Proof <?= $v->e($proofMessage) ?>');
+
         $scriptFile = $directory . '/bin/db-seed.php';
         $script = file_get_contents($scriptFile);
         if (!is_string($script) || !str_contains($script, '/** @var \\Kaly\\Core\\App $app */')) {
@@ -228,7 +279,12 @@ function proveScaffoldedApplication(string $root, string $consumer): void
 
             $home = $app->handle(new ServerRequest('GET', '/'));
             scaffoldCheck($home->getStatusCode() === 200, 'The scaffolded home page must return 200');
-            scaffoldCheck(str_contains((string) $home->getBody(), 'Hello, Kaly!'), 'The scaffolded home page must use the App module');
+            scaffoldCheck((string) $home->getBody() === 'Proof consumer', 'The scaffolded home page must render through the default renderer');
+
+            $templateProof = file_get_contents(__DIR__ . '/modules/App/templates/proof.phtml');
+            scaffoldCheck(is_string($templateProof), 'The rendered template must remain readable');
+            scaffoldCheck(str_contains($templateProof, '@kaly-template'), 'The ViewEngine callback must enable managed template docblocks');
+            scaffoldCheck(str_contains($templateProof, '@var string $proofMessage'), 'The managed docblock must describe the render data');
 
             $blog = $app->handle(new ServerRequest('GET', '/blog'));
             scaffoldCheck($blog->getStatusCode() === 200, 'The scaffolded Blog module must return 200');

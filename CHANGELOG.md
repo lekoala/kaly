@@ -3,11 +3,13 @@
 ## Unreleased
 
 - `lekoala/kaly-tpl` is now the zero-configuration default renderer when installed:
-  Kaly lazily binds a debug-aware `KalyTplRenderer` after module and `configure()`
-  choices, so explicit renderer bindings still win. Unnamespaced controller views
-  belong to the rendering module (`View::of('page')` renders `@shop/page`) when the
-  renderer can locate templates, with explicit namespaces unchanged and no silent
-  fallback to a same-named root template.
+  Kaly lazily binds a debug-aware `Kaly\Tpl\ViewEngine` service after module and
+  `configure()` choices, then creates a `KalyTplRenderer` around that same service.
+  Container callbacks can opt into engine features such as managed template docblocks,
+  explicit `ViewEngine` definitions are respected, and explicit renderer bindings still
+  win. Unnamespaced controller views belong to the rendering module
+  (`View::of('page')` renders `@shop/page`) when the renderer can locate templates,
+  with explicit namespaces unchanged and no silent fallback to a same-named root template.
 - **Breaking:** `Paths::publicDir()` is renamed to `Paths::public()` so all
   conventional path methods share the same naming contract, including optional
   file segments. No alias is kept before 1.0; see [the migration guide](UPGRADE.md).
