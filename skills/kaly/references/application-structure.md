@@ -110,13 +110,13 @@ final class FileRepository
 {
     public function __construct(Paths $paths)
     {
-        $this->file = $paths->resources('data.txt');
+        $this->file = $paths->data('data.txt');
     }
 }
 ```
 
 over reconstructing paths with `dirname()` or hard-coded absolute locations.
-`Paths` methods accept optional segments (`base('data', 'app.sqlite')`,
+`Paths` methods accept optional segments (`data('app.sqlite')`,
 `public('uploads')`, `temp('cache')`). In a module `config.php`, read the same
 object through `$module->paths()`; it is configuration context, never a service locator.
 
@@ -127,8 +127,13 @@ modules/
 public/
 resources/
 assets/
+data/
 temp/
 ```
+
+Their content lifetimes are distinct: `resources()` is for files provided by the
+application, `data()` for persistent data produced by the application, and
+`temp()` for disposable runtime data.
 
 ## External integrations
 

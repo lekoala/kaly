@@ -166,7 +166,7 @@ over throwing and allows partial output.
 Use `Fs::join(string ...$segments)` to compose filesystem paths:
 
 ```php
-$databaseFile = $paths->resources('database.sqlite');
+$databaseFile = $paths->data('database.sqlite');
 Fs::ensureDir($paths->public('uploads'), 0o775);
 ```
 

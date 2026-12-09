@@ -510,6 +510,7 @@
             "readonly"
         ],
         "constants": {
+            "DATA": "public const DATA = 'data'",
             "MODULES": "public const MODULES = 'modules'",
             "PUBLIC": "public const PUBLIC = 'public'",
             "RESOURCES": "public const RESOURCES = 'resources'",
@@ -522,6 +523,7 @@
             "__construct": "public function __construct(string $base)",
             "assets": "public function assets(string ...$segments): string",
             "base": "public function base(string ...$segments): string",
+            "data": "public function data(string ...$segments): string",
             "ensureAll": "public function ensureAll(): void",
             "logs": "public function logs(string ...$segments): string",
             "modules": "public function modules(string ...$segments): string",

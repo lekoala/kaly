@@ -44,7 +44,7 @@ class ScaffolderTest extends TestCase
         $this->assertFileExists($this->dir . '/modules/App/src/Controller/IndexController.php');
         $this->assertSame("APP_DEBUG=false\nAPP_TIMEZONE=UTC\nAPP_SECRET=\n", Fs::getFile($this->dir . '/.env'));
         $this->assertSame("APP_DEBUG=true\n", Fs::getFile($this->dir . '/.env.local'));
-        $this->assertSame("/vendor/\n.env.local\n", Fs::getFile($this->dir . '/.gitignore'));
+        $this->assertSame("/vendor/\n/data/\n.env.local\n", Fs::getFile($this->dir . '/.gitignore'));
 
         $this->assertSame('modules/App/src/', $this->composerValue(['autoload', 'psr-4', 'App\\']));
         $this->assertSame(

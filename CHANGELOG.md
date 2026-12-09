@@ -11,9 +11,13 @@
 - **Breaking:** `Paths::publicDir()` is renamed to `Paths::public()` so all
   conventional path methods share the same naming contract, including optional
   file segments. No alias is kept before 1.0; see [the migration guide](UPGRADE.md).
+- `Paths::data()` joins paths below the conventional persistent-data directory.
+  The documented path lifetimes distinguish `resources()` (files provided by the
+  application), `data()` (persistent data produced by the application) and
+  `temp()` (disposable runtime data); scaffolded applications ignore `/data/`.
 - Modules loaded by an `App` expose their application paths through
   `Module::paths()`. `Paths` gains `base()` and optional path segments on its
-  directory methods (`base('data', 'blog.sqlite')`, `temp('cache')`,
+  directory methods (`data('blog.sqlite')`, `temp('cache')`,
   `resources('lang', 'fr.json')`) while keeping the public `$base` property.
   `Module::dir()`, `srcDir()`, `templatesDir()` and `assetsDir()` accept the
   same optional path segments for module-local files.

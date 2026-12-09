@@ -14,7 +14,8 @@ use Kaly\Util\Fs;
  * base/
  *   modules/     one folder per module
  *   public/      the document root
- *   resources/   shared, non public files
+ *   resources/   shared, non public files provided by the application
+ *   data/        persistent data produced by the application
  *   temp/        caches and other disposable runtime files
  *     logs/      disposable runtime logs
  * ```
@@ -25,6 +26,7 @@ final readonly class Paths
     public const PUBLIC = 'public';
     public const TEMP = 'temp';
     public const RESOURCES = 'resources';
+    public const DATA = 'data';
 
     public string $base;
 
@@ -54,6 +56,14 @@ final readonly class Paths
     public function resources(string ...$segments): string
     {
         return Fs::join($this->base, self::RESOURCES, ...$segments);
+    }
+
+    /**
+     * Persistent data produced by the application
+     */
+    public function data(string ...$segments): string
+    {
+        return Fs::join($this->base, self::DATA, ...$segments);
     }
 
     public function assets(string ...$segments): string
@@ -91,6 +101,7 @@ final readonly class Paths
     {
         Fs::ensureDir($this->public());
         Fs::ensureDir($this->resources());
+        Fs::ensureDir($this->data());
         Fs::ensureDir($this->modules());
         Fs::ensureDir($this->temp());
     }
