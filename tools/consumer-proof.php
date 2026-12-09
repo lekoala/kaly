@@ -276,6 +276,7 @@ function proveScaffoldedApplication(string $root, string $consumer): void
 
             $app = require __DIR__ . '/bootstrap.php';
             scaffoldCheck($app instanceof App, 'The scaffolded bootstrap must return an app');
+            $app->debug(true);
 
             $home = $app->handle(new ServerRequest('GET', '/'));
             scaffoldCheck($home->getStatusCode() === 200, 'The scaffolded home page must return 200');
