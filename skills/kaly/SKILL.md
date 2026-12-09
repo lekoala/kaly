@@ -35,11 +35,11 @@ module or script. Do not edit the package templates under `vendor/`; the files
 written in the application are ordinary application code and belong to it. The
 scaffolder is not a runtime CLI and does not boot the application.
 
-Generated CLI scripts declare `help` explicitly in their `Kaly\Util\Args` flags,
-handle it before loading `bootstrap.php`, then construct and boot the application
-explicitly. Run them directly or through
-Composer (`composer db:seed -- --force`); do not replace them with a console
-framework or a second argument parser.
+Generated CLI scripts call `Kaly\Util\Args::cli()` before loading
+`bootstrap.php`, then construct and boot the application explicitly. `cli()`
+provides automatic `--help`, exact positional validation and conventional exit
+codes. Run scripts directly or through Composer (`composer db:seed -- --force`);
+do not replace them with a console framework or a second argument parser.
 
 The generated application has one public PHP entry point. `public/index.php`
 also acts as the PHP built-in server router and registers the development

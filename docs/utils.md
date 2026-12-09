@@ -156,9 +156,10 @@ over throwing and allows partial output.
 - `Kaly\Util\Str` (multibyte case, slugs, encoding), `Kaly\Util\Fs`
   (dot-segment guard, recursive helpers) and `Kaly\Util\Base64Url` round out
   the toolbox.
-- `Kaly\Util\Args` parses the arguments of a `bin/*.php` script against its
-  declared options and can generate usage from described declarations. See the
-  [console recipe](recipes/console.md#declare-arguments-and-generate-help).
+- `Kaly\Util\Args` validates the input contract of a `bin/*.php` script and
+  generates usage from the same declarations. `Args::cli()` is the conventional
+  script boundary; `Args::parse()` remains the pure parser. See the
+  [console recipe](recipes/console.md#declare-the-input-contract).
 
 ### Filesystem paths
 

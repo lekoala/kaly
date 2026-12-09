@@ -83,6 +83,64 @@ class ScaffolderTest extends TestCase
         $this->assertSame(['name' => 'test/app'], Json::decodeMap(Fs::getFile($this->dir . '/composer.json')));
     }
 
+    public function testScaffolderCliInitHelpDoesNotWriteFiles(): void
+    {
+        [$exit, $stdout, $stderr] = $this->php([dirname(__DIR__) . '/bin/kaly', 'init', '--help'], $this->dir);
+
+        $this->assertSame(0, $exit, $stderr);
+        $this->assertSame('', $stderr);
+        $this->assertStringContainsString('bin/kaly init', $stdout);
+        $this->assertStringContainsString('--dry-run', $stdout);
+        $entries = array_diff(scandir($this->dir) ?: [], ['.', '..']);
+        $this->assertSame([], array_values($entries));
+    }
+
+    public function testScaffolderCliModuleHelpDoesNotWriteFiles(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        $composer = Fs::getFile($this->dir . '/composer.json');
+
+        [$exit, $stdout, $stderr] = $this->php([dirname(__DIR__) . '/bin/kaly', 'make:module', 'Blog', '--help'], $this->dir);
+
+        $this->assertSame(0, $exit, $stderr);
+        $this->assertSame('', $stderr);
+        $this->assertStringContainsString('bin/kaly make:module', $stdout);
+        $this->assertStringContainsString('<Name>', $stdout);
+        $this->assertStringContainsString('--dry-run', $stdout);
+        $this->assertSame($composer, Fs::getFile($this->dir . '/composer.json'));
+        $this->assertFileDoesNotExist($this->dir . '/modules/Blog/config.php');
+    }
+
+    public function testScaffolderCliScriptHelpDoesNotWriteFiles(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
+        $composer = Fs::getFile($this->dir . '/composer.json');
+        $bootstrap = Fs::getFile($this->dir . '/bootstrap.php');
+
+        [$exit, $stdout, $stderr] = $this->php([dirname(__DIR__) . '/bin/kaly', 'make:script', 'db:seed', '--help'], $this->dir);
+
+        $this->assertSame(0, $exit, $stderr);
+        $this->assertSame('', $stderr);
+        $this->assertStringContainsString('bin/kaly make:script', $stdout);
+        $this->assertStringContainsString('--description <description>', $stdout);
+        $this->assertStringContainsString('<name>', $stdout);
+        $this->assertSame($composer, Fs::getFile($this->dir . '/composer.json'));
+        $this->assertSame($bootstrap, Fs::getFile($this->dir . '/bootstrap.php'));
+        $this->assertFileDoesNotExist($this->dir . '/bin/db-seed.php');
+    }
+
+    public function testScaffolderCliRejectsOptionsOtherCommandsDoNotAccept(): void
+    {
+        [$exit, $stdout, $stderr] = $this->php([dirname(__DIR__) . '/bin/kaly', 'init', '--description', 'Custom'], $this->dir);
+
+        $this->assertSame(2, $exit);
+        $this->assertSame('', $stdout);
+        $this->assertStringContainsString('Unknown option --description', $stderr);
+        $entries = array_diff(scandir($this->dir) ?: [], ['.', '..']);
+        $this->assertSame([], array_values($entries));
+    }
+
     public function testMakeModuleScaffoldsAConventionalModule(): void
     {
         $this->writeComposer(['name' => 'test/app']);
@@ -128,11 +186,15 @@ class ScaffolderTest extends TestCase
         $notes = $scaffolder->apply($scaffolder->planScript('db:seed', 'Populate the database with demo content'));
 
         $this->assertSame([], $notes);
-        $script = Fs::getFile($this->dir . '/bin/db-seed.php');
+        $scriptFile = $this->dir . '/bin/db-seed.php';
+        $script = Fs::getFile($scriptFile);
         $this->assertStringContainsString('Populate the database with demo content', $script);
         $this->assertStringContainsString('/** @var \\Kaly\\Core\\App $app */', $script);
-        $this->assertStringContainsString("flags: ['help'],", $script);
-        $this->assertStringContainsString("\$args->flag('help')", $script);
+        $this->assertStringContainsString('Args::cli($argv, description:', $script);
+        $this->assertStringNotContainsString('Args::parse(', $script);
+        $this->assertStringNotContainsString('use Kaly\\Ex;', $script);
+        [$lintExit, $lintOutput, $lintError] = $this->php(['-l', $scriptFile]);
+        $this->assertSame(0, $lintExit, $lintOutput . $lintError);
         $this->assertSame('@php bin/db-seed.php', $this->composerValue(['scripts', 'db:seed']));
         $this->assertSame('Populate the database with demo content', $this->composerValue(['scripts-descriptions', 'db:seed']));
         $this->assertSame('@php bin/existing.php', $this->composerValue(['scripts', 'existing']));
@@ -816,9 +878,9 @@ class ScaffolderTest extends TestCase
      * @param list<string> $args
      * @return array{int, string, string}
      */
-    private function php(array $args): array
+    private function php(array $args, ?string $cwd = null): array
     {
-        $process = proc_open([PHP_BINARY, ...$args], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $process = proc_open([PHP_BINARY, ...$args], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $cwd);
         $this->assertIsResource($process);
         $stdout = (string) stream_get_contents($pipes[1]);
         $stderr = (string) stream_get_contents($pipes[2]);

@@ -32,16 +32,15 @@ $usage = <<<'TXT'
     Kaly scaffolding
 
     Usage:
-      vendor/bin/kaly init [--dry-run]
-      vendor/bin/kaly make:module <Name> [--dry-run]
-      vendor/bin/kaly make:script <name> [--description=<text>] [--dry-run]
-      vendor/bin/kaly help
+      vendor/bin/kaly <command> [arguments]
 
     Commands:
       init              Create a minimal application in the current directory
       make:module       Create a conventional module and register its autoloading
       make:script       Create an application script and register it with Composer
       help              Show this help
+
+    Run vendor/bin/kaly <command> --help for command-specific usage.
 
     TXT;
 
@@ -58,9 +57,41 @@ if (in_array($command, ['help', '--help', '-h'], true)) {
 }
 
 try {
-    $parsed = Args::parse([$argv[0], ...$arguments], flags: ['dry-run'], values: ['description']);
+    $definition = match ($command) {
+        'init' => [
+            'Create a minimal application in the current directory',
+            ['dry-run' => 'Show operations without writing files'],
+            [],
+            [],
+        ],
+        'make:module' => [
+            'Create a conventional module and register its autoloading',
+            ['dry-run' => 'Show operations without writing files'],
+            [],
+            ['Name' => 'Module name'],
+        ],
+        'make:script' => [
+            'Create an application script and register it with Composer',
+            ['dry-run' => 'Show operations without writing files'],
+            ['description' => 'Composer script description'],
+            ['name' => 'Script name'],
+        ],
+        default => null,
+    };
+    if ($definition === null) {
+        fwrite(STDERR, "Unknown command {$command}\n\n" . $usage);
+        exit(2);
+    }
+    [$description, $flags, $values, $positionalDeclarations] = $definition;
+
+    $parsed = Args::cli(
+        [$argv[0] . ' ' . $command, ...$arguments],
+        flags: $flags,
+        values: $values,
+        positionals: $positionalDeclarations,
+        description: $description,
+    );
     $dryRun = $parsed->flag('dry-run');
-    $positional = $parsed->positionals();
 
     $baseDir = getcwd();
     if ($baseDir === false) {
@@ -69,29 +100,11 @@ try {
     $scaffolder = new Scaffolder($baseDir);
 
     if ($command === 'init') {
-        if ($positional !== []) {
-            throw new Ex('init does not accept arguments');
-        }
-        if ($parsed->value('description') !== null) {
-            throw new Ex('init does not accept --description');
-        }
         $plan = $scaffolder->planInit();
     } elseif ($command === 'make:module') {
-        if (count($positional) !== 1) {
-            throw new Ex('make:module expects exactly one module name');
-        }
-        if ($parsed->value('description') !== null) {
-            throw new Ex('make:module does not accept --description');
-        }
-        $plan = $scaffolder->planModule($positional[0]);
-    } elseif ($command === 'make:script') {
-        if (count($positional) !== 1) {
-            throw new Ex('make:script expects exactly one script name');
-        }
-        $plan = $scaffolder->planScript($positional[0], $parsed->value('description') ?? '');
+        $plan = $scaffolder->planModule($parsed->positional('Name'));
     } else {
-        fwrite(STDERR, "Unknown command {$command}\n\n" . $usage);
-        exit(2);
+        $plan = $scaffolder->planScript($parsed->positional('name'), $parsed->value('description') ?? '');
     }
 
     if ($dryRun) {

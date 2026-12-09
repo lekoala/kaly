@@ -7,7 +7,9 @@ nav_order: 3
 
 Kaly applications need no CLI at runtime. `vendor/bin/kaly` is only a
 development tool: it writes ordinary application files that you then own, and
-it never boots the application.
+it never boots the application. Run `vendor/bin/kaly <command> --help` for the
+exact options of `init`, `make:module` or `make:script`; help exits before any
+file or Composer mutation.
 
 ## Initialize an application
 
@@ -73,12 +75,12 @@ script reliably. Existing unrelated Composer scripts and descriptions are
 preserved; conflicting entries stop the operation. Like `init`, `make:script`
 expects Composer's default `vendor` directory.
 
-The generated script declares arguments and handles `--help` before loading
-`bootstrap.php`, then constructs and boots the application explicitly. It is an
-ordinary editable PHP file. Because `bin/` scripts are not Composer-autoloaded
-classes, scaffolding a script does not run `composer dump-autoload`. See
-[Console scripts](recipes/console.md) for execution, argument declarations and
-help output.
+The generated script calls `Args::cli()` before loading `bootstrap.php`, so help
+and input errors are handled before the application is constructed and booted.
+It is an ordinary editable PHP file. Because `bin/` scripts are not
+Composer-autoloaded classes, scaffolding a script does not run
+`composer dump-autoload`. See [Console scripts](recipes/console.md) for execution,
+argument declarations and help output.
 
 ## Create a module
 

@@ -27,11 +27,17 @@
 - `make:script` now scaffolds ordinary self-documenting CLI scripts in `bin/`:
   it registers Composer `scripts` and native `scripts-descriptions`, preserves
   unrelated entries, detects command, description, alias, reserved Composer name
-  and filename collisions, and skips the unnecessary autoload refresh. `Args`
-  accepts optional descriptions for flags, value options and positional
-  arguments, derives `usage()` from the same declarations, and supports an
-  explicitly declared `help` flag without changing parsing behavior through
-  documentation. Kaly's own Composer scripts use the same native descriptions.
+  and filename collisions, and skips the unnecessary autoload refresh. Generated
+  scripts use one `Args::cli()` program boundary before the application bootstrap.
+  Scaffolder commands declare their own exact options and generate command-specific
+  `--help` before any file or Composer mutation. Kaly's own Composer scripts use
+  the same native descriptions.
+- **Breaking:** `Args` declarations are exact input contracts. Declared
+  positionals are required, extra positionals are rejected, positional values can
+  be read by name, `help` is reserved as the conventional flag, and invalid user
+  input throws `Kaly\Util\ArgsInputException` rather than a plain `Kaly\Ex`.
+  `Args::cli()` adds automatic help, short input errors and exit-code conventions
+  while `Args::parse()` remains a pure parser. See [the migration guide](UPGRADE.md).
 - **Breaking:** `Env::parse()` now uses Kaly's strict dotenv scanner rather than
   PHP's INI parser. The format is a textual representation of server environment
   variables, not a shell-like configuration language: inline `#` comments, literal

@@ -4,6 +4,49 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## Unreleased: exact `Args` input contracts and `Args::cli()`
+
+`Kaly\Util\Args` now treats declarations as the complete input contract of a
+`bin/*.php` script. This corrects a demonstrated mismatch in which positional
+arguments were documented by name but still validated lazily by index, while extra
+arguments were accepted silently.
+
+Migration for ordinary scripts:
+
+```php
+$args = Args::cli($argv, description: 'Create the database');
+```
+
+Put this one call after `vendor/autoload.php` and before `bootstrap.php`. Remove
+the repeated `try`/`catch`, manual `--help` handling, `usage()` printing and
+input-error exit codes: `cli()` provides those conventions. Business errors after
+parsing remain the script's responsibility.
+
+Behavior changes of `parse()`:
+
+- Every declared positional is required. A missing value now fails during parsing
+  with `Missing required argument: <name>` instead of failing later when
+  `positional()` is called.
+- Positional declarations are exact. Extra positional values are rejected, and an
+  empty declaration accepts none. There is no variadic positional form; use a
+  single delimited value or a dedicated console package for that shape.
+- `positional()` accepts a declared name as well as the historical zero-based
+  index. Reading an undeclared name or index is a programming error.
+- Invalid user input now throws `Kaly\Util\ArgsInputException`, a subclass of
+  `Kaly\Ex`. Catching `Kaly\Ex` still catches it, but input handling can now use
+  the specific type. Invalid declarations and undeclared accessor names remain
+  plain `Kaly\Ex` programming errors.
+- `help` is reserved for the conventional flag. `cli()` accepts it without a
+  declaration; declaring it in `flags` only customizes its description. Declaring
+  it as a value option is a programming error. A positional argument may be
+  named `help`: positional arguments and `--` options occupy separate input
+  namespaces.
+
+`Args::parse()` remains pure: it never prints and never exits. Use it only when a
+script deliberately implements its own output and exit-code conventions. Unlike
+`cli()`, it does not add `help` implicitly: declare the flag and check
+`$args->flag('help')` explicitly after parsing when the custom boundary handles it.
+
 ## Unreleased: homogeneous `Paths` method names
 
 `Paths::publicDir()` is renamed to `Paths::public()`. The `Dir` suffix implied a

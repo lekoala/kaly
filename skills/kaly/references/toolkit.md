@@ -84,15 +84,18 @@ Arr::groupBy($records, $key);
 
 ## CLI arguments
 
-`Kaly\Util\Args` is the small parser for ordinary PHP scripts in `bin/`. Declare
-accepted flags and value options as simple arrays; use `name => description`
-when usage should be self-documenting. Positional names document arguments but
-do not create a fixed positional schema. Declare `help` explicitly in `flags`
-when the script handles it; descriptions never change parsing behavior.
+`Kaly\Util\Args` is the small input contract for ordinary PHP scripts in `bin/`.
+Call `Args::cli()` before loading the application bootstrap. Declare accepted
+flags, value options and required positionals as simple arrays; use
+`name => description` when usage should be self-documenting. Positionals are an
+exact contract: declared names are required, extra values are rejected, and values
+are readable by name or index.
 
-`Args` never prints or exits. Parse before loading the application bootstrap in
-CLI entry points, handle `help` with `$args->usage()`, and let the script choose
-its output and status codes. Require explicit confirmation flags such as
+`cli()` handles `--help`, short input errors and exit codes before application
+boot. Use `Args::parse()` only for a custom boundary: it never prints or exits,
+throws `ArgsInputException` for invalid input, and leaves output and status codes
+to the script. `parse()` does not add `help` implicitly; declare and handle that
+flag explicitly in a custom boundary. Require explicit confirmation flags such as
 `--force` for destructive operations. Do not introduce a second argument parser
 or a console framework for ordinary scripts.
 

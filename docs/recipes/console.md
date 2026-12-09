@@ -10,8 +10,8 @@ migrations, imports, seeders and data repair. Use a Kaly task for a dispatchable
 unit of work handled through the task abstractions or a queue.
 
 Kaly does not provide a console framework. A command is an ordinary PHP file in
-`bin/`; Composer makes it discoverable and executable, `Kaly\Util\Args` parses
-arguments, and the file owns its application logic.
+`bin/`; Composer makes it discoverable and executable, `Kaly\Util\Args` defines
+and validates the input contract, and the file owns its application logic.
 
 ## Generate a script
 
@@ -58,36 +58,19 @@ see [Serving](../serving.md).
 
 ## Generated script shape
 
-The generated file is deliberately small and editable. It declares its
-arguments, handles `--help`, and only then requires the application bootstrap:
+The generated file is deliberately small and editable. One `Args::cli()` call is
+the program boundary; only valid input reaches the application bootstrap:
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-use Kaly\Ex;
 use Kaly\Util\Args;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
-try {
-    $args = Args::parse(
-        $argv,
-        flags: ['help'],
-        values: [],
-        positionals: [],
-        description: 'Populate the database with demo content',
-    );
-} catch (Ex $e) {
-    fwrite(STDERR, $e->getMessage() . PHP_EOL);
-    exit(2);
-}
-
-if ($args->flag('help')) {
-    echo $args->usage();
-    exit(0);
-}
+$args = Args::cli($argv, description: 'Populate the database with demo content');
 
 /** @var \Kaly\Core\App $app */
 $app = require dirname(__DIR__) . '/bootstrap.php';
@@ -98,6 +81,7 @@ $app->boot();
 
 Help is therefore available before construction and boot. It still works when
 configuration, database access or another infrastructure dependency is broken.
+Input errors also stop before boot, so a malformed command cannot mutate data.
 The bootstrap PHPDoc annotation is fully qualified so static analysis and IDEs
 know the exact application type.
 
@@ -105,16 +89,15 @@ The command never boots the application during generation. The generated file is
 not a plugin or framework-managed command class: edit it like any other
 application file.
 
-## Declare arguments and generate help
+## Declare the input contract
 
-`Args::parse()` accepts simple arrays. Use a list for a declaration without a
+`Args::cli()` accepts simple arrays. Use a list for a declaration without a
 description, or `name => description` for self-documenting declarations:
 
 ```php
-$args = Args::parse(
+$args = Args::cli(
     $argv,
     flags: [
-        'help' => 'Show this help',
         'force' => 'Required because existing records are deleted',
     ],
     values: [
@@ -126,43 +109,82 @@ $args = Args::parse(
     description: 'Reset and import an archive',
 );
 
-if ($args->flag('help')) {
-    fwrite(STDOUT, $args->usage());
-    exit(0);
-}
+$force = $args->flag('force');
+$format = $args->value('format') ?? 'json';
+$archive = $args->positional('archive');
 ```
 
+The declaration is the contract. Everything the script accepts is declared and
+documented, and everything declared is validated before the rest of the script
+runs:
+
+- declared positionals are required;
+- no undeclared positional is accepted;
+- positional values are readable by name or zero-based index;
+- unknown or repeated options, missing option values, missing required arguments
+  and unexpected positional arguments are input errors;
+- reading an undeclared flag, option or positional is a programming error.
+
 The generated usage is derived from the same declarations used for parsing, so
-the help cannot drift from the accepted flags and options:
+the help cannot drift from the accepted flags, options and arguments:
 
 ```text
 Reset and import an archive
 
 Usage:
-  bin/import.php [--help] [--force] [--format <format>] <archive>
+  bin/import.php [--force] [--help] [--format <format>] <archive>
 
 Options:
-  --help             Show this help
   --force            Required because existing records are deleted
+  --help             Show this help
   --format <format>  Output format
 
 Arguments:
   archive  Archive to import
 ```
 
-Positional names are descriptive documentation. They are not enforced as a
-fixed positional schema; values are still read by index with `positional()`.
-This keeps the parser small and preserves the existing parsing behavior.
+Positionals have no variadic or optional form. The declaration is the exact list
+of required positional arguments; an empty declaration accepts none. Use separate
+scripts or a value option when the operation needs a variable shape.
 
-`--help` is never implicit: declare it in `flags` when the script handles it.
-A plain `'help'` entry receives the standard “Show this help” description,
-while `'help' => '...'` customizes it. Descriptions never change parsing
-behavior, so adding documentation to an existing script cannot make an
-unhandled `--help` flag fall through to destructive application logic.
+## `cli()` conventions
 
-`Args` never prints, exits or terminates the process. It throws `Kaly\Ex` for
-unknown arguments, missing option values and invalid declarations. The script
-decides how to present errors and which status code to return.
+`Args::cli()` is the conventional boundary of a `bin/*.php` script. It owns the
+standard input handling and process exit codes:
+
+| Situation | Behavior |
+| --- | --- |
+| `--help` | Automatic, with no declaration needed |
+| Help requested | Usage on STDOUT, exit 0 |
+| Unknown option | Short error on STDERR, exit 2 |
+| Repeated option | Short error on STDERR, exit 2 |
+| Missing value | Short error on STDERR, exit 2 |
+| Missing required argument | Short error on STDERR, exit 2 |
+| Unexpected positional argument | Short error on STDERR, exit 2 |
+| `--help --unknown` | Help on STDOUT, exit 0 |
+| `-- --help` | Literal positional argument, not a help request |
+| `--format=--help` | Literal option value, not a help request |
+| Error in the declaration itself | Programming error, not caught |
+| Business error after parsing | The script's responsibility |
+
+Input errors print one short message followed by `Run with --help for usage.`;
+they do not print the full usage. Programming errors use plain `Kaly\Ex` and are
+not converted to exit 2. Invalid user input uses the more specific
+`Kaly\Util\ArgsInputException`.
+
+`help` is reserved for this convention as an option. It is always a flag;
+declaring it in `flags` only customizes its description, while declaring it as a
+value option is a programming error. A positional argument may be named `help`:
+positional arguments and `--` options occupy separate input namespaces.
+
+Help precedence follows the option grammar rather than a string search in
+`$argv`. `--help` does not count after `--` or inside `--format=--help`. In
+`--format --help`, the separated value is missing because dash-prefixed tokens
+are not consumed as values; `--help` is then read as an option, so help wins and
+the command exits 0.
+
+Automatic help and process exits belong only to `cli()`. Code after the call —
+normally the bootstrap — does not run for help or invalid input.
 
 ## Destructive operations
 
@@ -183,6 +205,32 @@ $app->boot();
 The flag description tells the user why it exists, while the explicit check
 keeps the destructive behavior visible in application code.
 
+## `parse()` for custom boundaries
+
+Use `Args::parse()` only when the script deliberately handles output and exit
+codes itself. It has the same positional and option validation as `cli()`, but
+it never prints and never exits. It throws `ArgsInputException` for invalid
+user input and plain `Kaly\Ex` for declaration or accessor programming errors.
+
+Unlike `cli()`, `parse()` does not add `help` implicitly. Declare it when the
+custom boundary handles it:
+
+```php
+try {
+    $args = Args::parse($argv, flags: ['help'], description: 'Import data');
+} catch (ArgsInputException $e) {
+    fwrite(STDERR, $e->getMessage() . PHP_EOL);
+    exit(2);
+}
+
+if ($args->flag('help')) {
+    fwrite(STDOUT, $args->usage());
+    exit(0);
+}
+```
+
+Prefer `Args::cli()` unless these conventions are genuinely wrong for the script.
+
 ## Runtime access
 
 After boot, use the container for application services:
@@ -199,6 +247,6 @@ service locator.
 ## Deliberately out of scope
 
 Kaly scripts do not provide short options, combined flags, repeated options,
-command nesting, interactive prompts, input validation, shell completion or
-colored output. Use a dedicated console package when those features are
+command nesting, interactive prompts, domain input validation, shell completion
+or colored output. Use a dedicated console package when those features are
 required; they are intentionally outside `Args`.

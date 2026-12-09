@@ -146,31 +146,31 @@ function proveScaffoldedApplication(string $root, string $consumer): void
         if (!is_string($script) || !str_contains($script, '/** @var \\Kaly\\Core\\App $app */')) {
             throw new RuntimeException('The generated script must carry the fully qualified bootstrap annotation');
         }
-        $scriptWithFormat = str_replace('values: [],', "values: ['format' => 'Output format'],", $script);
-        if ($scriptWithFormat === $script) {
+        $scriptWithContract = str_replace(
+            "\$args = Args::cli(\$argv, description: 'Populate the database with demo content');",
+            "\$args = Args::cli(\n"
+            . "    \$argv,\n"
+            . "    flags: ['force' => 'Required because this operation destroys data'],\n"
+            . "    values: ['format' => 'Output format'],\n"
+            . "    description: 'Populate the database with demo content',\n"
+            . ');',
+            $script,
+        );
+        if ($scriptWithContract === $script) {
             throw new RuntimeException('The generated script must demonstrate editable argument declarations');
         }
-        $script = $scriptWithFormat;
+        $script = $scriptWithContract;
         $script .=
             "\$paths = \$app->container()->get(\\Kaly\\Core\\Paths::class);\n"
             . "if (!\$paths instanceof \\Kaly\\Core\\Paths) {\n"
             . "    throw new RuntimeException('The generated script must resolve a typed application service');\n"
             . "}\n";
-        file_put_contents($scriptFile, $script);
-        runCommand(['composer', 'db:seed'], $directory);
-
-        $script = str_replace(
-            "flags: ['help'],",
-            "flags: ['help' => 'Show this help', 'force' => 'Required because this operation destroys data'],",
-            $script,
-        );
-        $helpBlock = "if (\$args->flag('help')) {\n" . "    echo \$args->usage();\n" . "    exit(0);\n" . '}';
         $forceCheck =
-            "\n\nif (!\$args->flag('force')) {\n"
+            "if (!\$args->flag('force')) {\n"
             . "    fwrite(STDERR, \"Refusing to run without --force\\n\");\n"
             . "    exit(2);\n"
-            . '}';
-        $script = str_replace($helpBlock, $helpBlock . $forceCheck, $script);
+            . "}\n\n";
+        $script = str_replace('/** @var \\Kaly\\Core\\App $app */', $forceCheck . '/** @var \\Kaly\\Core\\App $app */', $script);
         if (!str_contains($script, $forceCheck)) {
             throw new RuntimeException('The generated script must remain editable for confirmation flags');
         }
