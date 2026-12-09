@@ -94,9 +94,10 @@ are readable by name or index.
 `cli()` handles `--help`, short input errors and exit codes before application
 boot. Use `Args::parse()` only for a custom boundary: it never prints or exits,
 throws `ArgsInputException` for invalid input, and leaves output and status codes
-to the script. Require explicit confirmation flags such as `--force` for
-destructive operations. Do not introduce a second argument parser or a console
-framework for ordinary scripts.
+to the script. `parse()` does not add `help` implicitly; declare and handle that
+flag explicitly in a custom boundary. Require explicit confirmation flags such as
+`--force` for destructive operations. Do not introduce a second argument parser
+or a console framework for ordinary scripts.
 
 ## Time values
 

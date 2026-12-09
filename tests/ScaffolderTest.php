@@ -83,6 +83,17 @@ class ScaffolderTest extends TestCase
         $this->assertSame(['name' => 'test/app'], Json::decodeMap(Fs::getFile($this->dir . '/composer.json')));
     }
 
+    public function testScaffolderCliDoesNotScaffoldWhenHelpFollowsACommand(): void
+    {
+        [$exit, $stdout, $stderr] = $this->php([dirname(__DIR__) . '/bin/kaly', 'init', '--help'], $this->dir);
+
+        $this->assertSame(1, $exit);
+        $this->assertSame('', $stdout);
+        $this->assertStringContainsString('Unknown option --help', $stderr);
+        $this->assertFileDoesNotExist($this->dir . '/bootstrap.php');
+        $this->assertFileDoesNotExist($this->dir . '/composer.json');
+    }
+
     public function testMakeModuleScaffoldsAConventionalModule(): void
     {
         $this->writeComposer(['name' => 'test/app']);
@@ -820,9 +831,9 @@ class ScaffolderTest extends TestCase
      * @param list<string> $args
      * @return array{int, string, string}
      */
-    private function php(array $args): array
+    private function php(array $args, ?string $cwd = null): array
     {
-        $process = proc_open([PHP_BINARY, ...$args], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $process = proc_open([PHP_BINARY, ...$args], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $cwd);
         $this->assertIsResource($process);
         $stdout = (string) stream_get_contents($pipes[1]);
         $stderr = (string) stream_get_contents($pipes[2]);

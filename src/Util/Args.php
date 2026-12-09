@@ -43,10 +43,9 @@ final class Args
 
     /**
      * Flags, values and positionals accept a list of names or a map of
-     * name => description. `help` is always a declared flag so `parse()` and
-     * `cli()` accept the same input; declaring it in flags only customizes its
-     * description. Declared positionals are required and extra positionals are
-     * rejected.
+     * name => description. Declare `help` explicitly when a parse-only script
+     * handles it; `cli()` adds it automatically. Declared positionals are
+     * required and extra positionals are rejected.
      *
      * `parse()` never writes output and never exits.
      *
@@ -65,7 +64,7 @@ final class Args
         array $positionals = [],
         string $description = '',
     ): self {
-        [$args, $inputError] = self::parseInput($argv, $flags, $values, $positionals, $description);
+        [$args, $inputError] = self::parseInput($argv, $flags, $values, $positionals, $description, false);
         if ($inputError !== null) {
             throw $inputError;
         }
@@ -88,7 +87,7 @@ final class Args
      */
     public static function cli(array $argv, array $flags = [], array $values = [], array $positionals = [], string $description = ''): self
     {
-        [$args, $inputError] = self::parseInput($argv, $flags, $values, $positionals, $description);
+        [$args, $inputError] = self::parseInput($argv, $flags, $values, $positionals, $description, true);
 
         if ($args->flag(self::HELP)) {
             fwrite(STDOUT, $args->usage());
@@ -108,9 +107,20 @@ final class Args
      * @param list<string>|array<string,string> $positionals
      * @return array{self,?ArgsInputException}
      */
-    private static function parseInput(array $argv, array $flags, array $values, array $positionals, string $description): array
-    {
-        [$flagDescriptions, $valueDescriptions, $positionalDescriptions] = self::declarationDescriptions($flags, $values, $positionals);
+    private static function parseInput(
+        array $argv,
+        array $flags,
+        array $values,
+        array $positionals,
+        string $description,
+        bool $includeHelp,
+    ): array {
+        [$flagDescriptions, $valueDescriptions, $positionalDescriptions] = self::declarationDescriptions(
+            $flags,
+            $values,
+            $positionals,
+            $includeHelp,
+        );
 
         $declaredFlags = self::declare(array_keys($flagDescriptions), [], false);
         $declaredValues = self::declare(array_keys($valueDescriptions), $declaredFlags, null);
@@ -343,7 +353,7 @@ final class Args
      * @param list<string>|array<string,string> $positionals
      * @return array{array<string,string>,array<string,string>,array<string,string>}
      */
-    private static function declarationDescriptions(array $flags, array $values, array $positionals): array
+    private static function declarationDescriptions(array $flags, array $values, array $positionals, bool $includeHelp): array
     {
         $flagDescriptions = self::descriptions($flags);
         $valueDescriptions = self::descriptions($values);
@@ -355,10 +365,10 @@ final class Args
         if (array_key_exists(self::HELP, $positionalDescriptions)) {
             throw new Ex('Positional argument help is reserved for the help convention');
         }
-        if (!array_key_exists(self::HELP, $flagDescriptions)) {
+        if ($includeHelp && !array_key_exists(self::HELP, $flagDescriptions)) {
             $flagDescriptions[self::HELP] = '';
         }
-        if ($flagDescriptions[self::HELP] === '') {
+        if (($flagDescriptions[self::HELP] ?? null) === '') {
             $flagDescriptions[self::HELP] = 'Show this help';
         }
 

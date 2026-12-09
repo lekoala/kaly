@@ -139,12 +139,11 @@ class ArgsTest extends TestCase
         Args::parse(['bin/import.php', 'source.csv', 'extra'], positionals: ['source' => 'Source file']);
     }
 
-    public function testHelpIsAlwaysDeclaredAsAFlag(): void
+    public function testHelpMustBeDeclaredForParse(): void
     {
-        $args = self::parse(['--help']);
-
-        $this->assertTrue($args->flag('help'));
-        $this->assertStringContainsString('Show this help', $args->usage());
+        $this->expectException(ArgsInputException::class);
+        $this->expectExceptionMessage('Unknown option --help');
+        self::parse(['--help']);
     }
 
     public function testDescribedDeclarationsGenerateUsageAndSupportHelp(): void
@@ -178,9 +177,9 @@ class ArgsTest extends TestCase
             TXT, $args->usage());
     }
 
-    public function testImplicitHelpIsAddedToUsage(): void
+    public function testExplicitHelpIsAddedToUsage(): void
     {
-        $args = Args::parse(['bin/import.php'], description: 'Create the database');
+        $args = Args::parse(['bin/import.php'], flags: ['help'], description: 'Create the database');
 
         $this->assertSame(<<<'TXT'
             Create the database

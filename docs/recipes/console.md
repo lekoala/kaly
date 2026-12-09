@@ -207,16 +207,16 @@ keeps the destructive behavior visible in application code.
 ## `parse()` for custom boundaries
 
 Use `Args::parse()` only when the script deliberately handles output and exit
-codes itself. It has the same declaration shape and input validation as `cli()`,
-but it never prints and never exits. It throws `ArgsInputException` for invalid
+codes itself. It has the same positional and option validation as `cli()`, but
+it never prints and never exits. It throws `ArgsInputException` for invalid
 user input and plain `Kaly\Ex` for declaration or accessor programming errors.
 
-The `help` flag is part of the shared input contract, but parse-only scripts must
-decide what to do with it:
+Unlike `cli()`, `parse()` does not add `help` implicitly. Declare it when the
+custom boundary handles it:
 
 ```php
 try {
-    $args = Args::parse($argv, description: 'Import data');
+    $args = Args::parse($argv, flags: ['help'], description: 'Import data');
 } catch (ArgsInputException $e) {
     fwrite(STDERR, $e->getMessage() . PHP_EOL);
     exit(2);

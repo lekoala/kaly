@@ -36,13 +36,14 @@ Behavior changes of `parse()`:
   `Kaly\Ex`. Catching `Kaly\Ex` still catches it, but input handling can now use
   the specific type. Invalid declarations and undeclared accessor names remain
   plain `Kaly\Ex` programming errors.
-- `help` is reserved for the conventional flag. It is always declared as a flag;
-  declaring it in `flags` only customizes its description. Declaring it as a value
-  option or positional name is a programming error.
+- `help` is reserved for the conventional flag. `cli()` accepts it without a
+  declaration; declaring it in `flags` only customizes its description. Declaring
+  it as a value option or positional name is a programming error.
 
 `Args::parse()` remains pure: it never prints and never exits. Use it only when a
-script deliberately implements its own output and exit-code conventions. In a
-parse-only script, check `$args->flag('help')` explicitly after parsing.
+script deliberately implements its own output and exit-code conventions. Unlike
+`cli()`, it does not add `help` implicitly: declare the flag and check
+`$args->flag('help')` explicitly after parsing when the custom boundary handles it.
 
 ## Unreleased: homogeneous `Paths` method names
 
