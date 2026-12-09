@@ -135,14 +135,14 @@ explicit message.
 
 ```php
 $di->set(Database::class, fn() => Database::connect(
-    'sqlite:' . $module->paths()->base('data', 'blog.sqlite'),
+    'sqlite:' . $module->paths()->data('blog.sqlite'),
 ));
 ```
 
 `Module::paths()` is configuration context, never service access: it exposes the
 application `Paths` and module directories, but no `$module->get()` or service
 locator. `Paths` methods accept optional segments and join them safely:
-`base('data', 'blog.sqlite')`, `temp('cache')` or `resources('lang', 'fr.json')`.
+`data('blog.sqlite')`, `temp('cache')` or `resources('lang', 'fr.json')`.
 The module directory accessors mirror that API for module-local files:
 `dir('data', 'blog.sqlite')`, `templatesDir('posts', 'index.phtml')`,
 `assetsDir('css', 'blog.css')` or `srcDir('Controller')`.

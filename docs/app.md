@@ -10,7 +10,7 @@ nav_order: 2
 ## Usage
 
 A kaly app is created from the entry file with the base directory that contains the
-conventional folders (`modules/`, `public/`, `temp/`, `resources/`, see `Kaly\Core\Paths`):
+conventional folders (`modules/`, `public/`, `resources/`, `data/`, `temp/`, see `Kaly\Core\Paths`):
 
 ```php
 <?php
@@ -82,11 +82,17 @@ return the current directory without arguments and accept optional path segments
 
 ```php
 $paths->base();                         // the application base
-$paths->base('data', 'blog.sqlite');
+$paths->data('blog.sqlite');
 $paths->public('uploads', 'avatar.png');
 $paths->temp('cache');
 $paths->resources('lang', 'fr.json');
 ```
+
+The non-public content directories have distinct lifetimes:
+
+- `resources()` contains files provided by the application, such as translations;
+- `data()` contains persistent data produced by the application, such as SQLite databases;
+- `temp()` contains disposable runtime data, such as caches and debug logs.
 
 Infrastructure services receive `Paths` by constructor. A module `config.php`
 runs before the container binding exists, so it reads the same object through

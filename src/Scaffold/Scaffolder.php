@@ -415,7 +415,7 @@ final class Scaffolder
      */
     private function addGitignoreOperation(array &$operations): void
     {
-        $wanted = ['/vendor/', '.env.local'];
+        $wanted = ['/vendor/', '/data/', '.env.local'];
         $filename = $this->absolute('.gitignore');
         if (!file_exists($filename)) {
             $operations[] = new ScaffoldOperation(ScaffoldOperation::CREATE, '.gitignore', implode("\n", $wanted) . "\n");

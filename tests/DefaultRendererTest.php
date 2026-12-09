@@ -251,7 +251,7 @@ final class DefaultRendererTest extends TestCase
     public function testModuleConfigurationCanReachApplicationPaths(): void
     {
         $app = $this->fixtureApp(['page.phtml' => 'module page'], configBody: <<<'PHP'
-            file_put_contents($module->paths()->temp('database-path.txt'), $module->paths()->base('data', 'blog.sqlite'));
+            file_put_contents($module->paths()->temp('database-path.txt'), $module->paths()->data('blog.sqlite'));
             PHP);
 
         $app->boot();

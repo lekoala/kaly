@@ -51,7 +51,9 @@ application. `init` expects Composer's default `vendor` directory.
 
 `.env` carries safe defaults (`APP_DEBUG=false`) and is meant to be tracked.
 `.env.local` enables debug mode locally and is added to `.gitignore`; it is a
-development file and must not be deployed to production.
+development file and must not be deployed to production. `/data/` is ignored as
+well because persistent application data is produced at runtime rather than
+provided by the repository.
 
 ## Create a CLI script
 
