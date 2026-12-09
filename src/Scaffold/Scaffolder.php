@@ -457,8 +457,8 @@ final class Scaffolder
     private function addComposerOperations(array &$operations, array $psr4, array $scripts, array $scriptDescriptions = []): void
     {
         $path = 'composer.json';
-        $original = Fs::getFile($this->absolute($path));
         $data = $this->composerData();
+        $original = Fs::getFile($this->absolute($path));
         $changed = false;
 
         if ($psr4 !== []) {

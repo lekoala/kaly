@@ -38,14 +38,39 @@ class FsTest extends TestCase
         ];
     }
 
-    public function testReadFallbacksWithKalyErrorHandler(): void
+    public function testReadFailuresThrowWithKalyErrorHandler(): void
     {
         $base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'kaly-fs-' . uniqid();
         ErrorHandler::configureDefaults(false);
         try {
-            $this->assertSame('', Fs::getFile($base . '/missing'));
-            $this->assertSame('application/octet-stream', Fs::contentType($base . '/missing'));
+            $missing = $base . '/missing';
+            try {
+                Fs::getFile($missing);
+                $this->fail('A missing file must not read as an empty file');
+            } catch (Ex $e) {
+                $this->assertSame("Unable to read file: {$missing}", $e->getMessage());
+            }
+
+            $this->assertSame('application/octet-stream', Fs::contentType($missing));
+
+            $unreadable = $base . '/unreadable.txt';
+            Fs::putFile($unreadable, 'secret');
+            if (DIRECTORY_SEPARATOR !== '\\' && chmod($unreadable, 0o000)) {
+                clearstatcache();
+                if (!is_readable($unreadable)) {
+                    try {
+                        Fs::getFile($unreadable);
+                        $this->fail('An unreadable file must not read as an empty file');
+                    } catch (Ex $e) {
+                        $this->assertSame("Unable to read file: {$unreadable}", $e->getMessage());
+                    }
+                }
+                chmod($unreadable, 0o600);
+            }
+
+            Fs::putFile($base . '/empty.txt', '');
             Fs::putFile($base . '/readable.txt', 'hello');
+            $this->assertSame('', Fs::getFile($base . '/empty.txt'));
             $this->assertSame('hello', Fs::getFile($base . '/readable.txt'));
             $this->assertSame('text/plain', Fs::contentType($base . '/readable.txt'));
         } finally {

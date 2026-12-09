@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Breaking:** `Fs::getFile()` now throws `Kaly\Ex` when a file cannot be read
+  instead of returning `''`. An empty existing file still returns `''`; optional
+  reads should use an explicit `is_file()` decision at the call site. See
+  [the migration guide](UPGRADE.md).
 - `lekoala/kaly-tpl` is now the zero-configuration default renderer when installed:
   Kaly lazily binds a debug-aware `Kaly\Tpl\ViewEngine` service after module and
   `configure()` choices, then creates a `KalyTplRenderer` around that same service.

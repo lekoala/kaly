@@ -4,6 +4,21 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## Unreleased: strict `Fs::getFile()`
+
+`Fs::getFile()` now throws `Kaly\Ex` when the file cannot be read instead of
+returning `''`. This removes the ambiguity between an empty existing file and a
+missing or unreadable file.
+
+Review reads whose target is genuinely optional and make that choice explicit:
+
+```php
+$version = is_file($path) ? Fs::getFile($path) : '';
+```
+
+Do not catch the exception merely to preserve the old empty-string behavior for
+configuration or source files that are required: let the failure surface.
+
 ## Unreleased: exact `Args` input contracts and `Args::cli()`
 
 `Kaly\Util\Args` now treats declarations as the complete input contract of a
