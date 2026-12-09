@@ -34,13 +34,17 @@ final class Fs
 
     /**
      * Write a file, creating its parent directory first.
+     *
+     * @throws Ex When the file cannot be written completely
      */
-    public static function putFile(string $filename, string $data): bool
+    public static function putFile(string $filename, string $data): void
     {
         $dir = dirname($filename);
         self::ensureDir($dir);
-        $res = file_put_contents($filename, $data);
-        return $res !== false;
+        $written = @file_put_contents($filename, $data);
+        if ($written !== strlen($data)) {
+            throw new Ex("Unable to write file: {$filename}");
+        }
     }
 
     /**
@@ -144,6 +148,10 @@ final class Fs
 
     /**
      * Remove a directory and its contents without following symlinks or Windows junctions.
+     * A missing directory is a no-op; an existing non-directory path and removal
+     * failures throw.
+     *
+     * @throws Ex When the directory cannot be removed completely
      */
     public static function removeDir(string $dir): void
     {
@@ -153,7 +161,7 @@ final class Fs
         if (DIRECTORY_SEPARATOR === '\\') {
             $stat = @lstat($dir);
             if ($stat !== false && ($stat['mode'] & 0o170_000) === 0) {
-                rmdir($dir);
+                self::removeDirectory($dir);
                 return;
             }
         }
@@ -162,13 +170,21 @@ final class Fs
             if (DIRECTORY_SEPARATOR === '\\' && @rmdir($dir)) {
                 return;
             }
-            unlink($dir);
+            self::removeFile($dir);
             return;
         }
         if (!is_dir($dir)) {
+            if (file_exists($dir)) {
+                throw new Ex("Cannot remove directory '{$dir}': path is not a directory");
+            }
             return;
         }
-        foreach (new \DirectoryIterator($dir) as $entry) {
+        try {
+            $entries = new \DirectoryIterator($dir);
+        } catch (\UnexpectedValueException $e) {
+            throw new Ex("Unable to open directory: {$dir}", 0, $e);
+        }
+        foreach ($entries as $entry) {
             if ($entry->isDot()) {
                 continue;
             }
@@ -176,10 +192,10 @@ final class Fs
             if ($entry->isDir() || $entry->isLink() || DIRECTORY_SEPARATOR === '\\' && !$entry->isFile()) {
                 self::removeDir($pathname);
             } else {
-                unlink($pathname);
+                self::removeFile($pathname);
             }
         }
-        rmdir($dir);
+        self::removeDirectory($dir);
     }
 
     /**
@@ -243,5 +259,25 @@ final class Fs
             $files = array_merge($files, self::glob($dir . '/' . basename($pattern), $flags));
         }
         return $files;
+    }
+
+    /**
+     * @throws Ex When the file or link cannot be removed
+     */
+    private static function removeFile(string $filename): void
+    {
+        if (!@unlink($filename)) {
+            throw new Ex("Unable to remove file: {$filename}");
+        }
+    }
+
+    /**
+     * @throws Ex When the directory cannot be removed
+     */
+    private static function removeDirectory(string $dir): void
+    {
+        if (!@rmdir($dir)) {
+            throw new Ex("Unable to remove directory: {$dir}");
+        }
     }
 }

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Breaking:** `Fs::putFile()` now returns `void` and throws `Kaly\Ex` when a
+  write fails or is incomplete, rather than asking callers to check a boolean.
+  `Fs::removeDir()` still treats a missing directory as a no-op, but now throws
+  when the target is an existing non-directory or a removal operation fails. See
+  [the migration guide](UPGRADE.md).
 - **Breaking:** `Fs::getFile()` now throws `Kaly\Ex` when a file cannot be read
   instead of returning `''`. An empty existing file still returns `''`; optional
   reads should use an explicit `is_file()` decision at the call site. See

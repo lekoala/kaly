@@ -232,8 +232,10 @@ final class Scaffolder
             foreach ($plan->operations as $operation) {
                 $this->assertOperationWritable($operation);
                 $filename = $this->absolute($operation->path);
-                if (!Fs::putFile($filename, $operation->content)) {
-                    throw new Ex("Cannot write '{$operation->path}'");
+                try {
+                    Fs::putFile($filename, $operation->content);
+                } catch (Ex $e) {
+                    throw new Ex("Cannot write '{$operation->path}'", 0, $e);
                 }
                 if ($onWrite !== null) {
                     $onWrite($operation);

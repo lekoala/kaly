@@ -4,6 +4,28 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## Unreleased: strict filesystem writes and removals
+
+`Fs::putFile()` now returns `void` and throws `Kaly\Ex` when the write fails or
+is incomplete. The former boolean asked every caller to recheck a failure that
+ordinary file-writing code could not usefully repair, and some internal callers
+could ignore it.
+
+Remove boolean checks around successful writes:
+
+```php
+Fs::putFile($path, $contents);
+```
+
+If a write is genuinely optional, catch `Kaly\Ex` at that call site and document
+why continuing is safe. Do not preserve the old boolean contract with a wrapper.
+
+`Fs::removeDir()` still treats a missing directory as a no-op, because the
+requested end state already exists. It now throws `Kaly\Ex` when the target is
+an existing non-directory path or when a file, link or directory cannot actually
+be removed. Cleanup code that already ensures the target end state does not need
+to change.
+
 ## Unreleased: strict `Fs::getFile()`
 
 `Fs::getFile()` now throws `Kaly\Ex` when the file cannot be read instead of

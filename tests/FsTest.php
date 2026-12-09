@@ -79,6 +79,83 @@ class FsTest extends TestCase
         }
     }
 
+    public function testWriteFailureThrowsWithKalyErrorHandler(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $this->markTestSkipped('POSIX directory permissions are required');
+        }
+        $base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'kaly-fs-' . uniqid();
+        $readonly = Fs::join($base, 'readonly');
+        ErrorHandler::configureDefaults(false);
+        try {
+            Fs::ensureDir($readonly);
+            chmod($readonly, 0o500);
+            clearstatcache();
+            if (is_writable($readonly)) {
+                $this->markTestSkipped('The test account can still write in the read-only directory');
+            }
+
+            $file = Fs::join($readonly, 'blocked.txt');
+            try {
+                Fs::putFile($file, 'blocked');
+                $this->fail('A failed write must not be reported as a successful write');
+            } catch (Ex $e) {
+                $this->assertSame("Unable to write file: {$file}", $e->getMessage());
+            }
+        } finally {
+            @chmod($readonly, 0o700);
+            ErrorHandler::restoreDefaults();
+            TempDir::remove($base);
+        }
+    }
+
+    public function testRemoveDirFailureThrowsWithKalyErrorHandler(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $this->markTestSkipped('POSIX directory permissions are required');
+        }
+        $base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'kaly-fs-' . uniqid();
+        $tree = Fs::join($base, 'tree');
+        ErrorHandler::configureDefaults(false);
+        try {
+            $file = Fs::join($tree, 'blocked.txt');
+            Fs::putFile($file, 'blocked');
+            chmod($tree, 0o500);
+            clearstatcache();
+            if (is_writable($tree)) {
+                $this->markTestSkipped('The test account can still write in the read-only directory');
+            }
+
+            try {
+                Fs::removeDir($tree);
+                $this->fail('A failed removal must not be reported as a successful removal');
+            } catch (Ex $e) {
+                $this->assertSame("Unable to remove file: {$file}", $e->getMessage());
+            }
+        } finally {
+            @chmod($tree, 0o700);
+            ErrorHandler::restoreDefaults();
+            TempDir::remove($base);
+        }
+    }
+
+    public function testRemoveDirRejectsAnExistingFile(): void
+    {
+        $base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'kaly-fs-' . uniqid();
+        try {
+            $file = Fs::join($base, 'file.txt');
+            Fs::putFile($file, 'not a directory');
+            try {
+                Fs::removeDir($file);
+                $this->fail('An existing file must not be a silent no-op');
+            } catch (Ex $e) {
+                $this->assertSame("Cannot remove directory '{$file}': path is not a directory", $e->getMessage());
+            }
+        } finally {
+            TempDir::remove($base);
+        }
+    }
+
     #[DataProvider('directoryLinkLocations')]
     public function testRemoveDirDoesNotFollowDirectoryLinks(bool $nested): void
     {

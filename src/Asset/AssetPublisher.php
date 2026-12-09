@@ -235,8 +235,11 @@ final class AssetPublisher
         Fs::putFile($tmp, $version . "\n");
         // Atomic on the same filesystem; fallback to copy on Windows quirks
         if (!@rename($tmp, Fs::join($dir, Assets::VERSION_FILE))) {
-            Fs::putFile(Fs::join($dir, Assets::VERSION_FILE), $version . "\n");
-            @unlink($tmp);
+            try {
+                Fs::putFile(Fs::join($dir, Assets::VERSION_FILE), $version . "\n");
+            } finally {
+                @unlink($tmp);
+            }
         }
     }
 }
