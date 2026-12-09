@@ -12,12 +12,16 @@ use Kaly\Ex;
  * Declaring which long options are flags and which take a value removes the
  * ambiguity of `--dry-run export.zip`. Supported: `--flag`, `--name=value`,
  * `--name value`, the `--` separator, options before or after positionals.
- * Unknown, repeated or malformed options throw `Kaly\Ex`, never exit: the
- * script decides the exit code. Short options, negation, repeated values,
- * typed values and subcommands remain out of scope; use symfony/console for them.
+ * Positionals are declared by name, required exactly as declared, and readable
+ * by name or index. Invalid input throws `ArgsInputException`; invalid
+ * declarations and undeclared accessor names are programming errors and throw
+ * `Kaly\Ex`. Short options, negation, repeated values, typed values and
+ * subcommands remain out of scope; use symfony/console for them.
  */
 final class Args
 {
+    private const HELP = 'help';
+
     /**
      * @param array<string,bool> $flags
      * @param array<string,?string> $values
@@ -38,16 +42,21 @@ final class Args
     ) {}
 
     /**
-     * Flags, values and positionals accept the historical list of names or a
-     * map of name => description. Declare `help` explicitly when the script
-     * handles it; descriptions never change parsing behavior.
+     * Flags, values and positionals accept a list of names or a map of
+     * name => description. `help` is always a declared flag so `parse()` and
+     * `cli()` accept the same input; declaring it in flags only customizes its
+     * description. Declared positionals are required and extra positionals are
+     * rejected.
+     *
+     * `parse()` never writes output and never exits.
      *
      * @param list<string> $argv Arguments as PHP provides them, starting with the script
      * @param list<string>|array<string,string> $flags Options without a value
      * @param list<string>|array<string,string> $values Options requiring a value
-     * @param list<string>|array<string,string> $positionals Positional argument descriptions
+     * @param list<string>|array<string,string> $positionals Required positional argument descriptions
      * @param string $description Script description shown before usage
-     * @throws Ex When the arguments do not match the declared options
+     * @throws ArgsInputException When the arguments do not match the declared options
+     * @throws Ex When a declaration is invalid
      */
     public static function parse(
         array $argv,
@@ -56,14 +65,97 @@ final class Args
         array $positionals = [],
         string $description = '',
     ): self {
+        [$args, $inputError] = self::parseInput($argv, $flags, $values, $positionals, $description);
+        if ($inputError !== null) {
+            throw $inputError;
+        }
+        return $args;
+    }
+
+    /**
+     * The conventional boundary of a `bin/*.php` script.
+     *
+     * Input errors are written to STDERR and exit with status 2. A valid
+     * `--help` option writes the generated usage to STDOUT and exits with
+     * status 0 before application boot code. Programming errors are not caught.
+     *
+     * @param list<string> $argv Arguments as PHP provides them, starting with the script
+     * @param list<string>|array<string,string> $flags Options without a value
+     * @param list<string>|array<string,string> $values Options requiring a value
+     * @param list<string>|array<string,string> $positionals Required positional argument descriptions
+     * @param string $description Script description shown before usage
+     * @throws Ex When a declaration is invalid
+     */
+    public static function cli(array $argv, array $flags = [], array $values = [], array $positionals = [], string $description = ''): self
+    {
+        [$args, $inputError] = self::parseInput($argv, $flags, $values, $positionals, $description);
+
+        if ($args->flag(self::HELP)) {
+            fwrite(STDOUT, $args->usage());
+            exit(0);
+        }
+        if ($inputError !== null) {
+            fwrite(STDERR, $inputError->getMessage() . PHP_EOL . 'Run with --help for usage.' . PHP_EOL);
+            exit(2);
+        }
+        return $args;
+    }
+
+    /**
+     * @param list<string> $argv
+     * @param list<string>|array<string,string> $flags
+     * @param list<string>|array<string,string> $values
+     * @param list<string>|array<string,string> $positionals
+     * @return array{self,?ArgsInputException}
+     */
+    private static function parseInput(array $argv, array $flags, array $values, array $positionals, string $description): array
+    {
         [$flagDescriptions, $valueDescriptions, $positionalDescriptions] = self::declarationDescriptions($flags, $values, $positionals);
 
         $declaredFlags = self::declare(array_keys($flagDescriptions), [], false);
         $declaredValues = self::declare(array_keys($valueDescriptions), $declaredFlags, null);
+        [$declaredFlags, $declaredValues, $positionalsParsed, $inputError] = self::scanInput(
+            array_slice($argv, 1),
+            $declaredFlags,
+            $declaredValues,
+        );
+
+        $positionalNames = array_keys($positionalDescriptions);
+        $expectedPositionals = count($positionalNames);
+        $actualPositionals = count($positionalsParsed);
+        if ($actualPositionals < $expectedPositionals) {
+            $inputError = self::inputError($inputError, 'Missing required argument: ' . $positionalNames[$actualPositionals]);
+        } elseif ($actualPositionals > $expectedPositionals) {
+            $inputError = self::inputError($inputError, 'Unexpected positional argument: ' . $positionalsParsed[$expectedPositionals]);
+        }
+
+        $parsed = new self(
+            $declaredFlags,
+            $declaredValues,
+            $positionalsParsed,
+            $flagDescriptions,
+            $valueDescriptions,
+            $positionalDescriptions,
+            $description,
+            is_string($argv[0] ?? null) && $argv[0] !== '' ? $argv[0] : 'script.php',
+        );
+        return [$parsed, $inputError];
+    }
+
+    /**
+     * Scan every token so `cli()` can give a valid help option precedence over
+     * unrelated input errors. The first error remains the reported one.
+     *
+     * @param list<string> $args
+     * @param array<string,bool> $declaredFlags
+     * @param array<string,?string> $declaredValues
+     * @return array{array<string,bool>,array<string,?string>,list<string>,?ArgsInputException}
+     */
+    private static function scanInput(array $args, array $declaredFlags, array $declaredValues): array
+    {
         $positionalsParsed = [];
         $seen = [];
-
-        $args = array_slice($argv, 1);
+        $inputError = null;
         $count = count($args);
         for ($i = 0; $i < $count; $i++) {
             $arg = $args[$i];
@@ -76,7 +168,8 @@ final class Args
                 continue;
             }
             if (!str_starts_with($arg, '--')) {
-                throw new Ex("Unknown option {$arg}");
+                $inputError = self::inputError($inputError, "Unknown option {$arg}");
+                continue;
             }
 
             $name = substr($arg, 2);
@@ -87,40 +180,42 @@ final class Args
                 $name = substr($name, 0, $equals);
             }
             if (isset($seen[$name])) {
-                throw new Ex("Option --{$name} is given more than once");
+                $inputError = self::inputError($inputError, "Option --{$name} is given more than once");
             }
             $seen[$name] = true;
 
             if (array_key_exists($name, $declaredFlags)) {
                 if ($inline !== null) {
-                    throw new Ex("Option --{$name} does not take a value");
+                    $inputError = self::inputError($inputError, "Option --{$name} does not take a value");
+                } else {
+                    $declaredFlags[$name] = true;
                 }
-                $declaredFlags[$name] = true;
-            } elseif (array_key_exists($name, $declaredValues)) {
-                if ($inline === null) {
-                    $next = $args[$i + 1] ?? null;
-                    if ($next === null || $next !== '-' && str_starts_with($next, '-')) {
-                        throw new Ex("Option --{$name} requires a value");
-                    }
+                continue;
+            }
+            if (!array_key_exists($name, $declaredValues)) {
+                $inputError = self::inputError($inputError, "Unknown option --{$name}");
+                continue;
+            }
+
+            if ($inline === null) {
+                $next = $args[$i + 1] ?? null;
+                if ($next === null || $next !== '-' && str_starts_with($next, '-')) {
+                    $inputError = self::inputError($inputError, "Option --{$name} requires a value");
+                } else {
                     $inline = $next;
                     $i++;
                 }
+            }
+            if ($inline !== null) {
                 $declaredValues[$name] = $inline;
-            } else {
-                throw new Ex("Unknown option --{$name}");
             }
         }
+        return [$declaredFlags, $declaredValues, $positionalsParsed, $inputError];
+    }
 
-        return new self(
-            $declaredFlags,
-            $declaredValues,
-            $positionalsParsed,
-            $flagDescriptions,
-            $valueDescriptions,
-            $positionalDescriptions,
-            $description,
-            is_string($argv[0] ?? null) && $argv[0] !== '' ? $argv[0] : 'script.php',
-        );
+    private static function inputError(?ArgsInputException $current, string $message): ArgsInputException
+    {
+        return $current ?? new ArgsInputException($message);
     }
 
     /**
@@ -146,13 +241,29 @@ final class Args
     }
 
     /**
-     * A required positional argument, counted from 0
-     *
-     * @throws Ex When the argument is missing
+     * A declared positional argument, by name or by zero-based index
      */
-    public function positional(int $index): string
+    public function positional(string|int $nameOrIndex): string
     {
-        return $this->positionals[$index] ?? throw new Ex('Missing argument ' . ($index + 1));
+        $names = array_keys($this->positionalDescriptions);
+        if (is_string($nameOrIndex)) {
+            $index = false;
+            foreach ($names as $position => $name) {
+                if ((string) $name === $nameOrIndex) {
+                    $index = $position;
+                    break;
+                }
+            }
+            if ($index === false) {
+                throw new Ex("Positional argument {$nameOrIndex} is not declared");
+            }
+        } else {
+            $index = $nameOrIndex;
+            if ($index < 0 || $index >= count($names)) {
+                throw new Ex("Positional argument {$index} is not declared");
+            }
+        }
+        return $this->positionals[$index];
     }
 
     /**
@@ -235,11 +346,23 @@ final class Args
     private static function declarationDescriptions(array $flags, array $values, array $positionals): array
     {
         $flagDescriptions = self::descriptions($flags);
-        if (($flagDescriptions['help'] ?? null) === '') {
-            $flagDescriptions['help'] = 'Show this help';
+        $valueDescriptions = self::descriptions($values);
+        $positionalDescriptions = self::descriptions($positionals);
+
+        if (array_key_exists(self::HELP, $valueDescriptions)) {
+            throw new Ex('Option --help is reserved for the help convention');
+        }
+        if (array_key_exists(self::HELP, $positionalDescriptions)) {
+            throw new Ex('Positional argument help is reserved for the help convention');
+        }
+        if (!array_key_exists(self::HELP, $flagDescriptions)) {
+            $flagDescriptions[self::HELP] = '';
+        }
+        if ($flagDescriptions[self::HELP] === '') {
+            $flagDescriptions[self::HELP] = 'Show this help';
         }
 
-        return [$flagDescriptions, self::descriptions($values), self::descriptions($positionals)];
+        return [$flagDescriptions, $valueDescriptions, $positionalDescriptions];
     }
 
     /**

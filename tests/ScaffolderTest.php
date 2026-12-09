@@ -128,11 +128,15 @@ class ScaffolderTest extends TestCase
         $notes = $scaffolder->apply($scaffolder->planScript('db:seed', 'Populate the database with demo content'));
 
         $this->assertSame([], $notes);
-        $script = Fs::getFile($this->dir . '/bin/db-seed.php');
+        $scriptFile = $this->dir . '/bin/db-seed.php';
+        $script = Fs::getFile($scriptFile);
         $this->assertStringContainsString('Populate the database with demo content', $script);
         $this->assertStringContainsString('/** @var \\Kaly\\Core\\App $app */', $script);
-        $this->assertStringContainsString("flags: ['help'],", $script);
-        $this->assertStringContainsString("\$args->flag('help')", $script);
+        $this->assertStringContainsString('Args::cli($argv, description:', $script);
+        $this->assertStringNotContainsString('Args::parse(', $script);
+        $this->assertStringNotContainsString('use Kaly\\Ex;', $script);
+        [$lintExit, $lintOutput, $lintError] = $this->php(['-l', $scriptFile]);
+        $this->assertSame(0, $lintExit, $lintOutput . $lintError);
         $this->assertSame('@php bin/db-seed.php', $this->composerValue(['scripts', 'db:seed']));
         $this->assertSame('Populate the database with demo content', $this->composerValue(['scripts-descriptions', 'db:seed']));
         $this->assertSame('@php bin/existing.php', $this->composerValue(['scripts', 'existing']));

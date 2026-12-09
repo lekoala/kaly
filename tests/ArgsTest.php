@@ -6,6 +6,7 @@ namespace Kaly\Tests;
 
 use Kaly\Ex;
 use Kaly\Util\Args;
+use Kaly\Util\ArgsInputException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -13,18 +14,25 @@ class ArgsTest extends TestCase
 {
     /**
      * @param list<string> $args
+     * @param list<string>|array<string,string> $positionals
      */
-    private static function parse(array $args): Args
+    private static function parse(array $args, array $positionals = []): Args
     {
-        return Args::parse(['bin/import.php', ...$args], flags: ['dry-run', 'force'], values: ['format', 'output']);
+        return Args::parse(
+            ['bin/import.php', ...$args],
+            flags: ['dry-run', 'force'],
+            values: ['format', 'output'],
+            positionals: $positionals,
+        );
     }
 
     public function testFlagFollowedByPositionalStaysAFlag(): void
     {
-        $args = self::parse(['--dry-run', 'export.zip']);
+        $args = self::parse(['--dry-run', 'export.zip'], ['export' => 'Export archive']);
 
         $this->assertTrue($args->flag('dry-run'));
         $this->assertFalse($args->flag('force'));
+        $this->assertSame('export.zip', $args->positional('export'));
         $this->assertSame('export.zip', $args->positional(0));
     }
 
@@ -41,16 +49,18 @@ class ArgsTest extends TestCase
 
     public function testOptionsBeforeAndAfterPositionals(): void
     {
-        $args = self::parse(['a.zip', '--format', 'csv', 'b.zip', '--dry-run']);
+        $args = self::parse(['a.zip', '--format', 'csv', 'b.zip', '--dry-run'], ['first' => 'First archive', 'second' => 'Second archive']);
 
         $this->assertSame(['a.zip', 'b.zip'], $args->positionals());
+        $this->assertSame('a.zip', $args->positional('first'));
+        $this->assertSame('b.zip', $args->positional('second'));
         $this->assertSame('csv', $args->value('format'));
         $this->assertTrue($args->flag('dry-run'));
     }
 
     public function testSeparatorEndsOptions(): void
     {
-        $args = self::parse(['--dry-run', '--', '--force', '-x', 'file']);
+        $args = self::parse(['--dry-run', '--', '--force', '-x', 'file'], ['first', 'second', 'third']);
 
         $this->assertTrue($args->flag('dry-run'));
         $this->assertFalse($args->flag('force'));
@@ -59,7 +69,9 @@ class ArgsTest extends TestCase
 
     public function testSingleDashIsPositional(): void
     {
-        $this->assertSame(['-'], self::parse(['-'])->positionals());
+        $args = self::parse(['-'], ['input']);
+
+        $this->assertSame('-', $args->positional('input'));
     }
 
     public function testScriptNameIsNotAnArgument(): void
@@ -89,31 +101,56 @@ class ArgsTest extends TestCase
      * @param list<string> $args
      */
     #[DataProvider('invalidArguments')]
-    public function testInvalidArgumentsThrow(array $args, string $message): void
+    public function testInvalidArgumentsThrowAnInputError(array $args, string $message): void
     {
-        $this->expectException(Ex::class);
+        $this->expectException(ArgsInputException::class);
         $this->expectExceptionMessage($message);
         self::parse($args);
     }
 
-    public function testHelpIsNotImplicitForLegacyDeclarations(): void
+    public function testMissingRequiredPositionalThrowsAnInputError(): void
     {
-        $this->expectException(Ex::class);
-        $this->expectExceptionMessage('Unknown option --help');
-        self::parse(['--help']);
+        $this->expectException(ArgsInputException::class);
+        $this->expectExceptionMessage('Missing required argument: destination');
+        Args::parse(['bin/import.php', 'source.csv'], positionals: [
+            'source' => 'Source file',
+            'destination' => 'Destination directory',
+        ]);
     }
 
-    public function testDescriptionsDoNotDeclareHelpImplicitly(): void
+    public function testUnexpectedPositionalThrowsAnInputError(): void
     {
-        $this->expectException(Ex::class);
-        $this->expectExceptionMessage('Unknown option --help');
-        Args::parse(['bin/import.php', '--help'], flags: ['force' => 'Allow destructive operations']);
+        $this->expectException(ArgsInputException::class);
+        $this->expectExceptionMessage('Unexpected positional argument: extra');
+        Args::parse(['bin/import.php', 'extra']);
+    }
+
+    public function testUnexpectedPositionalAfterSeparatorThrowsAnInputError(): void
+    {
+        $this->expectException(ArgsInputException::class);
+        $this->expectExceptionMessage('Unexpected positional argument: --help');
+        Args::parse(['bin/import.php', '--', '--help']);
+    }
+
+    public function testExtraPositionalBeyondDeclarationThrowsAnInputError(): void
+    {
+        $this->expectException(ArgsInputException::class);
+        $this->expectExceptionMessage('Unexpected positional argument: extra');
+        Args::parse(['bin/import.php', 'source.csv', 'extra'], positionals: ['source' => 'Source file']);
+    }
+
+    public function testHelpIsAlwaysDeclaredAsAFlag(): void
+    {
+        $args = self::parse(['--help']);
+
+        $this->assertTrue($args->flag('help'));
+        $this->assertStringContainsString('Show this help', $args->usage());
     }
 
     public function testDescribedDeclarationsGenerateUsageAndSupportHelp(): void
     {
         $args = Args::parse(
-            ['bin/import.php', '--help'],
+            ['bin/import.php', '--help', 'export.zip'],
             flags: [
                 'dry-run' => 'Show changes without writing them',
                 'help' => 'Show this help',
@@ -141,12 +178,20 @@ class ArgsTest extends TestCase
             TXT, $args->usage());
     }
 
-    public function testExplicitHelpFlagRemainsCompatible(): void
+    public function testImplicitHelpIsAddedToUsage(): void
     {
-        $args = Args::parse(['bin/import.php', '--help'], flags: ['help']);
+        $args = Args::parse(['bin/import.php'], description: 'Create the database');
 
-        $this->assertTrue($args->flag('help'));
-        $this->assertStringContainsString('--help  Show this help', $args->usage());
+        $this->assertSame(<<<'TXT'
+            Create the database
+
+            Usage:
+              bin/import.php [--help]
+
+            Options:
+              --help  Show this help
+
+            TXT, $args->usage());
     }
 
     public function testCustomHelpDescriptionIsPreserved(): void
@@ -156,60 +201,97 @@ class ArgsTest extends TestCase
         $this->assertStringContainsString('--help  Display command usage', $args->usage());
     }
 
-    public function testHelpCanBeDeclaredAsAValueOption(): void
+    public function testHelpCannotBeDeclaredAsAValueOption(): void
     {
-        $args = Args::parse(['bin/import.php', '--help', 'topic'], values: ['help' => 'Help topic'], description: 'Import data');
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage('Option --help is reserved for the help convention');
+        Args::parse(['bin/import.php'], values: ['help' => 'Help topic']);
+    }
 
-        $this->assertSame('topic', $args->value('help'));
-        $this->assertStringContainsString('--help <help>  Help topic', $args->usage());
+    public function testHelpCannotBeDeclaredAsAPositional(): void
+    {
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage('Positional argument help is reserved for the help convention');
+        Args::parse(['bin/import.php'], positionals: ['help' => 'Help topic']);
     }
 
     public function testNumericPositionalNamesGenerateUsage(): void
     {
-        $args = Args::parse(['bin/import.php'], positionals: ['2026']);
+        $args = Args::parse(['bin/import.php', 'year'], positionals: ['2026']);
 
+        $this->assertSame('year', $args->positional('2026'));
         $this->assertStringContainsString('<2026>', $args->usage());
         $this->assertStringContainsString('  2026', $args->usage());
     }
 
     public function testInvalidPositionalNameIsAProgrammingError(): void
     {
-        $this->expectException(\Kaly\Ex::class);
+        $this->expectException(Ex::class);
         Args::parse([], positionals: ['input file']);
     }
 
-    public function testMissingPositionalThrows(): void
+    public function testUndeclaredPositionalNameIsAProgrammingError(): void
     {
-        $args = self::parse(['a.zip']);
+        $args = Args::parse(['bin/import.php', 'source.csv'], positionals: ['source']);
 
-        $this->assertSame('a.zip', $args->positional(0));
+        try {
+            $args->positional('destination');
+            $this->fail('Reading an undeclared positional should throw');
+        } catch (Ex $e) {
+            $this->assertNotInstanceOf(ArgsInputException::class, $e);
+            $this->assertSame('Positional argument destination is not declared', $e->getMessage());
+        }
+    }
+
+    public function testUndeclaredPositionalIndexIsAProgrammingError(): void
+    {
+        $args = Args::parse(['bin/import.php', 'source.csv'], positionals: ['source']);
+
         $this->expectException(Ex::class);
-        $this->expectExceptionMessage('Missing argument 2');
+        $this->expectExceptionMessage('Positional argument 1 is not declared');
         $args->positional(1);
     }
 
     public function testUndeclaredFlagIsAProgrammingError(): void
     {
-        $this->expectException(\Kaly\Ex::class);
+        $this->expectException(Ex::class);
         self::parse([])->flag('format');
     }
 
     public function testUndeclaredValueIsAProgrammingError(): void
     {
-        $this->expectException(\Kaly\Ex::class);
+        $this->expectException(Ex::class);
         self::parse([])->value('dry-run');
     }
 
     public function testOptionDeclaredTwiceIsAProgrammingError(): void
     {
-        $this->expectException(\Kaly\Ex::class);
+        $this->expectException(Ex::class);
         $this->expectExceptionMessage('Option --format is declared more than once');
         Args::parse([], flags: ['format'], values: ['format']);
     }
 
     public function testInvalidOptionNameIsAProgrammingError(): void
     {
-        $this->expectException(\Kaly\Ex::class);
+        $this->expectException(Ex::class);
         Args::parse([], flags: ['--dry-run']);
+    }
+
+    public function testInputErrorsUseADistinctExceptionType(): void
+    {
+        try {
+            self::parse(['--verbose']);
+            $this->fail('Unknown input should throw');
+        } catch (ArgsInputException $e) {
+            $this->assertInstanceOf(Ex::class, $e);
+            $this->assertSame('Unknown option --verbose', $e->getMessage());
+        }
+    }
+
+    public function testParseRejectsMalformedInputEvenWhenHelpIsPresent(): void
+    {
+        $this->expectException(ArgsInputException::class);
+        $this->expectExceptionMessage('Option --format requires a value');
+        self::parse(['--format', '--help']);
     }
 }

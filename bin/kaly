@@ -58,7 +58,18 @@ if (in_array($command, ['help', '--help', '-h'], true)) {
 }
 
 try {
-    $parsed = Args::parse([$argv[0], ...$arguments], flags: ['dry-run'], values: ['description']);
+    $positionalDeclarations = match ($command) {
+        'init' => [],
+        'make:module' => ['Name' => 'Module name'],
+        'make:script' => ['name' => 'Script name'],
+        default => null,
+    };
+    if ($positionalDeclarations === null) {
+        fwrite(STDERR, "Unknown command {$command}\n\n" . $usage);
+        exit(2);
+    }
+
+    $parsed = Args::parse([$argv[0], ...$arguments], flags: ['dry-run'], values: ['description'], positionals: $positionalDeclarations);
     $dryRun = $parsed->flag('dry-run');
     $positional = $parsed->positionals();
 
@@ -69,29 +80,17 @@ try {
     $scaffolder = new Scaffolder($baseDir);
 
     if ($command === 'init') {
-        if ($positional !== []) {
-            throw new Ex('init does not accept arguments');
-        }
         if ($parsed->value('description') !== null) {
             throw new Ex('init does not accept --description');
         }
         $plan = $scaffolder->planInit();
     } elseif ($command === 'make:module') {
-        if (count($positional) !== 1) {
-            throw new Ex('make:module expects exactly one module name');
-        }
         if ($parsed->value('description') !== null) {
             throw new Ex('make:module does not accept --description');
         }
         $plan = $scaffolder->planModule($positional[0]);
-    } elseif ($command === 'make:script') {
-        if (count($positional) !== 1) {
-            throw new Ex('make:script expects exactly one script name');
-        }
-        $plan = $scaffolder->planScript($positional[0], $parsed->value('description') ?? '');
     } else {
-        fwrite(STDERR, "Unknown command {$command}\n\n" . $usage);
-        exit(2);
+        $plan = $scaffolder->planScript($positional[0], $parsed->value('description') ?? '');
     }
 
     if ($dryRun) {

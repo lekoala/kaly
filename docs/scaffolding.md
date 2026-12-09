@@ -73,12 +73,12 @@ script reliably. Existing unrelated Composer scripts and descriptions are
 preserved; conflicting entries stop the operation. Like `init`, `make:script`
 expects Composer's default `vendor` directory.
 
-The generated script declares arguments and handles `--help` before loading
-`bootstrap.php`, then constructs and boots the application explicitly. It is an
-ordinary editable PHP file. Because `bin/` scripts are not Composer-autoloaded
-classes, scaffolding a script does not run `composer dump-autoload`. See
-[Console scripts](recipes/console.md) for execution, argument declarations and
-help output.
+The generated script calls `Args::cli()` before loading `bootstrap.php`, so help
+and input errors are handled before the application is constructed and booted.
+It is an ordinary editable PHP file. Because `bin/` scripts are not
+Composer-autoloaded classes, scaffolding a script does not run
+`composer dump-autoload`. See [Console scripts](recipes/console.md) for execution,
+argument declarations and help output.
 
 ## Create a module
 
