@@ -45,8 +45,8 @@ the modules under `autoload.psr-4` so their classes are part of it.
 Run production with `zend.assertions=-1`. Kaly uses assertions for early
 diagnostics that must cost nothing on the request path; a mistake they would have
 caught at boot is still reported at first resolution. The test suite runs with
-assertions disabled in CI (`make test-prod`) so that the production path
-stays covered.
+assertions disabled in CI (`php -d zend.assertions=-1 vendor/bin/phpunit`) so
+that the production path stays covered.
 
 ## Opcache
 

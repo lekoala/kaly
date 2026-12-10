@@ -51,8 +51,8 @@ sources, then reviewed. See the [inventory](#inventory-v0) for the current state
 ## Public API snapshot
 
 The shape of the promised surface is committed in
-`tests/Contract/fixtures/public-api.json`. `composer api:dump` regenerates it
-from `src/`; `composer api:check` compares the source with the committed file
+`tests/Contract/fixtures/public-api.json`. `php tools/public-api.php --dump` regenerates it
+from `src/`; `php tools/public-api.php` compares the source with the committed file
 without writing it, and CI runs the check. The snapshot records stable symbols
 only: `@internal` classes and members and the experimental symbols listed above
 are excluded. It captures class kind and modifiers, inheritance and interfaces,

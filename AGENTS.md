@@ -21,20 +21,23 @@ change: evolve a capability through a separate optional interface instead.
 
 ## Development commands
 
-Use the root `Makefile` as the contributor command catalog:
+Invoke development tools directly through their Composer-installed binaries;
+do not require a task runner. Composer manages dependency installation,
+autoloading and `vendor/bin` proxies, but it is not the repository's task
+catalog.
+
+Typical commands:
 
 ```bash
-make          # list the available commands
-make test     # run PHPUnit
-make check    # run quality checks
-make ci       # run the complete validation suite
-make format   # format the sources
+php -d zend.assertions=1 vendor/bin/phpunit
+vendor/bin/mago lint --minimum-report-level warning src tests demos bin/kaly
+vendor/bin/phpstan analyse src bin/kaly --memory-limit=-1
+vendor/bin/mago fmt src tests demos bin/kaly
 ```
 
-Make is deliberately thin and optional: every underlying tool remains directly
-executable. Composer manages dependencies and is not the repository's primary
-development-command interface. See
-[the Make development commands note](docs/design/make-development-commands.md).
+Verification recipes are illustrative compositions of direct commands, not a
+mandatory runner interface. See
+[the runner-independent development commands note](docs/design/runner-independent-development-commands.md).
 
 ## Design
 

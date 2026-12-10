@@ -64,7 +64,7 @@ See [Http context](http-context.md) and [Runtime](runtime.md).
 
 ## Layers
 
-Namespaces depend downward only. `composer mago:guard` enforces the order
+Namespaces depend downward only. `vendor/bin/mago guard --minimum-report-level error` enforces the order
 (`mago.toml`, `[guard.perimeter]`):
 
 ```text

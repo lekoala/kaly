@@ -9,8 +9,8 @@ use stdClass;
 
 /**
  * Static-analysis fixture: never executed (no Test suffix), but analysed by
- * `make phpstan`. Each assertType() call fails the build when the inferred
- * type drifts.
+ * the direct PHPStan checks. Each assertType() call fails the build
+ * when the inferred type drifts.
  */
 function assertNarrowingScalars(mixed $input): void
 {
