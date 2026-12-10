@@ -201,10 +201,14 @@ See [UPGRADE.md](UPGRADE.md) when updating.
 - Online: [https://lekoala.github.io/kaly/](https://lekoala.github.io/kaly/)
 - Raw Markdown in [`docs/`](docs/) stays readable directly on GitHub
 - [Check dependency injection bindings with Mago](docs/di.md#check-bindings-with-mago)
-- Local preview: `composer docs` (requires Ruby + Bundler, serves the Jekyll site with live reload)
+- Local preview: `make docs` (requires Ruby + Bundler, serves the Jekyll site with live reload)
 
 ## Testing
 
+The repository uses a thin root `Makefile` as its contributor command catalog
+(see [the design note](docs/design/make-development-commands.md)):
+
 ```bash
-composer test
+make      # list available commands
+make ci   # run the complete validation suite
 ```

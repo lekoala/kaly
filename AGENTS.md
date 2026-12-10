@@ -19,6 +19,23 @@ When making a breaking change:
 Adding a required method to an interface that applications implement is a breaking
 change: evolve a capability through a separate optional interface instead.
 
+## Development commands
+
+Use the root `Makefile` as the contributor command catalog:
+
+```bash
+make          # list the available commands
+make test     # run PHPUnit
+make check    # run quality checks
+make ci       # run the complete validation suite
+make format   # format the sources
+```
+
+Make is deliberately thin and optional: every underlying tool remains directly
+executable. Composer manages dependencies and is not the repository's primary
+development-command interface. See
+[the Make development commands note](docs/design/make-development-commands.md).
+
 ## Design
 
 - Follow the [time dependency conventions](docs/application-structure.md#time-dependencies)

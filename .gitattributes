@@ -15,6 +15,7 @@
 /AGENTS.md export-ignore
 /API-REVIEW.md export-ignore
 /infection.json5 export-ignore
+/Makefile export-ignore
 /mago.toml export-ignore
 /phpstan.neon export-ignore
 /phpstan-tests.neon export-ignore

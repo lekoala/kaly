@@ -10,7 +10,7 @@ nav_order: 27
 ## Protocol
 
 ```bash
-composer bench                                          # the demo app, path /
+make bench                                              # the demo app, path /
 php benchmarks/boot.php demos/app /simple-module/       # an app and a path
 php benchmarks/boot.php --synthetic=100 /site/thing3/action2/
 php benchmarks/boot.php --runs=50 --requests=5000       # more samples

@@ -47,23 +47,23 @@ jobs:
         run: composer install --no-interaction --no-progress --prefer-dist --optimize-autoloader
 
       - name: Mago Format Check
-        run: composer format:check
+        run: make format-check
 
       - name: Mago Lint
         if: success() || failure()
-        run: composer mago:lint
+        run: make lint
 
       - name: Mago Guard
         if: success() || failure()
-        run: composer mago:guard
+        run: make guard
 
       - name: PHPStan
         if: success() || failure()
-        run: composer phpstan
+        run: make phpstan
 
       - name: Public API snapshot
         if: success() || failure()
-        run: composer api:check
+        run: make api-check
 
   test:
     name: PHPUnit PHP ${{ matrix.php }}
@@ -104,7 +104,7 @@ jobs:
         run: composer install --no-interaction --no-progress --prefer-dist --optimize-autoloader
 
       - name: PHPUnit
-        run: composer phpunit
+        run: make test
 
   production-behavior:
     name: Production behavior (assertions disabled)
@@ -140,7 +140,7 @@ jobs:
         run: composer install --no-interaction --no-progress --prefer-dist --optimize-autoloader
 
       - name: PHPUnit without assertions
-        run: composer phpunit:prod
+        run: make test-prod
 
   consumer-proof:
     name: PHPUnit-free consumer
@@ -210,7 +210,7 @@ jobs:
         run: composer update --prefer-lowest --prefer-stable --no-interaction --no-progress --prefer-dist
 
       - name: PHPUnit
-        run: composer phpunit
+        run: make test
 
   coverage:
     name: Coverage report (informational)
@@ -246,7 +246,7 @@ jobs:
         run: composer install --no-interaction --no-progress --prefer-dist --optimize-autoloader
 
       - name: PHPUnit with coverage
-        run: composer phpunit:coverage
+        run: make test-coverage
 
       - name: Upload coverage report
         if: success() || failure()

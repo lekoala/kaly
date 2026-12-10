@@ -8,7 +8,7 @@ use Kaly\Util\Lists;
 
 /**
  * Static-analysis fixture: never executed (no Test suffix), but analysed by
- * `composer phpstan`. Each assertType() call fails the build when the inferred
+ * `make phpstan`. Each assertType() call fails the build when the inferred
  * type drifts.
  *
  * @param array<array-key,string> $values

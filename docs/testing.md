@@ -212,7 +212,7 @@ mutate the code under test and verify whether your tests catch the change.
 
 ```bash
 composer install
-composer infection
+make infection
 ```
 
 The project ships with a default configuration in `infection.json5` and the
@@ -224,11 +224,11 @@ Infection generates coverage automatically and runs the initial suite in random
 order; the tests must pass without warnings before mutations can run.
 
 To reuse coverage generated separately, provide PHPUnit XML coverage and JUnit
-reports (the Clover report from `composer phpunit:coverage` is not sufficient):
+reports (the Clover report from `make test-coverage` is not sufficient):
 
 ```bash
-composer phpunit -- --coverage-xml=var/coverage/coverage-xml --log-junit=var/coverage/junit.xml
-composer infection -- --coverage=var/coverage
+make test ARGS="--coverage-xml=var/coverage/coverage-xml --log-junit=var/coverage/junit.xml"
+make infection ARGS='--coverage=var/coverage'
 ```
 
 This is especially useful for the router, auth and input code where a single
