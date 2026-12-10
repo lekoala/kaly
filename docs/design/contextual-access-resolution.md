@@ -62,7 +62,10 @@ $context = $this->organizationAccess(
 This single operation is important: separating "may the actor use this
 organization?" from "load the relation that proves it" encourages callers to
 perform one half without the other. Returning the validated context makes the
-correct path the shortest path.
+correct path the shortest path. "Validated" describes that construction path,
+not an intrinsic proof carried by the type: trusted PHP code can always call a
+public constructor, so authorization contexts must never be built from client
+input.
 
 No new Kaly primitive is justified by the experiment. `PermissionSet` remains
 unchanged, `HttpContext` remains closed, and Kaly does not need voters, a

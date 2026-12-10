@@ -35,6 +35,13 @@ use application code rather than adding authorization machinery:
 - derive read scopes from the same permission-aware relation source and
   separate contextual pagination from transverse actor pagination;
 - reload the relation and permissions immediately before sensitive mutations;
+  this reduces stale decisions but does not replace transactions or concurrency
+  controls;
+- treat an access context as a validated carrier only when built by the
+  relation-resolving service, never from client input; immutability is not
+  unforgeable proof;
+- choose deliberately whether cross-tenant resources produce precise `403`
+  responses or uniform `404` responses that hide resource existence;
 - keep the model usable without HTTP in CLI, jobs and tests.
 
 Kaly currently has no generic post-route-middleware action-argument resolver.

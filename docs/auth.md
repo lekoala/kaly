@@ -405,6 +405,14 @@ final readonly class OrganizationAccessContext
 `AccessDeniedException` is an application exception, not an HTTP exception.
 Map it to 403, a redirect or a CLI failure at the relevant boundary.
 
+An immutable context is not an unforgeable proof. PHP cannot prevent trusted
+application code — or a test — from calling the constructor with arbitrary
+permissions. Treat the object as a validated carrier only when it was built by
+the service responsible for resolving the relation, never from client-provided
+data. Accepting an `OrganizationAccessContext` parameter does not authorize an
+operation by itself; the authorization decision comes from how that context was
+produced and, for sensitive mutations, from the fresh recheck described below.
+
 ### Resolve and authorize in one operation
 
 A relation lookup and its permission check should not drift apart. Make the
@@ -494,6 +502,13 @@ plus a document from organization B and a URL naming organization A must be
 refused. The policy compares the resource owner with the access context; it
 does not re-check the permission service.
 
+Whether that refusal is a 403 or a 404 is an application HTTP policy. A 403
+clearly says "authenticated but not allowed", but lets a caller distinguish a
+foreign existing resource from a nonexistent one. A uniform 404 hides resource
+existence at the cost of a less precise response. Kaly does not choose between
+the two; choose one policy deliberately per API or application and test it
+consistently.
+
 ### Make read scopes permission-aware
 
 Read scopes belong in repositories or query services and must derive from the
@@ -565,6 +580,11 @@ final readonly class RenameDocument
 
 This covers both removal of the relation and revocation of one capability
 while the relation still exists. A denied mutation must have no effect.
+
+Rechecking permissions immediately before a mutation reduces stale
+authorization decisions but does not guarantee atomicity. Applications must use
+appropriate transactional and concurrency controls when authorization or
+resource state can change concurrently.
 
 ### Use the same model outside HTTP
 

@@ -198,6 +198,19 @@ final class ContextualAccessHttpTest extends TestCase
         $this->assertSame(200, $this->request($path, 'alice')->getStatusCode());
     }
 
+    public function testSuccessiveUsersDoNotLeakIdentityOrContext(): void
+    {
+        $path = '/contextual-access/organizations/org-a/settings/';
+
+        $this->assertSame(200, $this->request($path, 'alice')->getStatusCode());
+        $this->assertSame(403, $this->request($path, 'bob')->getStatusCode());
+
+        $anonymous = HttpFactory::createRequestFromGlobals()->withUri(new Uri($path))->withMethod('GET');
+        $this->assertSame(403, $this->app->handle($anonymous)->getStatusCode());
+
+        $this->assertSame(200, $this->request($path, 'alice')->getStatusCode());
+    }
+
     public function testAnonymousRequestsAreDeniedAtTheApplicationBoundary(): void
     {
         $request = HttpFactory::createRequestFromGlobals()
