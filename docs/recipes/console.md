@@ -10,8 +10,9 @@ migrations, imports, seeders and data repair. Use a Kaly task for a dispatchable
 unit of work handled through the task abstractions or a queue.
 
 Kaly does not provide a console framework. A command is an ordinary PHP file in
-`bin/`; Composer makes it discoverable and executable, `Kaly\Util\Args` defines
-and validates the input contract, and the file owns its application logic.
+`bin/`; direct `php bin/...` invocation is the canonical execution path,
+`Kaly\Util\Args` defines and validates the input contract, and the file owns
+its application logic.
 
 ## Generate a script
 
@@ -32,29 +33,29 @@ This creates `bin/db-seed.php` and registers both Composer entries:
 }
 ```
 
-`composer run --list` then exposes the script and its purpose. Unrelated Composer
-scripts and descriptions are preserved. If the same name already has a different
-command or description, scaffolding stops instead of overwriting it.
+`composer run --list` then exposes the script and its purpose. These entries are
+the scaffolder's current compatibility behavior, not a required execution path;
+direct invocation remains canonical. Unrelated Composer scripts and descriptions
+are preserved. If the same name already has a different command or description,
+scaffolding stops instead of overwriting it.
 
 Colon-separated names create flat, predictable files: `db:seed` becomes
 `bin/db-seed.php`. No autoload refresh is needed for a PHP file in `bin/`, so
 `make:script` never runs `composer dump-autoload`.
 
-Run the script either directly or through Composer:
+Run the script directly:
 
 ```bash
-php bin/db-seed.php
-composer db:seed
-composer db:seed -- --force
+php bin/db-seed.php --force
 ```
 
-Everything after Composer's `--` separator is forwarded to the script. Direct
-execution remains useful in deployment and debugging contexts where Composer is
-not invoked.
+If the generated Composer entry is kept, `composer db:seed -- --force` remains
+available as a compatibility alias, but it is not needed to execute the script.
 
-`kaly init` also registers `composer serve`, described as “Start the PHP
-development server”. It runs `@php -S 127.0.0.1:8000 -t public public/index.php`;
-see [Serving](../serving.md).
+`kaly init` currently also registers `composer serve` as a compatibility alias,
+described as “Start the PHP development server”. The canonical command is
+`php -S 127.0.0.1:8000 -t public public/index.php`; see
+[Serving](../serving.md).
 
 ## Generated script shape
 

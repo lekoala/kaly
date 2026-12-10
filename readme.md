@@ -76,7 +76,7 @@ bindings (see [docs/views.md](docs/views.md)).
 ```bash
 composer require lekoala/kaly nyholm/psr7
 vendor/bin/kaly init
-composer serve
+php -S 127.0.0.1:8000 -t public public/index.php
 ```
 
 `kaly init` scaffolds a minimal application with a root module, the local
