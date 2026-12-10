@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Kaly\Tests;
 
+use ContextualAccess\Domain\Document;
+use ContextualAccess\Domain\DocumentId;
 use ContextualAccess\Domain\InMemoryDocumentRepository;
 use ContextualAccess\Domain\InMemoryMembershipRepository;
 use ContextualAccess\Domain\OrganizationId;
+use ContextualAccess\Domain\OrganizationPermission;
 use ContextualAccess\Domain\UserId;
 use ContextualAccess\Http\Middleware\AccessDeniedHttpMiddleware;
 use ContextualAccess\Http\Middleware\ContextualAuthenticationMiddleware;
@@ -16,7 +19,6 @@ use Kaly\Router\TrailingSlash;
 use Kaly\Tests\Support\HttpFactory;
 use Kaly\Util\Json;
 use Nyholm\Psr7\Uri;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
@@ -40,17 +42,6 @@ final class ContextualAccessHttpTest extends TestCase
     protected function tearDown(): void
     {
         ErrorHandler::restoreDefaults();
-    }
-
-    /** @return array<string,array{string}> */
-    public static function versions(): array
-    {
-        return [
-            'explicit action resolution' => ['v1'],
-            'controller helper' => ['v2'],
-            'middleware transmission' => ['v3'],
-            'targeted action argument' => ['v4'],
-        ];
     }
 
     /** @param array<string,string>|null $body */
@@ -91,11 +82,10 @@ final class ContextualAccessHttpTest extends TestCase
         return array_column($items, 'id');
     }
 
-    #[DataProvider('versions')]
-    public function testOrganizationListWorksInAllFourApproaches(string $version): void
+    public function testOrganizationListUsesTheAuthorizedContext(): void
     {
         $this->memberships->resetReads();
-        $response = $this->request("/contextual-access/{$version}/organizations/org-a/documents/?pageSize=10");
+        $response = $this->request('/contextual-access/organizations/org-a/documents/?pageSize=10');
 
         $this->assertSame(200, $response->getStatusCode());
         $payload = $this->json($response);
@@ -104,12 +94,11 @@ final class ContextualAccessHttpTest extends TestCase
         $this->assertSame(1, $this->memberships->permissionReads);
     }
 
-    #[DataProvider('versions')]
-    public function testCrossOrganizationReadScopeDoesNotCheckDocumentsOneByOne(string $version): void
+    public function testCrossOrganizationReadScopeDoesNotCheckDocumentsOneByOne(): void
     {
         $this->memberships->resetReads();
         $this->documents->resetReads();
-        $response = $this->request("/contextual-access/{$version}/documents/?pageSize=10");
+        $response = $this->request('/contextual-access/documents/?pageSize=10');
 
         $this->assertSame(200, $response->getStatusCode());
         $payload = $this->json($response);
@@ -118,11 +107,24 @@ final class ContextualAccessHttpTest extends TestCase
         $this->assertSame(1, $this->documents->documentReads);
     }
 
-    #[DataProvider('versions')]
-    public function testCapabilitiesViewModelUsesOneResolvedSnapshot(string $version): void
+    public function testCrossOrganizationReadScopeRequiresReadPermission(): void
+    {
+        $orgC = new OrganizationId('org-c');
+        $this->memberships->grant('alice', 'org-c', [OrganizationPermission::Settings]);
+        $this->documents->add(new Document(new DocumentId('doc-c1'), $orgC, 'C1'));
+
+        $response = $this->request('/contextual-access/documents/?pageSize=10');
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['doc-a1', 'doc-a2', 'doc-b1', 'doc-locked'], $this->itemIds($this->json($response)));
+        $this->assertSame(403, $this->request('/contextual-access/organizations/org-c/documents/')->getStatusCode());
+        $this->assertSame(200, $this->request('/contextual-access/organizations/org-c/settings/')->getStatusCode());
+    }
+
+    public function testCapabilitiesViewModelUsesOneResolvedSnapshot(): void
     {
         $this->memberships->resetReads();
-        $response = $this->request("/contextual-access/{$version}/organizations/org-a/capabilities/", 'bob');
+        $response = $this->request('/contextual-access/organizations/org-a/capabilities/', 'bob');
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame(
@@ -137,26 +139,36 @@ final class ContextualAccessHttpTest extends TestCase
         $this->assertSame(1, $this->memberships->permissionReads);
     }
 
-    #[DataProvider('versions')]
-    public function testSettingsRequiresTheContextualPermission(string $version): void
+    public function testSettingsRequiresTheContextualPermission(): void
     {
-        $this->assertSame(200, $this->request("/contextual-access/{$version}/organizations/org-a/settings/", 'alice')->getStatusCode());
-        $this->assertSame(403, $this->request("/contextual-access/{$version}/organizations/org-a/settings/", 'bob')->getStatusCode());
+        $this->assertSame(200, $this->request('/contextual-access/organizations/org-a/settings/', 'alice')->getStatusCode());
+        $this->assertSame(403, $this->request('/contextual-access/organizations/org-a/settings/', 'bob')->getStatusCode());
     }
 
-    #[DataProvider('versions')]
-    public function testCrossTenantResourceIsDeniedInAllApproaches(string $version): void
+    public function testCrossTenantResourceIsDenied(): void
     {
-        $response = $this->request("/contextual-access/{$version}/organizations/org-a/documents/doc-b1/", 'alice');
+        $response = $this->request('/contextual-access/organizations/org-a/documents/doc-b1/', 'alice');
 
         $this->assertSame(403, $response->getStatusCode());
     }
 
-    #[DataProvider('versions')]
-    public function testMutationSucceedsAndRechecksTheRelation(string $version): void
+    public function testCrossTenantMutationIsDeniedWithoutChangingTheDocument(): void
+    {
+        $document = $this->documents->find(new DocumentId('doc-b1'));
+        $this->assertNotNull($document);
+
+        $response = $this->request('/contextual-access/organizations/org-a/documents/doc-b1/rename/', 'alice', 'POST', [
+            'title' => 'Cross tenant',
+        ]);
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame('B1', $document->title);
+    }
+
+    public function testMutationSucceedsAndRechecksTheRelation(): void
     {
         $this->memberships->resetReads();
-        $response = $this->request("/contextual-access/{$version}/organizations/org-a/documents/doc-a2/rename/", 'alice', 'POST', [
+        $response = $this->request('/contextual-access/organizations/org-a/documents/doc-a2/rename/', 'alice', 'POST', [
             'title' => 'Renamed',
         ]);
 
@@ -165,20 +177,36 @@ final class ContextualAccessHttpTest extends TestCase
         $this->assertSame(2, $this->memberships->permissionReads);
     }
 
-    #[DataProvider('versions')]
-    public function testLockedResourceIsDeniedByTheExplicitPolicy(string $version): void
+    public function testCapabilityRevocationWithoutRelationRemovalDeniesMutationWithoutEffect(): void
     {
-        $response = $this->request("/contextual-access/{$version}/organizations/org-a/documents/doc-locked/rename/", 'alice', 'POST', [
+        $document = $this->documents->find(new DocumentId('doc-a2'));
+        $this->assertNotNull($document);
+        $this->memberships->revokePermission(new UserId('alice'), new OrganizationId('org-a'), OrganizationPermission::Write);
+
+        $response = $this->request('/contextual-access/organizations/org-a/documents/doc-a2/rename/', 'alice', 'POST', [
             'title' => 'Nope',
         ]);
 
         $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame('A2', $document->title);
     }
 
-    #[DataProvider('versions')]
-    public function testSuccessiveRequestsDoNotLeakOrReuseContext(string $version): void
+    public function testLockedResourceIsDeniedByTheExplicitPolicyWithoutEffect(): void
     {
-        $path = "/contextual-access/{$version}/organizations/org-a/capabilities/";
+        $document = $this->documents->find(new DocumentId('doc-locked'));
+        $this->assertNotNull($document);
+
+        $response = $this->request('/contextual-access/organizations/org-a/documents/doc-locked/rename/', 'alice', 'POST', [
+            'title' => 'Nope',
+        ]);
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame('Locked', $document->title);
+    }
+
+    public function testSuccessiveRequestsDoNotLeakOrReuseContext(): void
+    {
+        $path = '/contextual-access/organizations/org-a/capabilities/';
         $this->assertSame(200, $this->request($path, 'alice')->getStatusCode());
 
         $this->memberships->revoke(new UserId('alice'), new OrganizationId('org-a'));
@@ -188,11 +216,10 @@ final class ContextualAccessHttpTest extends TestCase
         $this->assertSame(200, $this->request($path, 'alice')->getStatusCode());
     }
 
-    #[DataProvider('versions')]
-    public function testAnonymousRequestsAreDeniedAtTheApplicationBoundary(string $version): void
+    public function testAnonymousRequestsAreDeniedAtTheApplicationBoundary(): void
     {
         $request = HttpFactory::createRequestFromGlobals()
-            ->withUri(new Uri("/contextual-access/{$version}/organizations/org-a/documents/"))
+            ->withUri(new Uri('/contextual-access/organizations/org-a/documents/'))
             ->withMethod('GET');
 
         $this->assertSame(403, $this->app->handle($request)->getStatusCode());

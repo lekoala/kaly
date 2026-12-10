@@ -40,6 +40,15 @@ final class InMemoryMembershipRepository
         unset($this->revoked[$this->key($user, $organization)]);
     }
 
+    public function revokePermission(UserId $user, OrganizationId $organization, OrganizationPermission $permission): void
+    {
+        $key = $this->key($user, $organization);
+        $this->memberships[$key] = array_values(array_filter(
+            $this->memberships[$key] ?? [],
+            static fn(OrganizationPermission $current): bool => $current !== $permission,
+        ));
+    }
+
     public function permissionsFor(UserId $user, OrganizationId $organization): ?PermissionSet
     {
         $this->permissionReads++;
@@ -52,13 +61,13 @@ final class InMemoryMembershipRepository
     }
 
     /** @return list<OrganizationId> */
-    public function activeOrganizationIdsFor(UserId $user): array
+    public function organizationIdsWith(UserId $user, OrganizationPermission $permission): array
     {
         $this->permissionReads++;
         $ids = [];
         foreach ($this->memberships as $key => $permissions) {
             [$memberUser, $organization] = explode('|', $key, 2);
-            if ($memberUser === $user->value && !isset($this->revoked[$key])) {
+            if ($memberUser === $user->value && !isset($this->revoked[$key]) && in_array($permission, $permissions, true)) {
                 $ids[] = new OrganizationId($organization);
             }
         }

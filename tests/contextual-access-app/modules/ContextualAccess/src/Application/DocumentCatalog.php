@@ -6,7 +6,8 @@ namespace ContextualAccess\Application;
 
 use ContextualAccess\Domain\InMemoryDocumentRepository;
 use ContextualAccess\Domain\InMemoryMembershipRepository;
-use ContextualAccess\Domain\OrganizationId;
+use ContextualAccess\Domain\OrganizationAccessContext;
+use ContextualAccess\Domain\OrganizationPermission;
 use ContextualAccess\Domain\UserId;
 
 final readonly class DocumentCatalog
@@ -17,13 +18,25 @@ final readonly class DocumentCatalog
     ) {}
 
     /**
-     * The read scope and the access contexts derive from the same relation source.
+     * Paginate inside one already resolved organization access context.
      *
      * @return array{items:list<\ContextualAccess\Domain\Document>,total:int,page:int,pageSize:int}
      */
-    public function paginateForActor(UserId $actorId, ?OrganizationId $organizationId, int $page, int $pageSize): array
+    public function paginateInContext(OrganizationAccessContext $context, int $page, int $pageSize): array
     {
-        $organizationIds = $organizationId !== null ? [$organizationId] : $this->memberships->activeOrganizationIdsFor($actorId);
+        $context->require(OrganizationPermission::Read);
+
+        return $this->documents->paginateForOrganizations([$context->organizationId], $page, $pageSize);
+    }
+
+    /**
+     * Paginate across every organization where the actor may read.
+     *
+     * @return array{items:list<\ContextualAccess\Domain\Document>,total:int,page:int,pageSize:int}
+     */
+    public function paginateForActor(UserId $actorId, int $page, int $pageSize): array
+    {
+        $organizationIds = $this->memberships->organizationIdsWith($actorId, OrganizationPermission::Read);
 
         return $this->documents->paginateForOrganizations($organizationIds, $page, $pageSize);
     }

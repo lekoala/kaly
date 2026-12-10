@@ -14,7 +14,7 @@ final readonly class OrganizationAccessContext
     public function __construct(
         public UserId $actorId,
         public OrganizationId $organizationId,
-        public PermissionSet $permissions,
+        private PermissionSet $permissions,
     ) {}
 
     public function allows(OrganizationPermission $permission): bool

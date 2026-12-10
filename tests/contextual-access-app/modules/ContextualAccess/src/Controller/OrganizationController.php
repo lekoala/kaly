@@ -4,34 +4,88 @@ declare(strict_types=1);
 
 namespace ContextualAccess\Controller;
 
+use ContextualAccess\Application\DocumentCatalog;
+use ContextualAccess\Application\DocumentPayload;
+use ContextualAccess\Application\RenameDocument;
+use ContextualAccess\Domain\DocumentId;
+use ContextualAccess\Domain\DocumentPolicy;
+use ContextualAccess\Domain\InMemoryDocumentRepository;
 use ContextualAccess\Domain\OrganizationAccess;
-use ContextualAccess\Domain\OrganizationAccessContext;
-use ContextualAccess\Domain\OrganizationId;
 use ContextualAccess\Domain\OrganizationPermission;
 use ContextualAccess\Http\CurrentActor;
-use Kaly\Core\AbstractController;
+use ContextualAccess\Input\DocumentListInput;
+use ContextualAccess\Input\RenameDocumentInput;
+use Kaly\Http\Exception\NotFoundException;
 use Psr\Http\Message\ServerRequestInterface;
 
-/**
- * Application controller helper: resolution and authorization are one operation.
- */
-abstract class OrganizationController extends AbstractController
+final class OrganizationController extends ApplicationController
 {
     public function __construct(
         ServerRequestInterface $request,
-        private OrganizationAccess $access,
-        private CurrentActor $actor,
+        OrganizationAccess $access,
+        CurrentActor $actor,
+        private DocumentCatalog $catalog,
+        private InMemoryDocumentRepository $documents,
+        private DocumentPolicy $policy,
+        private RenameDocument $rename,
     ) {
-        parent::__construct($request);
+        parent::__construct($request, $access, $actor);
     }
 
-    protected function actorId(): \ContextualAccess\Domain\UserId
+    /** @return array<string,mixed> */
+    public function all(DocumentListInput $input): array
     {
-        return $this->actor->id($this->ctx());
+        $actorId = $this->actorId();
+
+        return DocumentPayload::page($this->catalog->paginateForActor($actorId, $input->page, $input->pageSize));
     }
 
-    protected function organizationAccess(string $organizationId, OrganizationPermission $permission): OrganizationAccessContext
+    /** @return array<string,mixed> */
+    public function index(string $organizationId, DocumentListInput $input): array
     {
-        return $this->access->require($this->actorId(), new OrganizationId($organizationId), $permission);
+        $context = $this->organizationAccess($organizationId, OrganizationPermission::Read);
+
+        return DocumentPayload::page($this->catalog->paginateInContext($context, $input->page, $input->pageSize));
+    }
+
+    /** @return array<string,mixed> */
+    public function show(string $organizationId, string $documentId): array
+    {
+        $context = $this->organizationAccess($organizationId, OrganizationPermission::Read);
+        $document = $this->documents->find(new DocumentId($documentId)) ?? throw new NotFoundException();
+        $this->policy->requireView($context, $document);
+
+        return DocumentPayload::document($document);
+    }
+
+    /** @return array<string,mixed> */
+    public function renamePost(string $organizationId, string $documentId, RenameDocumentInput $input): array
+    {
+        $context = $this->organizationAccess($organizationId, OrganizationPermission::Write);
+        $document = $this->documents->find(new DocumentId($documentId)) ?? throw new NotFoundException();
+        $this->rename->rename($context, $document, $input->title);
+
+        return DocumentPayload::document($document);
+    }
+
+    /** @return array<string,mixed> */
+    public function settings(string $organizationId): array
+    {
+        $context = $this->organizationAccess($organizationId, OrganizationPermission::Settings);
+
+        return ['organization' => $context->organizationId->value, 'settings' => true];
+    }
+
+    /** @return array<string,mixed> */
+    public function capabilities(string $organizationId): array
+    {
+        $context = $this->organizationAccess($organizationId, OrganizationPermission::Read);
+
+        return [
+            'organization' => $context->organizationId->value,
+            'canRead' => $context->allows(OrganizationPermission::Read),
+            'canWrite' => $context->allows(OrganizationPermission::Write),
+            'canSettings' => $context->allows(OrganizationPermission::Settings),
+        ];
     }
 }

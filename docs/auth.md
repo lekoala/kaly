@@ -337,6 +337,250 @@ stays anonymous until every requirement is satisfied. That flow —
 including the anonymous-session, cleanup, anti-replay and enrollment
 rules — lives under [Second factors](two-factor.md).
 
+## Contextual permissions and acting contexts
+
+Some permissions belong neither to the actor globally nor to one resource
+directly. They belong to an **acting context**: the selected organization,
+tenant, project, shop or partner installation. Keep the four concepts distinct:
+
+```text
+identity   = who is acting
+relation   = how the actor belongs to the acting context
+capability = what that relation allows there
+policy     = whether the operation is valid for this resource now
+```
+
+Kaly does not model relations or acting contexts. They are application domain
+concepts, and the existing primitives are enough: `Authentication` carries the
+request identity and global capabilities, while the application composes a
+contextual `PermissionSet` from the actor/context relation. Do not add voters,
+a policy registry, wildcard permissions or an authorization DSL.
+
+### Type the vocabularies
+
+Use separate enums for global and contextual permissions even when both are
+accepted by `PermissionSet`:
+
+```php
+enum GlobalPermission: string
+{
+    case AdminAccess = 'admin.access';
+}
+
+enum OrganizationPermission: string
+{
+    case Read = 'organization.read';
+    case Write = 'organization.write';
+    case Settings = 'organization.settings';
+}
+```
+
+Wrap the closed `PermissionSet` in an application value whose methods only
+accept the contextual enum. That prevents a global capability and a contextual
+capability with similar names from being compared accidentally:
+
+```php
+final readonly class OrganizationAccessContext
+{
+    public function __construct(
+        public UserId $actorId,
+        public OrganizationId $organizationId,
+        private PermissionSet $permissions,
+    ) {}
+
+    public function allows(OrganizationPermission $permission): bool
+    {
+        return $this->permissions->allows($permission);
+    }
+
+    public function require(OrganizationPermission $permission): void
+    {
+        if (!$this->allows($permission)) {
+            throw AccessDeniedException::permission($permission);
+        }
+    }
+}
+```
+
+`AccessDeniedException` is an application exception, not an HTTP exception.
+Map it to 403, a redirect or a CLI failure at the relevant boundary.
+
+### Resolve and authorize in one operation
+
+A relation lookup and its permission check should not drift apart. Make the
+normal operation return the validated context:
+
+```php
+final readonly class OrganizationAccess
+{
+    public function __construct(
+        private Memberships $memberships,
+    ) {}
+
+    public function require(
+        UserId $actorId,
+        OrganizationId $organizationId,
+        OrganizationPermission $permission,
+    ): OrganizationAccessContext {
+        $permissions = $this->memberships->permissionsFor($actorId, $organizationId);
+
+        if ($permissions === null) {
+            throw AccessDeniedException::missingRelation();
+        }
+
+        $context = new OrganizationAccessContext($actorId, $organizationId, $permissions);
+        $context->require($permission);
+
+        return $context;
+    }
+}
+```
+
+In an HTTP controller, resolve it explicitly or through a small application
+controller helper. The helper is not framework machinery: it is visible
+application code and can be tested like any other method.
+
+```php
+abstract class ApplicationController extends AbstractController
+{
+    protected function organizationAccess(
+        string $organizationId,
+        OrganizationPermission $permission,
+    ): OrganizationAccessContext {
+        return $this->access->require(
+            $this->actorId(),
+            new OrganizationId($organizationId),
+            $permission,
+        );
+    }
+}
+
+final class OrganizationController extends ApplicationController
+{
+    public function settings(string $organizationId): array
+    {
+        $context = $this->organizationAccess(
+            $organizationId,
+            OrganizationPermission::Settings,
+        );
+
+        // Render or mutate through the validated context.
+    }
+}
+```
+
+Prefer explicit resolution for an exceptional action and the helper when
+several actions share the same acting context. Do not transmit the object
+through a request attribute: that hides required wiring from the controller
+and makes an omitted middleware fail at runtime. Kaly also has no generic
+post-route-middleware action-argument resolver; that limitation is recorded
+in the [design note](design/contextual-access-resolution.md), but the helper
+pattern is small enough that no framework primitive is currently justified.
+
+### Keep resource policies explicit
+
+A contextual capability opens the use case; it does not prove that a document
+belongs to the selected organization or that its state allows the operation:
+
+```php
+$context = $this->organizationAccess($organizationId, OrganizationPermission::Write);
+$document = $this->documents->find(new DocumentId($documentId)) ?? throw new NotFoundException();
+
+$this->documentPolicy->requireEdit($context, $document);
+```
+
+The canonical cross-tenant test is important: write access in organization A
+plus a document from organization B and a URL naming organization A must be
+refused. The policy compares the resource owner with the access context; it
+does not re-check the permission service.
+
+### Make read scopes permission-aware
+
+Read scopes belong in repositories or query services and must derive from the
+same relation source as individual access checks. They must also use the same
+permission vocabulary: an active relation with only `Settings` must not make
+documents visible in a read scope.
+
+Expose distinct operations for contextual and transverse reads:
+
+```php
+final readonly class DocumentCatalog
+{
+    public function paginateInContext(
+        OrganizationAccessContext $context,
+        int $page,
+        int $pageSize,
+    ): Page {
+        $context->require(OrganizationPermission::Read);
+
+        return $this->documents->paginateForOrganizations(
+            [$context->organizationId],
+            $page,
+            $pageSize,
+        );
+    }
+
+    public function paginateForActor(UserId $actorId, int $page, int $pageSize): Page
+    {
+        $organizationIds = $this->memberships->organizationIdsWith(
+            $actorId,
+            OrganizationPermission::Read,
+        );
+
+        return $this->documents->paginateForOrganizations($organizationIds, $page, $pageSize);
+    }
+}
+```
+
+Do not accept an unchecked organization id in the transverse operation, and do
+not check access one resource at a time after loading a page. The scope is one
+relation query plus one resource query. Individual policies still apply when
+reading or mutating a single resource.
+
+### Recheck freshness for sensitive mutations
+
+The context received by an HTTP action is a snapshot of the relation at
+resolution time. Do not serialize it in a session or reuse it in a later job.
+A sensitive mutation reloads the relation immediately before writing:
+
+```php
+final readonly class RenameDocument
+{
+    public function rename(
+        OrganizationAccessContext $snapshot,
+        Document $document,
+        string $title,
+    ): void {
+        $current = $this->access->require(
+            $snapshot->actorId,
+            $snapshot->organizationId,
+            OrganizationPermission::Write,
+        );
+
+        $this->policy->requireEdit($current, $document);
+        $this->documents->rename($document->id, $title);
+    }
+}
+```
+
+This covers both removal of the relation and revocation of one capability
+while the relation still exists. A denied mutation must have no effect.
+
+### Use the same model outside HTTP
+
+Nothing in `OrganizationAccess`, `OrganizationAccessContext`, policies or
+read scopes depends on PSR-7 or `HttpContext`. CLI commands, jobs and tests
+construct the actor and organization ids directly and call the same service:
+
+```php
+$context = $access->require($actorId, $organizationId, OrganizationPermission::Write);
+$rename->rename($context, $document, 'New title');
+```
+
+The HTTP layer only supplies the current identity, route values and exception
+translation. Keeping the model independent is what proves that internal
+callers cannot bypass object-level rules.
+
 ## Module middleware
 
 Identification and protection compose through the module topology. A module
