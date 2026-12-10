@@ -76,7 +76,8 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Kaly\\Tests\\": "tests"
+            "Kaly\\Tests\\": "tests",
+            "ContextualAccess\\": "tests/contextual-access-app/modules/ContextualAccess/src"
         }
     },
     "bin": [
