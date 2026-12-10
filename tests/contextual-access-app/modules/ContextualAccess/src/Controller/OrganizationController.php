@@ -12,7 +12,6 @@ use ContextualAccess\Domain\DocumentPolicy;
 use ContextualAccess\Domain\InMemoryDocumentRepository;
 use ContextualAccess\Domain\OrganizationAccess;
 use ContextualAccess\Domain\OrganizationPermission;
-use ContextualAccess\Http\CurrentActor;
 use ContextualAccess\Input\DocumentListInput;
 use ContextualAccess\Input\RenameDocumentInput;
 use Kaly\Http\Exception\NotFoundException;
@@ -23,13 +22,12 @@ final class OrganizationController extends ApplicationController
     public function __construct(
         ServerRequestInterface $request,
         OrganizationAccess $access,
-        CurrentActor $actor,
         private DocumentCatalog $catalog,
         private InMemoryDocumentRepository $documents,
         private DocumentPolicy $policy,
         private RenameDocument $rename,
     ) {
-        parent::__construct($request, $access, $actor);
+        parent::__construct($request, $access);
     }
 
     /** @return array<string,mixed> */
@@ -74,18 +72,5 @@ final class OrganizationController extends ApplicationController
         $context = $this->organizationAccess($organizationId, OrganizationPermission::Settings);
 
         return ['organization' => $context->organizationId->value, 'settings' => true];
-    }
-
-    /** @return array<string,mixed> */
-    public function capabilities(string $organizationId): array
-    {
-        $context = $this->organizationAccess($organizationId, OrganizationPermission::Read);
-
-        return [
-            'organization' => $context->organizationId->value,
-            'canRead' => $context->allows(OrganizationPermission::Read),
-            'canWrite' => $context->allows(OrganizationPermission::Write),
-            'canSettings' => $context->allows(OrganizationPermission::Settings),
-        ];
     }
 }

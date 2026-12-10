@@ -121,24 +121,6 @@ final class ContextualAccessHttpTest extends TestCase
         $this->assertSame(200, $this->request('/contextual-access/organizations/org-c/settings/')->getStatusCode());
     }
 
-    public function testCapabilitiesViewModelUsesOneResolvedSnapshot(): void
-    {
-        $this->memberships->resetReads();
-        $response = $this->request('/contextual-access/organizations/org-a/capabilities/', 'bob');
-
-        $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame(
-            [
-                'organization' => 'org-a',
-                'canRead' => true,
-                'canWrite' => true,
-                'canSettings' => false,
-            ],
-            $this->json($response),
-        );
-        $this->assertSame(1, $this->memberships->permissionReads);
-    }
-
     public function testSettingsRequiresTheContextualPermission(): void
     {
         $this->assertSame(200, $this->request('/contextual-access/organizations/org-a/settings/', 'alice')->getStatusCode());
@@ -206,7 +188,7 @@ final class ContextualAccessHttpTest extends TestCase
 
     public function testSuccessiveRequestsDoNotLeakOrReuseContext(): void
     {
-        $path = '/contextual-access/organizations/org-a/capabilities/';
+        $path = '/contextual-access/organizations/org-a/settings/';
         $this->assertSame(200, $this->request($path, 'alice')->getStatusCode());
 
         $this->memberships->revoke(new UserId('alice'), new OrganizationId('org-a'));
