@@ -37,16 +37,19 @@
   Composer autoloading, without introducing a runtime CLI or overwriting
   existing application files. The generated application has a single
   `public/index.php` entry point, also used as PHP's built-in server router;
-  the `serve` script uses Composer's `@php` interpreter and the generated index
-  action keeps a precise `string` return type.
-- `make:script` now scaffolds ordinary self-documenting CLI scripts in `bin/`:
-  it registers Composer `scripts` and native `scripts-descriptions`, preserves
-  unrelated entries, detects command, description, alias, reserved Composer name
-  and filename collisions, and skips the unnecessary autoload refresh. Generated
-  scripts use one `Args::cli()` program boundary before the application bootstrap.
-  Scaffolder commands declare their own exact options and generate command-specific
-  `--help` before any file or Composer mutation. Kaly's own Composer scripts use
-  the same native descriptions.
+  serving uses the direct `php -S` command and the generated index action keeps
+  a precise `string` return type.
+- `make:script` now scaffolds ordinary self-documenting CLI scripts in `bin/`
+  without modifying `composer.json`: the generated `Args::cli()` boundary owns
+  the description and `--help` output, direct `php bin/...` invocation is the
+  execution path, and no autoload refresh is needed. Scaffolder commands declare
+  their own exact options and generate command-specific `--help` before any file
+  or Composer mutation.
+- The repository carries an optional root `package.json`/`bunfig.toml`
+  experiment for contributors who already use Bun. It mirrors the direct
+  validation commands without becoming a required runner, changing CI or entering
+  Composer distribution archives; scaffolding documentation describes the same
+  application-level convention as explicitly opt-in and not yet generated.
 - **Breaking:** `Args` declarations are exact input contracts. Declared
   positionals are required, extra positionals are rejected, positional values can
   be read by name, `help` is reserved as the conventional flag, and invalid user

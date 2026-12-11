@@ -20,42 +20,26 @@ its application logic.
 vendor/bin/kaly make:script db:seed --description="Populate the database with demo content"
 ```
 
-This creates `bin/db-seed.php` and registers both Composer entries:
+This creates `bin/db-seed.php` without modifying `composer.json`:
 
-```json
-{
-    "scripts": {
-        "db:seed": "@php bin/db-seed.php"
-    },
-    "scripts-descriptions": {
-        "db:seed": "Populate the database with demo content"
-    }
-}
+```bash
+php bin/db-seed.php --help
+php bin/db-seed.php
 ```
 
-`composer run --list` then exposes the script and its purpose. These entries are
-the scaffolder's current compatibility behavior, not a required execution path;
-direct invocation remains canonical. Unrelated Composer scripts and descriptions
-are preserved. If the same name already has a different command or description,
-scaffolding stops instead of overwriting it.
+The generated file carries its own description and `--help` output through
+`Args::cli()`, so there is no metadata to duplicate in Composer. An application
+remains free to define its own optional shortcut in the task runner it chooses.
 
 Colon-separated names create flat, predictable files: `db:seed` becomes
 `bin/db-seed.php`. No autoload refresh is needed for a PHP file in `bin/`, so
 `make:script` never runs `composer dump-autoload`.
 
-Run the script directly:
+The development server is likewise direct; see [Serving](../serving.md):
 
 ```bash
-php bin/db-seed.php --force
+php -S 127.0.0.1:8000 -t public public/index.php
 ```
-
-If the generated Composer entry is kept, `composer db:seed -- --force` remains
-available as a compatibility alias, but it is not needed to execute the script.
-
-`kaly init` currently also registers `composer serve` as a compatibility alias,
-described as “Start the PHP development server”. The canonical command is
-`php -S 127.0.0.1:8000 -t public public/index.php`; see
-[Serving](../serving.md).
 
 ## Generated script shape
 

@@ -37,7 +37,7 @@ $usage = <<<'TXT'
     Commands:
       init              Create a minimal application in the current directory
       make:module       Create a conventional module and register its autoloading
-      make:script       Create an application script and register it with Composer
+      make:script       Create a directly executable application script
       help              Show this help
 
     Run vendor/bin/kaly <command> --help for command-specific usage.
@@ -71,9 +71,9 @@ try {
             ['Name' => 'Module name'],
         ],
         'make:script' => [
-            'Create an application script and register it with Composer',
+            'Create a directly executable application script',
             ['dry-run' => 'Show operations without writing files'],
-            ['description' => 'Composer script description'],
+            ['description' => 'Script description'],
             ['name' => 'Script name'],
         ],
         default => null,

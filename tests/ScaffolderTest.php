@@ -47,11 +47,9 @@ class ScaffolderTest extends TestCase
         $this->assertSame("/vendor/\n/data/\n.env.local\n", Fs::getFile($this->dir . '/.gitignore'));
 
         $this->assertSame('modules/App/src/', $this->composerValue(['autoload', 'psr-4', 'App\\']));
-        $this->assertSame(
-            ['Composer\\Config::disableProcessTimeout', '@php -S 127.0.0.1:8000 -t public public/index.php'],
-            $this->composerValue(['scripts', 'serve']),
-        );
-        $this->assertSame('Start the PHP development server', $this->composerValue(['scripts-descriptions', 'serve']));
+        $composer = Json::decodeMap(Fs::getFile($this->dir . '/composer.json'));
+        $this->assertArrayNotHasKey('scripts', $composer);
+        $this->assertArrayNotHasKey('scripts-descriptions', $composer);
         $this->assertStringContainsString("\$module->mount('/')", Fs::getFile($this->dir . '/modules/App/config.php'));
 
         $this->assertSame([], $scaffolder->planInit()->operations);
@@ -69,6 +67,36 @@ class ScaffolderTest extends TestCase
         Fs::putFile($this->dir . '/public/index.php', $legacyIndex);
 
         $this->assertSame([], $scaffolder->planInit()->operations);
+    }
+
+    public function testInitPreservesExistingComposerScriptMetadata(): void
+    {
+        $scripts = [
+            'serve' => '@php -S 127.0.0.1:8000 -t public public/index.php',
+            'db:seed' => '@php bin/db-seed.php',
+        ];
+        $descriptions = [
+            'serve' => 'Start the PHP development server',
+            'db:seed' => 'Populate the database with demo content',
+        ];
+        $aliases = [
+            'db:seed' => ['seed'],
+        ];
+        $this->writeComposer([
+            'name' => 'test/app',
+            'scripts' => $scripts,
+            'scripts-descriptions' => $descriptions,
+            'scripts-aliases' => $aliases,
+        ]);
+
+        $scaffolder = new Scaffolder($this->dir, false);
+        $scaffolder->apply($scaffolder->planInit());
+
+        $composer = Json::decodeMap(Fs::getFile($this->dir . '/composer.json'));
+        $this->assertSame('modules/App/src/', $this->composerValue(['autoload', 'psr-4', 'App\\']));
+        $this->assertSame($scripts, $composer['scripts'] ?? null);
+        $this->assertSame($descriptions, $composer['scripts-descriptions'] ?? null);
+        $this->assertSame($aliases, $composer['scripts-aliases'] ?? null);
     }
 
     public function testInitDryRunDoesNotWrite(): void
@@ -169,7 +197,7 @@ class ScaffolderTest extends TestCase
         $this->assertSame('modules/content-hub/src/', $this->composerValue(['autoload', 'psr-4', 'ContentHub\\']));
     }
 
-    public function testMakeScriptScaffoldsScriptComposerEntryAndDescription(): void
+    public function testMakeScriptScaffoldsADirectlyExecutableScript(): void
     {
         $this->writeComposer([
             'name' => 'test/app',
@@ -180,6 +208,7 @@ class ScaffolderTest extends TestCase
                 'existing' => 'Existing description',
             ],
         ]);
+        $composer = Fs::getFile($this->dir . '/composer.json');
         Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
         $scaffolder = new Scaffolder($this->dir);
 
@@ -195,24 +224,49 @@ class ScaffolderTest extends TestCase
         $this->assertStringNotContainsString('use Kaly\\Ex;', $script);
         [$lintExit, $lintOutput, $lintError] = $this->php(['-l', $scriptFile]);
         $this->assertSame(0, $lintExit, $lintOutput . $lintError);
-        $this->assertSame('@php bin/db-seed.php', $this->composerValue(['scripts', 'db:seed']));
-        $this->assertSame('Populate the database with demo content', $this->composerValue(['scripts-descriptions', 'db:seed']));
-        $this->assertSame('@php bin/existing.php', $this->composerValue(['scripts', 'existing']));
-        $this->assertSame('Existing description', $this->composerValue(['scripts-descriptions', 'existing']));
+        $this->assertSame($composer, Fs::getFile($this->dir . '/composer.json'));
         $this->assertSame([], $scaffolder->planScript('db:seed', 'Populate the database with demo content')->operations);
     }
 
     public function testMakeScriptUsesADefaultDescriptionAndSimpleFilename(): void
     {
         $this->writeComposer(['name' => 'test/app']);
+        $composer = Fs::getFile($this->dir . '/composer.json');
         Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
 
         $scaffolder = new Scaffolder($this->dir, false);
         $scaffolder->apply($scaffolder->planScript('seed'));
 
         $this->assertFileExists($this->dir . '/bin/seed.php');
-        $this->assertSame('@php bin/seed.php', $this->composerValue(['scripts', 'seed']));
-        $this->assertSame('Run the seed script', $this->composerValue(['scripts-descriptions', 'seed']));
+        $this->assertStringContainsString('Run the seed script', Fs::getFile($this->dir . '/bin/seed.php'));
+        $this->assertSame($composer, Fs::getFile($this->dir . '/composer.json'));
+    }
+
+    public function testComposerCommandNamesDoNotConstrainScriptNames(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
+
+        $plan = (new Scaffolder($this->dir, false))->planScript('install');
+
+        $this->assertNotSame([], $plan->operations);
+    }
+
+    public function testEquivalentScriptNamesUseOrdinaryFileIdempotence(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
+        $scaffolder = new Scaffolder($this->dir, false);
+        $scaffolder->apply($scaffolder->planScript('db-seed', 'Same description'));
+
+        $this->assertSame([], $scaffolder->planScript('db:seed', 'Same description')->operations);
+
+        try {
+            $scaffolder->planScript('db:seed', 'Different description');
+            $this->fail('Different content targeting the same file should have been rejected');
+        } catch (Ex $e) {
+            $this->assertStringContainsString('already exists with different content', $e->getMessage());
+        }
     }
 
     /** @return array<string, array{string}> */
@@ -243,90 +297,6 @@ class ScaffolderTest extends TestCase
         (new Scaffolder($this->dir, false))->planScript($name);
     }
 
-    /** @return array<string, array{string, string}> */
-    public static function reservedComposerScriptNames(): array
-    {
-        return [
-            'script event' => ['pre-autoload-dump', 'script event'],
-            'composer command' => ['install', 'command'],
-            'composer command alias' => ['run', 'command'],
-        ];
-    }
-
-    #[DataProvider('reservedComposerScriptNames')]
-    public function testMakeScriptRejectsReservedComposerNames(string $name, string $reason): void
-    {
-        $this->writeComposer(['name' => 'test/app']);
-        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
-
-        $this->expectException(Ex::class);
-        $this->expectExceptionMessage($reason);
-        (new Scaffolder($this->dir, false))->planScript($name);
-    }
-
-    public function testMakeScriptRejectsAComposerScriptAliasCollision(): void
-    {
-        $this->writeComposer([
-            'name' => 'test/app',
-            'scripts' => [
-                'db:seed' => '@php bin/db-seed.php',
-            ],
-            'scripts-aliases' => [
-                'db:seed' => ['seed'],
-            ],
-        ]);
-        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
-
-        $this->expectException(Ex::class);
-        $this->expectExceptionMessage("composer script 'db:seed' already uses it as an alias");
-        (new Scaffolder($this->dir, false))->planScript('seed');
-    }
-
-    public function testMakeScriptIgnoresOrphanComposerScriptAliases(): void
-    {
-        $this->writeComposer([
-            'name' => 'test/app',
-            'scripts-aliases' => [
-                'removed' => ['seed'],
-            ],
-        ]);
-        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
-
-        $plan = (new Scaffolder($this->dir, false))->planScript('seed');
-
-        $this->assertNotSame([], $plan->operations);
-    }
-
-    public function testMakeScriptRejectsACustomVendorDirectory(): void
-    {
-        $this->writeComposer([
-            'name' => 'test/app',
-            'config' => [
-                'vendor-dir' => 'custom-vendor',
-            ],
-        ]);
-        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
-
-        $this->expectException(Ex::class);
-        $this->expectExceptionMessage('custom Composer vendor-dir');
-        (new Scaffolder($this->dir, false))->planScript('db:seed');
-    }
-
-    public function testMakeScriptAcceptsTheDefaultVendorDirectoryAsAnAbsolutePath(): void
-    {
-        $this->writeComposer([
-            'name' => 'test/app',
-            'config' => [
-                'vendor-dir' => $this->dir . DIRECTORY_SEPARATOR . 'vendor',
-            ],
-        ]);
-        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
-
-        $plan = (new Scaffolder($this->dir, false))->planScript('db:seed');
-
-        $this->assertNotSame([], $plan->operations);
-    }
-
     public function testMakeScriptRequiresTheApplicationBootstrap(): void
     {
         $this->writeComposer(['name' => 'test/app']);
@@ -336,103 +306,7 @@ class ScaffolderTest extends TestCase
         (new Scaffolder($this->dir, false))->planScript('db:seed');
     }
 
-    public function testMakeScriptHandlesExistingDigitOnlyComposerNames(): void
-    {
-        $this->writeComposer([
-            'name' => 'test/app',
-            'scripts' => [
-                '123' => '@php bin/123.php',
-            ],
-            'scripts-descriptions' => [
-                '123' => 'Run the numeric script',
-            ],
-        ]);
-        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
-
-        $plan = (new Scaffolder($this->dir, false))->planScript('db:seed');
-
-        $this->assertNotSame([], $plan->operations);
-    }
-
-    public function testMakeScriptDetectsFilenameCollisionsThroughComposer(): void
-    {
-        $this->writeComposer([
-            'name' => 'test/app',
-            'scripts' => [
-                'db:seed' => '@php bin/db-seed.php',
-            ],
-        ]);
-        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
-
-        $this->expectException(Ex::class);
-        $this->expectExceptionMessage("composer script 'db:seed' already uses 'bin/db-seed.php'");
-        (new Scaffolder($this->dir, false))->planScript('db-seed');
-    }
-
-    public function testMakeScriptDetectsFilenameCollisionsThroughAnAbsoluteComposerPath(): void
-    {
-        $this->writeComposer([
-            'name' => 'test/app',
-            'scripts' => [
-                'db:seed' => '@php ' . $this->dir . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'db-seed.php',
-            ],
-        ]);
-        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
-
-        $this->expectException(Ex::class);
-        $this->expectExceptionMessage("composer script 'db:seed' already uses 'bin/db-seed.php'");
-        (new Scaffolder($this->dir, false))->planScript('db-seed');
-    }
-
-    public function testMakeScriptAllowsANestedComposerPathThatMerelyContainsTheGeneratedPath(): void
-    {
-        $this->writeComposer([
-            'name' => 'test/app',
-            'scripts' => [
-                'tools:seed' => '@php tools/bin/db-seed.php',
-            ],
-        ]);
-        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
-
-        $plan = (new Scaffolder($this->dir, false))->planScript('db:seed');
-
-        $this->assertNotSame([], $plan->operations);
-    }
-
-    public function testMakeScriptRejectsAConflictingComposerScript(): void
-    {
-        $this->writeComposer([
-            'name' => 'test/app',
-            'scripts' => [
-                'db:seed' => 'echo custom',
-            ],
-        ]);
-        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
-
-        $this->expectException(Ex::class);
-        $this->expectExceptionMessage('script db:seed is already defined');
-        (new Scaffolder($this->dir, false))->planScript('db:seed');
-    }
-
-    public function testMakeScriptRejectsAConflictingComposerDescription(): void
-    {
-        $this->writeComposer([
-            'name' => 'test/app',
-            'scripts' => [
-                'db:seed' => '@php bin/db-seed.php',
-            ],
-            'scripts-descriptions' => [
-                'db:seed' => 'Custom description',
-            ],
-        ]);
-        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
-
-        $this->expectException(Ex::class);
-        $this->expectExceptionMessage('description for script db:seed is already defined');
-        (new Scaffolder($this->dir, false))->planScript('db:seed', 'Populate');
-    }
-
-    public function testMakeScriptDryRunDoesNotWriteOrRefreshAutoload(): void
+    public function testMakeScriptDryRunDoesNotWrite(): void
     {
         $this->writeComposer(['name' => 'test/app']);
         Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
@@ -576,7 +450,7 @@ class ScaffolderTest extends TestCase
     }
 
     #[DataProvider('customVendorDirs')]
-    public function testCustomComposerVendorDirIsRejected(string $vendorDir): void
+    public function testInitRejectsACustomComposerVendorDir(string $vendorDir): void
     {
         $this->writeComposer([
             'name' => 'test/app',
@@ -587,6 +461,21 @@ class ScaffolderTest extends TestCase
 
         $this->expectException(Ex::class);
         (new Scaffolder($this->dir, false))->planInit();
+    }
+
+    #[DataProvider('customVendorDirs')]
+    public function testMakeScriptRejectsACustomComposerVendorDir(string $vendorDir): void
+    {
+        $this->writeComposer([
+            'name' => 'test/app',
+            'config' => [
+                'vendor-dir' => $vendorDir,
+            ],
+        ]);
+        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
+
+        $this->expectException(Ex::class);
+        (new Scaffolder($this->dir, false))->planScript('db:seed');
     }
 
     /** @return array<string, array{string}> */

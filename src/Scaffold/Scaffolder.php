@@ -23,77 +23,7 @@ use stdClass;
  */
 final class Scaffolder
 {
-    private const SERVE_SCRIPT = '@php -S 127.0.0.1:8000 -t public public/index.php';
     private const COMPOSER_DUMP_AUTOLOAD = 'composer dump-autoload --no-interaction --no-scripts';
-    private const COMPOSER_SCRIPT_EVENTS = [
-        'pre-install-cmd',
-        'post-install-cmd',
-        'pre-update-cmd',
-        'post-update-cmd',
-        'pre-status-cmd',
-        'post-status-cmd',
-        'pre-autoload-dump',
-        'post-autoload-dump',
-        'post-root-package-install',
-        'post-create-project-cmd',
-        'pre-archive-cmd',
-        'post-archive-cmd',
-    ];
-    private const COMPOSER_COMMAND_NAMES = [
-        'about',
-        'archive',
-        'audit',
-        'browse',
-        'bump',
-        'cc',
-        'check-platform-reqs',
-        'clear-cache',
-        'clearcache',
-        'completion',
-        'composer',
-        'config',
-        'create-project',
-        'depends',
-        'diagnose',
-        'dump-autoload',
-        'dumpautoload',
-        'exec',
-        'fund',
-        'global',
-        'help',
-        'home',
-        'i',
-        'info',
-        'init',
-        'install',
-        'licenses',
-        'list',
-        'outdated',
-        'policy',
-        'prohibits',
-        'r',
-        'reinstall',
-        'remove',
-        'repo',
-        'repository',
-        'require',
-        'rm',
-        'run',
-        'run-script',
-        'search',
-        'self-update',
-        'selfupdate',
-        'show',
-        'status',
-        'suggests',
-        'u',
-        'uninstall',
-        'update',
-        'upgrade',
-        'validate',
-        'why',
-        'why-not',
-    ];
 
     private string $baseDir;
 
@@ -132,16 +62,7 @@ final class Scaffolder
         }
 
         $this->addGitignoreOperation($operations);
-        $this->addComposerOperations(
-            $operations,
-            ['App\\' => 'modules/App/src/'],
-            [
-                'serve' => ['Composer\\Config::disableProcessTimeout', self::SERVE_SCRIPT],
-            ],
-            [
-                'serve' => 'Start the PHP development server',
-            ],
-        );
+        $this->addComposerAutoloadOperation($operations, ['App\\' => 'modules/App/src/']);
 
         return new ScaffoldPlan($operations);
     }
@@ -170,7 +91,7 @@ final class Scaffolder
             "modules/{$module}/src/Controller/IndexController.php",
             $this->template('module/src/Controller/IndexController.php', $replacements),
         );
-        $this->addComposerOperations($operations, [$namespace . '\\' => "modules/{$module}/src/"], []);
+        $this->addComposerAutoloadOperation($operations, [$namespace . '\\' => "modules/{$module}/src/"]);
 
         return new ScaffoldPlan($operations);
     }
@@ -183,13 +104,6 @@ final class Scaffolder
                 "Invalid script name '{$script}': use lowercase letters, numbers and dashes in colon-separated segments that start with a letter",
             );
         }
-        if (in_array($script, self::COMPOSER_SCRIPT_EVENTS, true)) {
-            throw new Ex("Invalid script name '{$script}': Composer reserves it as a script event");
-        }
-        if (in_array($script, self::COMPOSER_COMMAND_NAMES, true)) {
-            throw new Ex("Invalid script name '{$script}': Composer already uses it as a command");
-        }
-        $this->assertComposerScriptAliasAvailable($script);
         $this->assertDefaultVendorDir();
         if (!is_file($this->absolute('bootstrap.php'))) {
             throw new Ex("Cannot scaffold script '{$script}': bootstrap.php is missing; run vendor/bin/kaly init first");
@@ -201,8 +115,6 @@ final class Scaffolder
         }
         $file = $fileBase . '.php';
         $path = 'bin/' . $file;
-        $this->assertScriptPathAvailable($script, $path);
-
         $description = trim($description);
         if ($description === '') {
             $description = 'Run the ' . $script . ' script';
@@ -212,8 +124,6 @@ final class Scaffolder
         $this->addFileOperation($operations, $path, $this->template('script/bin-script.php', [
             '{{description}}' => var_export($description, true),
         ]));
-        $this->addComposerOperations($operations, [], [$script => '@php ' . $path], [$script => $description]);
-
         return new ScaffoldPlan($operations, false);
     }
 
@@ -318,77 +228,6 @@ final class Scaffolder
         }
     }
 
-    private function assertComposerScriptAliasAvailable(string $script): void
-    {
-        $data = $this->composerData();
-        $aliases = $data->{'scripts-aliases'} ?? null;
-        $scripts = $data->scripts ?? null;
-        if (!$aliases instanceof stdClass || !$scripts instanceof stdClass) {
-            return;
-        }
-        foreach (get_object_vars($aliases) as $target => $aliasList) {
-            $target = (string) $target;
-            if (property_exists($scripts, $target) && is_array($aliasList) && in_array($script, $aliasList, true)) {
-                throw new Ex("Cannot scaffold script '{$script}': composer script '{$target}' already uses it as an alias");
-            }
-        }
-    }
-
-    private function assertScriptPathAvailable(string $script, string $path): void
-    {
-        $scripts = $this->composerData()->scripts ?? null;
-        if (!$scripts instanceof stdClass) {
-            return;
-        }
-        $modifiers = DIRECTORY_SEPARATOR === '\\' ? 'i' : '';
-        $pathPatterns = ['~(?<![\\w/\\\\.-])(?:\\./)?' . preg_quote($path, '~') . '(?![\\w/\\\\.-])~' . $modifiers];
-        if (DIRECTORY_SEPARATOR === '\\') {
-            $windowsPath = str_replace('/', '\\', $path);
-            $pathPatterns[] = '~(?<![\\w/\\\\.-])(?:\\.[\\/\\\\])?' . preg_quote($windowsPath, '~') . '(?![\\w/\\\\.-])~i';
-        }
-        $absolutePath = Fs::join($this->baseDir, $path);
-        $absolutePaths = [$absolutePath];
-        if (DIRECTORY_SEPARATOR === '\\') {
-            $absolutePaths[] = str_replace('\\', '/', $absolutePath);
-            $absolutePaths[] = str_replace('/', '\\', $absolutePath);
-        }
-        foreach (array_unique($absolutePaths) as $candidate) {
-            $pathPatterns[] = '~(?<![\\w/\\\\.-])' . preg_quote($candidate, '~') . '(?![\\w/\\\\.-])~' . $modifiers;
-        }
-
-        foreach (get_object_vars($scripts) as $existing => $command) {
-            $existing = (string) $existing;
-            if ($existing === $script) {
-                continue;
-            }
-            foreach ($this->composerCommandStrings($command) as $commandString) {
-                foreach ($pathPatterns as $pathPattern) {
-                    if (preg_match($pathPattern, $commandString) === 1) {
-                        throw new Ex("Cannot scaffold script '{$script}': composer script '{$existing}' already uses '{$path}'");
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function composerCommandStrings(mixed $command): array
-    {
-        if (is_string($command)) {
-            return [$command];
-        }
-        if (!is_array($command)) {
-            return [];
-        }
-        $strings = [];
-        foreach ($command as $part) {
-            array_push($strings, ...$this->composerCommandStrings($part));
-        }
-        return $strings;
-    }
-
     /**
      * @param list<ScaffoldOperation> $operations
      * @param list<string> $compatibleContents
@@ -453,87 +292,39 @@ final class Scaffolder
     /**
      * @param list<ScaffoldOperation> $operations
      * @param array<string,string> $psr4
-     * @param array<string,string|list<string>> $scripts
-     * @param array<string,string> $scriptDescriptions
      */
-    private function addComposerOperations(array &$operations, array $psr4, array $scripts, array $scriptDescriptions = []): void
+    private function addComposerAutoloadOperation(array &$operations, array $psr4): void
     {
         $path = 'composer.json';
         $original = $this->composerContents();
         $data = $this->composerData($original);
         $changed = false;
 
-        if ($psr4 !== []) {
-            $autoload = $data->autoload ?? null;
-            if ($autoload === null) {
-                $autoload = new stdClass();
-                $data->autoload = $autoload;
-            }
-            if (!$autoload instanceof stdClass) {
-                throw new Ex("Cannot update '{$path}': autoload is not an object");
-            }
-            $autoloadPsr4 = $autoload->{'psr-4'} ?? null;
-            if ($autoloadPsr4 === null) {
-                $autoloadPsr4 = new stdClass();
-                $autoload->{'psr-4'} = $autoloadPsr4;
-            }
-            if (!$autoloadPsr4 instanceof stdClass) {
-                throw new Ex("Cannot update '{$path}': autoload.psr-4 is not an object");
-            }
-            foreach ($psr4 as $namespace => $directory) {
-                if (property_exists($autoloadPsr4, $namespace)) {
-                    if (!$this->composerPathMatches($autoloadPsr4->{$namespace}, $directory)) {
-                        throw new Ex("Cannot update '{$path}': {$namespace} already maps to another directory");
-                    }
-                    continue;
-                }
-                $autoloadPsr4->{$namespace} = $directory;
-                $changed = true;
-            }
+        $autoload = $data->autoload ?? null;
+        if ($autoload === null) {
+            $autoload = new stdClass();
+            $data->autoload = $autoload;
         }
-
-        if ($scripts !== []) {
-            $composerScripts = $data->scripts ?? null;
-            if ($composerScripts === null) {
-                $composerScripts = new stdClass();
-                $data->scripts = $composerScripts;
-            }
-            if (!$composerScripts instanceof stdClass) {
-                throw new Ex("Cannot update '{$path}': scripts is not an object");
-            }
-            foreach ($scripts as $name => $command) {
-                $name = (string) $name;
-                if (property_exists($composerScripts, $name)) {
-                    if ($composerScripts->{$name} !== $command) {
-                        throw new Ex("Cannot update '{$path}': script {$name} is already defined");
-                    }
-                    continue;
-                }
-                $composerScripts->{$name} = $command;
-                $changed = true;
-            }
+        if (!$autoload instanceof stdClass) {
+            throw new Ex("Cannot update '{$path}': autoload is not an object");
         }
-
-        if ($scriptDescriptions !== []) {
-            $composerDescriptions = $data->{'scripts-descriptions'} ?? null;
-            if ($composerDescriptions === null) {
-                $composerDescriptions = new stdClass();
-                $data->{'scripts-descriptions'} = $composerDescriptions;
-            }
-            if (!$composerDescriptions instanceof stdClass) {
-                throw new Ex("Cannot update '{$path}': scripts-descriptions is not an object");
-            }
-            foreach ($scriptDescriptions as $name => $description) {
-                $name = (string) $name;
-                if (property_exists($composerDescriptions, $name)) {
-                    if ($composerDescriptions->{$name} !== $description) {
-                        throw new Ex("Cannot update '{$path}': description for script {$name} is already defined");
-                    }
-                    continue;
+        $autoloadPsr4 = $autoload->{'psr-4'} ?? null;
+        if ($autoloadPsr4 === null) {
+            $autoloadPsr4 = new stdClass();
+            $autoload->{'psr-4'} = $autoloadPsr4;
+        }
+        if (!$autoloadPsr4 instanceof stdClass) {
+            throw new Ex("Cannot update '{$path}': autoload.psr-4 is not an object");
+        }
+        foreach ($psr4 as $namespace => $directory) {
+            if (property_exists($autoloadPsr4, $namespace)) {
+                if (!$this->composerPathMatches($autoloadPsr4->{$namespace}, $directory)) {
+                    throw new Ex("Cannot update '{$path}': {$namespace} already maps to another directory");
                 }
-                $composerDescriptions->{$name} = $description;
-                $changed = true;
+                continue;
             }
+            $autoloadPsr4->{$namespace} = $directory;
+            $changed = true;
         }
 
         if (!$changed) {

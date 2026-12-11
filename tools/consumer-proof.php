@@ -226,11 +226,16 @@ function proveScaffoldedApplication(string $root, string $consumer): void
             throw new RuntimeException('The generated script must remain editable for confirmation flags');
         }
         file_put_contents($scriptFile, $script);
-        runCommand(['composer', 'db:seed', '--', '--force'], $directory);
+        runCommand([PHP_BINARY, 'bin/db-seed.php', '--force'], $directory);
 
-        $listed = runCommand(['composer', 'run', '--list'], $directory);
-        if (!str_contains($listed, 'db:seed Populate the database with demo content')) {
-            throw new RuntimeException('Composer must list the generated script description');
+        $composerJson = (string) file_get_contents($directory . '/composer.json');
+        $composerData = json_decode($composerJson, true, 512, JSON_THROW_ON_ERROR);
+        if (
+            !is_array($composerData)
+            || array_key_exists('scripts', $composerData)
+            || array_key_exists('scripts-descriptions', $composerData)
+        ) {
+            throw new RuntimeException('Scaffolding must not register Composer script metadata');
         }
         $directHelp = runCommand([PHP_BINARY, 'bin/db-seed.php', '--help'], $directory);
         if (
@@ -239,10 +244,6 @@ function proveScaffoldedApplication(string $root, string $consumer): void
             || !str_contains($directHelp, '--format <format>')
         ) {
             throw new RuntimeException('Direct script help must be self-documenting');
-        }
-        $composerHelp = runCommand(['composer', 'db:seed', '--', '--help'], $directory);
-        if (!str_contains($composerHelp, 'Usage:')) {
-            throw new RuntimeException('Composer must forward --help to the generated script');
         }
         [$unknownExit, , $unknownError] = runCommandCapture([PHP_BINARY, 'bin/db-seed.php', '--unknown'], $directory);
         if ($unknownExit !== 2 || !str_contains($unknownError, 'Unknown option --unknown')) {

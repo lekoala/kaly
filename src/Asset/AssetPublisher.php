@@ -18,7 +18,8 @@ use Kaly\Util\Fs;
  * ```
  *
  * Publishing is a build step owned by the application (eg: `bin/build.php`,
- * composer script, CI), never a runtime operation and never a framework CLI:
+ * an optional task runner or CI), never a runtime operation and never a
+ * framework CLI:
  *
  * ```php
  * $publisher = new AssetPublisher($sources, $paths->public());
