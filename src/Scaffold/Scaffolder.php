@@ -62,7 +62,7 @@ final class Scaffolder
         }
 
         $this->addGitignoreOperation($operations);
-        $this->addComposerOperations($operations, ['App\\' => 'modules/App/src/']);
+        $this->addComposerAutoloadOperation($operations, ['App\\' => 'modules/App/src/']);
 
         return new ScaffoldPlan($operations);
     }
@@ -91,7 +91,7 @@ final class Scaffolder
             "modules/{$module}/src/Controller/IndexController.php",
             $this->template('module/src/Controller/IndexController.php', $replacements),
         );
-        $this->addComposerOperations($operations, [$namespace . '\\' => "modules/{$module}/src/"]);
+        $this->addComposerAutoloadOperation($operations, [$namespace . '\\' => "modules/{$module}/src/"]);
 
         return new ScaffoldPlan($operations);
     }
@@ -292,40 +292,38 @@ final class Scaffolder
      * @param list<ScaffoldOperation> $operations
      * @param array<string,string> $psr4
      */
-    private function addComposerOperations(array &$operations, array $psr4): void
+    private function addComposerAutoloadOperation(array &$operations, array $psr4): void
     {
         $path = 'composer.json';
         $original = $this->composerContents();
         $data = $this->composerData($original);
         $changed = false;
 
-        if ($psr4 !== []) {
-            $autoload = $data->autoload ?? null;
-            if ($autoload === null) {
-                $autoload = new stdClass();
-                $data->autoload = $autoload;
-            }
-            if (!$autoload instanceof stdClass) {
-                throw new Ex("Cannot update '{$path}': autoload is not an object");
-            }
-            $autoloadPsr4 = $autoload->{'psr-4'} ?? null;
-            if ($autoloadPsr4 === null) {
-                $autoloadPsr4 = new stdClass();
-                $autoload->{'psr-4'} = $autoloadPsr4;
-            }
-            if (!$autoloadPsr4 instanceof stdClass) {
-                throw new Ex("Cannot update '{$path}': autoload.psr-4 is not an object");
-            }
-            foreach ($psr4 as $namespace => $directory) {
-                if (property_exists($autoloadPsr4, $namespace)) {
-                    if (!$this->composerPathMatches($autoloadPsr4->{$namespace}, $directory)) {
-                        throw new Ex("Cannot update '{$path}': {$namespace} already maps to another directory");
-                    }
-                    continue;
+        $autoload = $data->autoload ?? null;
+        if ($autoload === null) {
+            $autoload = new stdClass();
+            $data->autoload = $autoload;
+        }
+        if (!$autoload instanceof stdClass) {
+            throw new Ex("Cannot update '{$path}': autoload is not an object");
+        }
+        $autoloadPsr4 = $autoload->{'psr-4'} ?? null;
+        if ($autoloadPsr4 === null) {
+            $autoloadPsr4 = new stdClass();
+            $autoload->{'psr-4'} = $autoloadPsr4;
+        }
+        if (!$autoloadPsr4 instanceof stdClass) {
+            throw new Ex("Cannot update '{$path}': autoload.psr-4 is not an object");
+        }
+        foreach ($psr4 as $namespace => $directory) {
+            if (property_exists($autoloadPsr4, $namespace)) {
+                if (!$this->composerPathMatches($autoloadPsr4->{$namespace}, $directory)) {
+                    throw new Ex("Cannot update '{$path}': {$namespace} already maps to another directory");
                 }
-                $autoloadPsr4->{$namespace} = $directory;
-                $changed = true;
+                continue;
             }
+            $autoloadPsr4->{$namespace} = $directory;
+            $changed = true;
         }
 
         if (!$changed) {

@@ -69,6 +69,36 @@ class ScaffolderTest extends TestCase
         $this->assertSame([], $scaffolder->planInit()->operations);
     }
 
+    public function testInitPreservesExistingComposerScriptMetadata(): void
+    {
+        $scripts = [
+            'serve' => '@php -S 127.0.0.1:8000 -t public public/index.php',
+            'db:seed' => '@php bin/db-seed.php',
+        ];
+        $descriptions = [
+            'serve' => 'Start the PHP development server',
+            'db:seed' => 'Populate the database with demo content',
+        ];
+        $aliases = [
+            'db:seed' => ['seed'],
+        ];
+        $this->writeComposer([
+            'name' => 'test/app',
+            'scripts' => $scripts,
+            'scripts-descriptions' => $descriptions,
+            'scripts-aliases' => $aliases,
+        ]);
+
+        $scaffolder = new Scaffolder($this->dir, false);
+        $scaffolder->apply($scaffolder->planInit());
+
+        $composer = Json::decodeMap(Fs::getFile($this->dir . '/composer.json'));
+        $this->assertSame('modules/App/src/', $this->composerValue(['autoload', 'psr-4', 'App\\']));
+        $this->assertSame($scripts, $composer['scripts'] ?? null);
+        $this->assertSame($descriptions, $composer['scripts-descriptions'] ?? null);
+        $this->assertSame($aliases, $composer['scripts-aliases'] ?? null);
+    }
+
     public function testInitDryRunDoesNotWrite(): void
     {
         $this->writeComposer(['name' => 'test/app']);
@@ -220,6 +250,23 @@ class ScaffolderTest extends TestCase
         $plan = (new Scaffolder($this->dir, false))->planScript('install');
 
         $this->assertNotSame([], $plan->operations);
+    }
+
+    public function testEquivalentScriptNamesUseOrdinaryFileIdempotence(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
+        $scaffolder = new Scaffolder($this->dir, false);
+        $scaffolder->apply($scaffolder->planScript('db-seed', 'Same description'));
+
+        $this->assertSame([], $scaffolder->planScript('db:seed', 'Same description')->operations);
+
+        try {
+            $scaffolder->planScript('db:seed', 'Different description');
+            $this->fail('Different content targeting the same file should have been rejected');
+        } catch (Ex $e) {
+            $this->assertStringContainsString('already exists with different content', $e->getMessage());
+        }
     }
 
     /** @return array<string, array{string}> */

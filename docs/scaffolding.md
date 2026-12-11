@@ -69,10 +69,12 @@ direct `php bin/...` invocation is the execution path.
 Script names use lowercase letters, digits and dashes in colon-separated
 segments, and each segment starts with a letter. Colons become dashes in a flat
 `bin/` directory: `db:seed` becomes
-`bin/db-seed.php`. The scaffolder rejects empty segments, path traversal,
-filesystem-hostile characters and collisions such as `db:seed` versus
-`db-seed` when they would target the same file. Composer command names and
-script metadata are irrelevant to the generated file and are not inspected.
+`bin/db-seed.php`. The scaffolder rejects empty segments, path traversal and
+filesystem-hostile characters. It does not track script identity: when names
+such as `db:seed` and `db-seed` target the same file, identical generated
+content is simply idempotent while different content is refused like any other
+file conflict. Composer command names and script metadata are irrelevant to the
+generated file and are not inspected.
 
 The generated script calls `Args::cli()` before loading `bootstrap.php`, so help
 and input errors are handled before the application is constructed and booted.
