@@ -450,7 +450,7 @@ class ScaffolderTest extends TestCase
     }
 
     #[DataProvider('customVendorDirs')]
-    public function testCustomComposerVendorDirIsRejected(string $vendorDir): void
+    public function testInitRejectsACustomComposerVendorDir(string $vendorDir): void
     {
         $this->writeComposer([
             'name' => 'test/app',
@@ -461,6 +461,21 @@ class ScaffolderTest extends TestCase
 
         $this->expectException(Ex::class);
         (new Scaffolder($this->dir, false))->planInit();
+    }
+
+    #[DataProvider('customVendorDirs')]
+    public function testMakeScriptRejectsACustomComposerVendorDir(string $vendorDir): void
+    {
+        $this->writeComposer([
+            'name' => 'test/app',
+            'config' => [
+                'vendor-dir' => $vendorDir,
+            ],
+        ]);
+        Fs::putFile($this->dir . '/bootstrap.php', "<?php\n");
+
+        $this->expectException(Ex::class);
+        (new Scaffolder($this->dir, false))->planScript('db:seed');
     }
 
     /** @return array<string, array{string}> */

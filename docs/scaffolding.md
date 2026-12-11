@@ -74,7 +74,10 @@ filesystem-hostile characters. It does not track script identity: when names
 such as `db:seed` and `db-seed` target the same file, identical generated
 content is simply idempotent while different content is refused like any other
 file conflict. Composer command names and script metadata are irrelevant to the
-generated file and are not inspected.
+generated file and are not inspected. Composer's vendor layout remains relevant
+only because the generated file requires `vendor/autoload.php` before parsing
+arguments: like `init`, `make:script` refuses a custom `vendor-dir` rather than
+generating a script that cannot start.
 
 The generated script calls `Args::cli()` before loading `bootstrap.php`, so help
 and input errors are handled before the application is constructed and booted.

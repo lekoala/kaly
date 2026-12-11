@@ -104,6 +104,7 @@ final class Scaffolder
                 "Invalid script name '{$script}': use lowercase letters, numbers and dashes in colon-separated segments that start with a letter",
             );
         }
+        $this->assertDefaultVendorDir();
         if (!is_file($this->absolute('bootstrap.php'))) {
             throw new Ex("Cannot scaffold script '{$script}': bootstrap.php is missing; run vendor/bin/kaly init first");
         }
