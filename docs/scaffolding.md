@@ -42,12 +42,13 @@ and registers the development static-file middleware there (see
 a precise `string` return type; its docblock only documents the other action
 result kinds available when the developer changes that type deliberately.
 
-The command also registers `App\` in `autoload.psr-4`, adds the Composer
-`serve` compatibility alias, describes it as `Start the PHP development server`
-in Composer's `scripts-descriptions`, and runs `composer dump-autoload --no-scripts`.
-The refresh is repeated even when no file changes, so rerunning the command
-recovers a failed refresh; it can also be repaired manually before serving the
-application. `init` expects Composer's default `vendor` directory.
+The command also registers `App\` in `autoload.psr-4` and runs
+`composer dump-autoload --no-scripts`. The refresh is repeated even when no file
+changes, so rerunning the command recovers a failed refresh; it can also be
+repaired manually before serving the application. `init` expects Composer's
+default `vendor` directory. It does not create a Composer `serve` script: use
+the direct PHP server command shown above. Existing applications keep any
+previously generated Composer scripts because those files belong to them.
 
 `.env` carries safe defaults (`APP_DEBUG=false`) and is meant to be tracked.
 `.env.local` enables debug mode locally and is added to `.gitignore`; it is a
@@ -61,23 +62,17 @@ provided by the repository.
 vendor/bin/kaly make:script db:seed --description="Populate the database with demo content"
 ```
 
-This creates `bin/db-seed.php`, registers `"db:seed": "@php bin/db-seed.php"` in
-`composer.json`, and stores the description in Composer's native
-`scripts-descriptions` object. `composer run --list` therefore exposes both the
-command and its purpose without opening the implementation. This registration
-is current scaffold compatibility behavior; direct `php bin/...` invocation is
-the canonical execution path.
+This creates `bin/db-seed.php` without modifying `composer.json`. The generated
+file carries its own description and `--help` output through `Args::cli()`;
+direct `php bin/...` invocation is the execution path.
 
 Script names use lowercase letters, digits and dashes in colon-separated
 segments, and each segment starts with a letter. Colons become dashes in a flat
 `bin/` directory: `db:seed` becomes
 `bin/db-seed.php`. The scaffolder rejects empty segments, path traversal,
 filesystem-hostile characters and collisions such as `db:seed` versus
-`db-seed`. Composer event names, built-in command names and aliases already
-used in `scripts-aliases` are rejected because they cannot execute the generated
-script reliably. Existing unrelated Composer scripts and descriptions are
-preserved; conflicting entries stop the operation. Like `init`, `make:script`
-expects Composer's default `vendor` directory.
+`db-seed` when they would target the same file. Composer command names and
+script metadata are irrelevant to the generated file and are not inspected.
 
 The generated script calls `Args::cli()` before loading `bootstrap.php`, so help
 and input errors are handled before the application is constructed and booted.
@@ -106,13 +101,54 @@ answers on `/blog`, with `IndexController::index()` as its index action.
 Dash-separated module names follow the same namespace convention as Kaly:
 `content-hub` becomes the `ContentHub` namespace.
 
+## Optional Bun command runner
+
+Direct PHP and `vendor/bin` invocations remain the canonical execution path. An
+application that already uses Bun may expose the same commands as local,
+runner-independent recipes without making Bun a PHP requirement:
+
+```json
+{
+    "private": true,
+    "scripts": {
+        "serve": "php -S 127.0.0.1:8000 -t public public/index.php",
+        "test:php": "php vendor/bin/kaly-tests",
+        "lint": "php vendor/bin/mago lint",
+        "analyze": "php vendor/bin/mago analyze",
+        "format": "php vendor/bin/mago fmt",
+        "check": "bun run lint && bun run analyze",
+        "ci": "bun run check && bun run test:php"
+    }
+}
+```
+
+```toml
+# bunfig.toml
+env = false
+
+[run]
+shell = "bun"
+```
+
+Use Bun 1.4 or newer for this configuration: `env = false` disables Bun's
+automatic `.env` loading, leaving environment ownership to PHP and Kaly. The
+Bun shell is already the default on Windows; setting it explicitly keeps Linux,
+macOS, WSL and Windows closer together. Prefer `bun run test:php` or
+`bun run ci` over native-looking shortcuts such as `bun test`: explicit
+`bun run` avoids collisions with current or future Bun commands. No
+`bun install` is needed when `package.json` has no JavaScript dependencies.
+
+This is an application-level convenience, not a scaffolded requirement. The
+scaffolder does not generate these files yet; the convention is being validated
+through real application usage before any generation decision.
+
 ## Safety rules
 
 The scaffolder is deliberately small:
 
 - it never overwrites a different existing file;
 - it is idempotent when the expected file already exists;
-- it refuses conflicting Composer autoload, script or script-description entries;
+- it refuses conflicting Composer autoload mappings;
 - it prints every file it creates or updates;
 - `--dry-run` shows the operations without writing them;
 - it does not generate empty `Domain`, `Application` or `Infrastructure`

@@ -36,7 +36,9 @@ vendor/bin/mago fmt src tests demos bin/kaly
 ```
 
 Verification recipes are illustrative compositions of direct commands, not a
-mandatory runner interface. See
+mandatory runner interface. The root `package.json`/`bunfig.toml` optionally
+mirror them for contributors who already use Bun; CI and documentation must
+keep the direct commands authoritative. See
 [the runner-independent development commands note](docs/design/runner-independent-development-commands.md).
 
 ## Design

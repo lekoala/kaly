@@ -88,9 +88,29 @@ tool invocations with the relevant PHP flag or PHPUnit option. A runner may
 express these stages as dependencies, but must not become necessary to
 discover or execute them.
 
+## Optional Bun contributor interface
+
+The repository carries a small root `package.json` and `bunfig.toml` as an
+experiment for contributors who already use Bun. They mirror the direct
+commands; they are not required to contribute, are excluded from Composer
+package archives and are not used by CI. This is a convenience interface, not
+the adoption of Bun as the ecosystem runner.
+
+The configuration disables Bun's implicit `.env` loading and selects the Bun
+shell explicitly. Linux verification with Bun 1.4.5 covered argument forwarding
+with spaces, failure propagation in a composed recipe, disabled `.env` loading
+and stopping the PHP development server through a process-group interrupt.
+Native Windows execution remains part of the separate environment evaluation.
+
+Use explicit `bun run <recipe>` invocations rather than native-looking Bun
+shortcuts. No `bun install` is needed because the file declares no JavaScript
+dependencies.
+
 ## Scope and ecosystem direction
 
-This change applies to the `lekoala/kaly` repository. Generated application
-scripts, the scaffolder and the other packages need their own concrete
-updates. This note does not impose a `kaly-make` package, a task-runner DSL or
-another abstraction.
+This change applies to the `lekoala/kaly` repository. The scaffolder now
+follows the same direction for new files: it generates directly executable PHP
+scripts without adding Composer task entries. Existing generated applications
+keep the Composer scripts they already own, and the other packages need their
+own concrete updates. This note does not impose a `kaly-make` package, a
+task-runner DSL or another abstraction.

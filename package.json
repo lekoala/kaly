@@ -1,0 +1,18 @@
+{
+    "private": true,
+    "scripts": {
+        "test": "php -d zend.assertions=1 vendor/bin/phpunit",
+        "test:prod": "php -d zend.assertions=-1 vendor/bin/phpunit",
+        "test:coverage": "php -d zend.assertions=1 vendor/bin/phpunit --coverage-text --coverage-clover=coverage.xml",
+        "test:consumer": "php tools/consumer-proof.php",
+        "lint": "php vendor/bin/mago lint --minimum-report-level warning src tests demos bin/kaly",
+        "guard": "php vendor/bin/mago guard --minimum-report-level error",
+        "types": "php vendor/bin/mago analyze tests/TypeInference/Mago",
+        "phpstan": "php vendor/bin/phpstan analyse src bin/kaly --memory-limit=-1 && php vendor/bin/phpstan analyse tests demos -c phpstan-tests.neon --memory-limit=-1",
+        "format": "php vendor/bin/mago fmt src tests demos bin/kaly",
+        "format:check": "php vendor/bin/mago fmt --check src tests demos bin/kaly",
+        "api:check": "php tools/public-api.php",
+        "check": "bun run format:check && bun run lint && bun run guard && bun run types && bun run phpstan && bun run api:check",
+        "ci": "bun run check && bun run test && bun run test:consumer"
+    }
+}
