@@ -19,6 +19,26 @@ When making a breaking change:
 Adding a required method to an interface that applications implement is a breaking
 change: evolve a capability through a separate optional interface instead.
 
+## Development commands
+
+Invoke development tools directly through their Composer-installed binaries;
+do not require a task runner. Composer manages dependency installation,
+autoloading and `vendor/bin` proxies, but it is not the repository's task
+catalog.
+
+Typical commands:
+
+```bash
+php -d zend.assertions=1 vendor/bin/phpunit
+vendor/bin/mago lint --minimum-report-level warning src tests demos bin/kaly
+vendor/bin/phpstan analyse src bin/kaly --memory-limit=-1
+vendor/bin/mago fmt src tests demos bin/kaly
+```
+
+Verification recipes are illustrative compositions of direct commands, not a
+mandatory runner interface. See
+[the runner-independent development commands note](docs/design/runner-independent-development-commands.md).
+
 ## Design
 
 - Follow the [time dependency conventions](docs/application-structure.md#time-dependencies)

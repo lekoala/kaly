@@ -18,7 +18,7 @@ Install Kaly with a PSR-7 implementation, then scaffold the application:
 ```bash
 composer require lekoala/kaly nyholm/psr7
 vendor/bin/kaly init
-composer serve
+php -S 127.0.0.1:8000 -t public public/index.php
 ```
 
 `init` creates:
@@ -43,10 +43,10 @@ a precise `string` return type; its docblock only documents the other action
 result kinds available when the developer changes that type deliberately.
 
 The command also registers `App\` in `autoload.psr-4`, adds the Composer
-`serve` script, describes it as `Start the PHP development server` in Composer's
-`scripts-descriptions`, and runs `composer dump-autoload --no-scripts`. The
-refresh is repeated even when no file changes, so rerunning the command recovers
-a failed refresh; it can also be repaired manually before serving the
+`serve` compatibility alias, describes it as `Start the PHP development server`
+in Composer's `scripts-descriptions`, and runs `composer dump-autoload --no-scripts`.
+The refresh is repeated even when no file changes, so rerunning the command
+recovers a failed refresh; it can also be repaired manually before serving the
 application. `init` expects Composer's default `vendor` directory.
 
 `.env` carries safe defaults (`APP_DEBUG=false`) and is meant to be tracked.
@@ -64,7 +64,9 @@ vendor/bin/kaly make:script db:seed --description="Populate the database with de
 This creates `bin/db-seed.php`, registers `"db:seed": "@php bin/db-seed.php"` in
 `composer.json`, and stores the description in Composer's native
 `scripts-descriptions` object. `composer run --list` therefore exposes both the
-command and its purpose without opening the implementation.
+command and its purpose without opening the implementation. This registration
+is current scaffold compatibility behavior; direct `php bin/...` invocation is
+the canonical execution path.
 
 Script names use lowercase letters, digits and dashes in colon-separated
 segments, and each segment starts with a letter. Colons become dashes in a flat

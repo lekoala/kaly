@@ -139,7 +139,7 @@ public/assets/
 
 URLs become `/assets/8af319c42d/app/app.js`, served with `Cache-Control:
 public, max-age=31536000, immutable`. There is no framework CLI: call
-`publish()` from `bin/build.php`, a composer script, a Makefile or CI.
+`publish()` from `bin/build.php`, an optional task runner or CI.
 
 The version is the explicit argument (or `APP_ASSETS_VERSION`) when given,
 otherwise a deterministic content hash (SHA-256 over sorted paths and

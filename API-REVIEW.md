@@ -283,8 +283,8 @@ constituent le contrat de lecture d'une requête.
   dédié verrouille leurs signatures.
 - Le seul symbole expérimental reste `Core\Preload`, exclu du snapshot et listé
   dans `docs/versioning.md` ; un test vérifie l'exclusion.
-- Le format JSON et les commandes `composer api:dump`/`api:check` sont
-  conservés.
+- Le format JSON est conservé ; la génération et la vérification utilisent
+  maintenant `php tools/public-api.php --dump` et `php tools/public-api.php`.
 
 ## Kaly DI
 

@@ -47,23 +47,25 @@ jobs:
         run: composer install --no-interaction --no-progress --prefer-dist --optimize-autoloader
 
       - name: Mago Format Check
-        run: composer format:check
+        run: vendor/bin/mago fmt --check src tests demos bin/kaly
 
       - name: Mago Lint
         if: success() || failure()
-        run: composer mago:lint
+        run: vendor/bin/mago lint --minimum-report-level warning src tests demos bin/kaly
 
       - name: Mago Guard
         if: success() || failure()
-        run: composer mago:guard
+        run: vendor/bin/mago guard --minimum-report-level error
 
       - name: PHPStan
         if: success() || failure()
-        run: composer phpstan
+        run: |
+          vendor/bin/phpstan analyse src bin/kaly --memory-limit=-1
+          vendor/bin/phpstan analyse tests demos -c phpstan-tests.neon --memory-limit=-1
 
       - name: Public API snapshot
         if: success() || failure()
-        run: composer api:check
+        run: php tools/public-api.php
 
   test:
     name: PHPUnit PHP ${{ matrix.php }}
@@ -104,7 +106,7 @@ jobs:
         run: composer install --no-interaction --no-progress --prefer-dist --optimize-autoloader
 
       - name: PHPUnit
-        run: composer phpunit
+        run: php -d zend.assertions=1 vendor/bin/phpunit
 
   production-behavior:
     name: Production behavior (assertions disabled)
@@ -140,7 +142,7 @@ jobs:
         run: composer install --no-interaction --no-progress --prefer-dist --optimize-autoloader
 
       - name: PHPUnit without assertions
-        run: composer phpunit:prod
+        run: php -d zend.assertions=-1 vendor/bin/phpunit
 
   consumer-proof:
     name: PHPUnit-free consumer
@@ -210,7 +212,7 @@ jobs:
         run: composer update --prefer-lowest --prefer-stable --no-interaction --no-progress --prefer-dist
 
       - name: PHPUnit
-        run: composer phpunit
+        run: php -d zend.assertions=1 vendor/bin/phpunit
 
   coverage:
     name: Coverage report (informational)
@@ -246,7 +248,7 @@ jobs:
         run: composer install --no-interaction --no-progress --prefer-dist --optimize-autoloader
 
       - name: PHPUnit with coverage
-        run: composer phpunit:coverage
+        run: php -d zend.assertions=1 vendor/bin/phpunit --coverage-text --coverage-clover=coverage.xml
 
       - name: Upload coverage report
         if: success() || failure()

@@ -212,23 +212,23 @@ mutate the code under test and verify whether your tests catch the change.
 
 ```bash
 composer install
-composer infection
+php -d zend.assertions=1 vendor/bin/infection --threads=max
 ```
 
-The project ships with a default configuration in `infection.json5` and the
-helper script in `composer.json`, so a run uses the repository's PHPUnit setup
-and the Kaly source tree directly. Run these commands with the PHP version used
+The project ships with a default configuration in `infection.json5`, so a run
+uses the repository's PHPUnit setup and the Kaly source tree directly. Run
+these commands with the PHP version used
 by the test suite and a working coverage driver (Xdebug with coverage enabled,
 PCOV, or phpdbg). With Xdebug, set `XDEBUG_MODE=coverage` in your shell if needed.
 Infection generates coverage automatically and runs the initial suite in random
 order; the tests must pass without warnings before mutations can run.
 
 To reuse coverage generated separately, provide PHPUnit XML coverage and JUnit
-reports (the Clover report from `composer phpunit:coverage` is not sufficient):
+reports (the Clover report from the coverage command is not sufficient):
 
 ```bash
-composer phpunit -- --coverage-xml=var/coverage/coverage-xml --log-junit=var/coverage/junit.xml
-composer infection -- --coverage=var/coverage
+php -d zend.assertions=1 vendor/bin/phpunit --coverage-xml=var/coverage/coverage-xml --log-junit=var/coverage/junit.xml
+php -d zend.assertions=1 vendor/bin/infection --threads=max --coverage=var/coverage
 ```
 
 This is especially useful for the router, auth and input code where a single

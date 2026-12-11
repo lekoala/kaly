@@ -33,19 +33,8 @@ if (PHP_SAPI === 'cli-server') {
 $app->run();
 ```
 
-```json
-{
-    "scripts": {
-        "serve": [
-            "Composer\\Config::disableProcessTimeout",
-            "@php -S 127.0.0.1:8000 -t public public/index.php"
-        ]
-    }
-}
-```
-
 ```bash
-composer serve
+php -S 127.0.0.1:8000 -t public public/index.php
 ```
 
 PHP's built-in server uses `public/index.php` as its router script, so every

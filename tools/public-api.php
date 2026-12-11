@@ -22,12 +22,12 @@ if (in_array('--dump', $argv, true)) {
 }
 
 if (!is_file($fixture)) {
-    fwrite(STDERR, "Missing public API snapshot: run `composer api:dump`\n");
+    fwrite(STDERR, "Missing public API snapshot: run `php tools/public-api.php --dump`\n");
     exit(1);
 }
 
 if (file_get_contents($fixture) !== $snapshot) {
-    fwrite(STDERR, "The public API differs from the committed snapshot: review the diff, then run `composer api:dump`\n");
+    fwrite(STDERR, "The public API differs from the committed snapshot: review the diff, then run `php tools/public-api.php --dump`\n");
     exit(1);
 }
 

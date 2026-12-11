@@ -76,7 +76,7 @@ bindings (see [docs/views.md](docs/views.md)).
 ```bash
 composer require lekoala/kaly nyholm/psr7
 vendor/bin/kaly init
-composer serve
+php -S 127.0.0.1:8000 -t public public/index.php
 ```
 
 `kaly init` scaffolds a minimal application with a root module, the local
@@ -201,10 +201,13 @@ See [UPGRADE.md](UPGRADE.md) when updating.
 - Online: [https://lekoala.github.io/kaly/](https://lekoala.github.io/kaly/)
 - Raw Markdown in [`docs/`](docs/) stays readable directly on GitHub
 - [Check dependency injection bindings with Mago](docs/di.md#check-bindings-with-mago)
-- Local preview: `composer docs` (requires Ruby + Bundler, serves the Jekyll site with live reload)
+- Local preview: `bundle exec --gemfile=docs/Gemfile jekyll serve --source docs --livereload` (requires Ruby + Bundler)
 
 ## Testing
 
+Development tools are invoked directly rather than through a required task
+runner (see [the design note](docs/design/runner-independent-development-commands.md)):
+
 ```bash
-composer test
+php -d zend.assertions=1 vendor/bin/phpunit
 ```
