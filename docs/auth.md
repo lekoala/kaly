@@ -124,7 +124,8 @@ if (!$auth->allows(Permission::OrdersWrite)) {
 ```
 
 Object-level rules ("may this clerk edit that order?") belong to the
-use case or domain policy, so CLI or internal callers cannot bypass them.
+use case or domain policy; that placement lets CLI and internal callers
+share the same enforcement path.
 
 ## Session login and logout
 
@@ -354,7 +355,29 @@ Kaly does not model relations or acting contexts. They are application domain
 concepts, and the existing primitives are enough: `Authentication` carries the
 request identity and global capabilities, while the application composes a
 contextual `PermissionSet` from the actor/context relation. Do not add voters,
-a policy registry, wildcard permissions or an authorization DSL.
+a policy registry, wildcard permissions, an authorization DSL or a generic
+dispatch port whose only purpose is uniform invocation.
+
+One rule should have one authoritative implementation, not one mandatory
+invocation mechanism. Guards, controllers, use cases, jobs and read scopes may
+consume it through contracts adapted to their responsibilities: the objective
+is consistency of authorization decisions, not uniformity of their invocation
+mechanism.
+
+### Choose permissions for data, methods for behavior
+
+A named permission is useful when a capability is data: it can be assigned to
+a relation, persisted, revoked, composed in a set, carried between layers or
+otherwise consumed as data.
+
+`OrganizationPermission::Settings` is such a capability.
+
+A business rule does not need a permission identifier merely because it answers
+an authorization question. A typed method such as
+`DocumentPolicy::requireEdit($context, $document)` is already an authorization
+contract; use a boolean method such as `canEdit()` when the caller only needs a
+decision. Do not turn permission enums into a catalog of every application
+operation.
 
 ### Type the vocabularies
 
@@ -415,8 +438,11 @@ produced and, for sensitive mutations, from the fresh recheck described below.
 
 ### Resolve and authorize in one operation
 
-A relation lookup and its permission check should not drift apart. Make the
-normal operation return the validated context:
+A relation lookup and its permission check should not drift apart. When
+authorization resolves a relation that the application will use afterwards,
+prefer one operation that resolves, authorizes and returns the context over a
+boolean followed by a second resolution. Keep boolean methods for callers that
+only need a decision:
 
 ```php
 final readonly class OrganizationAccess
@@ -501,6 +527,12 @@ The canonical cross-tenant test is important: write access in organization A
 plus a document from organization B and a URL naming organization A must be
 refused. The policy compares the resource owner with the access context; it
 does not re-check the permission service.
+
+The policy owns the authoritative implementation of the object-level rule, but
+centralizing that rule does not enforce it by itself. Every independently
+callable use case that needs the rule must apply it, and query services must
+protect the perimeter of the data they return. UI controls may hide or disable
+an action, but they are indicative and never a security boundary.
 
 Whether that refusal is a 403 or a 404 is an application HTTP policy. A 403
 clearly says "authenticated but not allowed", but lets a caller distinguish a
@@ -598,8 +630,10 @@ $rename->rename($context, $document, 'New title');
 ```
 
 The HTTP layer only supplies the current identity, route values and exception
-translation. Keeping the model independent is what proves that internal
-callers cannot bypass object-level rules.
+translation. HTTP independence makes the same authoritative operations
+available to every caller; it is not, by itself, proof that object-level rules
+cannot be bypassed. Enforcement comes from use cases and query services
+applying those operations at their own boundary.
 
 ## Module middleware
 

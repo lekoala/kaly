@@ -72,6 +72,13 @@ unchanged, `HttpContext` remains closed, and Kaly does not need voters, a
 policy registry, a DSL, wildcard permissions or generalized action-argument
 autowiring.
 
+The broader conclusion is consistency of authorization decisions, not
+uniformity of their invocation mechanism. A rule should have one authoritative
+implementation, while guards, controllers, use cases, jobs and read scopes may
+consume it through contracts adapted to their responsibilities. A generic port,
+registry or dispatch mechanism is not justified merely to make those calls
+look alike.
+
 ## Why middleware transmission was not retained
 
 A middleware can reject a request, but it has no first-class channel through
@@ -116,6 +123,14 @@ A member who only has `Settings` in an organization may manage settings there,
 but must not receive that organization's documents in a cross-organization
 document scope. Read scopes and individual resource policies must therefore
 use the same permission vocabulary and relation source.
+
+The experiment also separates rule ownership from enforcement. Centralizing a
+policy does not apply it automatically: independently callable use cases must
+enforce their required rules, query services must protect their data perimeter,
+and UI controls remain indicative rather than a security boundary. Making the
+model usable without HTTP lets the same authoritative operations serve every
+caller, but that independence is not itself proof that callers cannot bypass
+them.
 
 The fixture in `tests/contextual-access-app` keeps only the retained helper
 pattern and tests these constraints outside HTTP as well as through the HTTP
