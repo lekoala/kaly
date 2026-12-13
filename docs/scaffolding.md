@@ -46,7 +46,7 @@ and registers the development static-file middleware there (see
 a precise `string` return type. A few short comments state the only non-obvious
 conventions: how `/` reaches the method, the difference between constructor
 dependencies, route parameters and a trailing `RequestInput` parameter, and where the
-installed routing documentation lives.
+installed first-feature guide lives.
 
 The command also registers `App\` in `autoload.psr-4` and runs
 `composer dump-autoload --no-scripts`. The refresh is repeated even when no file
@@ -111,6 +111,8 @@ and registers `Blog\` in `autoload.psr-4` before refreshing the Composer
 autoloader. No mount or route declaration is needed: by convention, the module
 answers on `/blog`, with `IndexController::index()` as its index action. The
 command output names the generated controller and this conventional URL.
+Continue with [Your first feature](first-feature.md) to turn the scaffold into
+a typed, validated and tested feature.
 
 Dash-separated module names follow the same namespace convention as Kaly:
 `content-hub` becomes the `ContentHub` namespace.

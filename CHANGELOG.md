@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add the first-feature guide: it progresses from the scaffold to a typed JSON
+  action, validated input, constructor-injected context, an executable
+  `kaly-tests` HTTP test and an optional kaly-tpl HTML action. The README,
+  documentation home, scaffolding documentation and generated controllers now
+  point to that progression.
 - **Breaking:** HTTP cycle piloting is extracted from the application-facing
   `Kaly\Core\HttpContext` into the internal `HttpCycle` subtype. `bind()`,
   route/router seeding, final response completion, session commit/close and
