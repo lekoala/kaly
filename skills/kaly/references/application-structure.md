@@ -133,7 +133,8 @@ temp/
 
 Their content lifetimes are distinct: `resources()` is for files provided by the
 application, `data()` for persistent data produced by the application, and
-`temp()` for disposable runtime data.
+`temp()` for disposable runtime data. `Paths` only builds paths; use
+`Fs::ensureDir()` explicitly when a service requires a directory to exist.
 
 ## External integrations
 

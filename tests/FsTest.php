@@ -290,7 +290,7 @@ class FsTest extends TestCase
     public function testPathsPreserveTheirBaseRoot(): void
     {
         $paths = new Paths('/');
-        $this->assertSame('/', $paths->base);
+        $this->assertSame('/', $paths->base());
         $this->assertSame(DIRECTORY_SEPARATOR . 'resources', $paths->resources());
     }
 

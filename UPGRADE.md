@@ -4,6 +4,45 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## Unreleased: `Paths` only builds paths
+
+`Paths::$base` is now private and `Paths::base()` is the single base-directory
+contract. The duplicate property/method surface made editor completion offer two
+indistinguishable `base` entries for the same concept.
+
+Replace property access with the method:
+
+```php
+// before
+$root = $paths->base;
+$file = $paths->base . '/app.log';
+
+// after
+$root = $paths->base();
+$file = $paths->base('app.log');
+```
+
+`Paths::tempFor()` is removed. It was redundant with `temp($name)`, had no
+first-party application usage, and violated the separation between path
+construction (`Paths`) and filesystem operations (`Fs`) by creating the
+directory as a hidden side effect.
+
+Create the directory explicitly when a service requires it:
+
+```php
+use Kaly\Util\Fs;
+
+// before
+$dir = $paths->tempFor('locks');
+
+// after
+$dir = $paths->temp('locks');
+Fs::ensureDir($dir);
+```
+
+If object-derived names are needed, compute that name explicitly at the call
+site and pass it to `temp()`.
+
 ## Unreleased: object action parameters are programming errors
 
 Convention routing now diagnoses an object-typed action parameter before consuming
@@ -1264,7 +1303,7 @@ App::create(dirname(__DIR__))->run();
 | --- | --- |
 | `setDebug()` / `getDebug()` | `debug()` / `isDebug()` |
 | `getBooted()` | `isBooted()` |
-| `getBaseDir()`, `getPublicDir()`, `getTempDir()`, `getTempDirFor()`, `getModulesDir()`, `getResourcesDir()` | `paths()->base`, `paths()->public()`, `paths()->temp()`, `paths()->tempFor()`, `paths()->modules()`, `paths()->resources()` |
+| `getBaseDir()`, `getPublicDir()`, `getTempDir()`, `getTempDirFor()`, `getModulesDir()`, `getResourcesDir()` | `paths()->base()`, `paths()->public()`, `paths()->temp()`, `paths()->temp($name)` plus explicit `Fs::ensureDir()`, `paths()->modules()`, `paths()->resources()` |
 | `App::FOLDER_*` constants | `Paths::MODULES`, `Paths::PUBLIC`, `Paths::TEMP`, `Paths::RESOURCES` |
 | `getCache()`, `cachedData()`, `App::APP_CACHE` | removed: inject a `CacheInterface` |
 | `getRequestHandler()` | removed: `getKernel()` |

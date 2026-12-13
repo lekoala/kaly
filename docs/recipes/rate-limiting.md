@@ -30,6 +30,7 @@ application:
 ```php
 use Kaly\Core\App;
 use Kaly\Di\Definitions;
+use Kaly\Util\Fs;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\Store\FlockStore;
@@ -39,7 +40,8 @@ use Symfony\Component\RateLimiter\Storage\CacheStorage;
 $app = App::create(dirname(__DIR__));
 $app->configure(function (Definitions $definitions) use ($app): void {
     $definitions->set(ThrottleRequests::class, static function () use ($app): ThrottleRequests {
-        $dir = $app->paths()->tempFor('rate-limit');
+        $dir = $app->paths()->temp('rate-limit');
+        Fs::ensureDir($dir);
 
         return new ThrottleRequests(new RateLimiterFactory(
             ['id' => 'requests', 'policy' => 'sliding_window', 'limit' => 300, 'interval' => '1 minute'],

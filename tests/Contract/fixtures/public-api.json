@@ -516,9 +516,6 @@
             "RESOURCES": "public const RESOURCES = 'resources'",
             "TEMP": "public const TEMP = 'temp'"
         },
-        "properties": {
-            "base": "public readonly string $base"
-        },
         "methods": {
             "__construct": "public function __construct(string $base)",
             "assets": "public function assets(string ...$segments): string",
@@ -529,8 +526,7 @@
             "modules": "public function modules(string ...$segments): string",
             "public": "public function public(string ...$segments): string",
             "resources": "public function resources(string ...$segments): string",
-            "temp": "public function temp(string ...$segments): string",
-            "tempFor": "public function tempFor(object|string $name): string"
+            "temp": "public function temp(string ...$segments): string"
         }
     },
     "Kaly\\Core\\RenderEnvironment": {
