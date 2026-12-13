@@ -392,7 +392,13 @@ final class ConventionResolver implements ResolverInterface
                 continue;
             }
             $type = Reflection::getParameterTypeName($actionParam);
-            assert($type !== null);
+            if ($type === null) {
+                throw new Ex(
+                    "Parameter '{$actionParam->getName()}' of action '{$action}' on '{$class}' must be a route scalar"
+                    . ' or a trailing '
+                    . RequestInput::class,
+                );
+            }
             throw new Ex(
                 'Move '
                 . $type

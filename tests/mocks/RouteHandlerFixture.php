@@ -33,6 +33,11 @@ class RouteHandlerFixture
         return 'request';
     }
 
+    public function nativeObjectParam(object $value): string
+    {
+        return $value::class;
+    }
+
     public function __invoke(): string
     {
         return 'invoked';

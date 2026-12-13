@@ -39,6 +39,12 @@ class InputController extends AbstractController
         return get_debug_type($logger);
     }
 
+    // The builtin object type is not a route scalar either
+    public function withObject(object $value): string
+    {
+        return $value::class;
+    }
+
     // A required service is invalid even when the url provides no segment
     public function withContext(HttpContext $ctx): string
     {

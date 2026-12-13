@@ -224,6 +224,16 @@ class RouteCollectionTest extends TestCase
         ]);
     }
 
+    public function testTheBuiltinObjectTypeIsADeclarationError(): void
+    {
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage('must be a route scalar');
+
+        new RouteCollection([
+            $this->definition('/thing', 'nativeObjectParam'),
+        ]);
+    }
+
     public function testARequiredActionParameterNeedsAPlaceholderOrDefault(): void
     {
         $this->expectException(Ex::class);

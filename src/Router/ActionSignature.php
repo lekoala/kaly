@@ -8,8 +8,12 @@ use Kaly\Di\Reflection;
 use Kaly\Ex;
 use Kaly\Http\Input\RequestInput;
 use Kaly\Util\Cast;
+use ReflectionIntersectionType;
 use ReflectionMethod;
+use ReflectionNamedType;
 use ReflectionParameter;
+use ReflectionType;
+use ReflectionUnionType;
 
 /**
  * What the framework reads on a controller action's signature.
@@ -84,7 +88,29 @@ final class ActionSignature
      */
     public static function hasClassType(ReflectionParameter $param): bool
     {
-        return Reflection::getParameterTypeName($param) !== null;
+        return Reflection::getParameterTypeName($param) !== null || self::mentionsObjectType($param->getType());
+    }
+
+    /**
+     * The builtin object type and intersections expect objects even when there
+     * is no single class name to read from the declaration.
+     */
+    private static function mentionsObjectType(?ReflectionType $type): bool
+    {
+        if ($type instanceof ReflectionNamedType) {
+            return $type->getName() === 'object';
+        }
+        if ($type instanceof ReflectionIntersectionType) {
+            return true;
+        }
+        if ($type instanceof ReflectionUnionType) {
+            foreach ($type->getTypes() as $member) {
+                if (self::mentionsObjectType($member)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**

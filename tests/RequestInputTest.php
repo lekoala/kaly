@@ -140,6 +140,16 @@ class RequestInputTest extends TestCase
         $this->match('/test-module/input/with-service/');
     }
 
+    public function testTheBuiltinObjectTypeCannotBeAnActionParameter(): void
+    {
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage(
+            "Parameter 'value' of action 'withObject' on 'TestModule\\Controller\\InputController' must be a route scalar"
+            . ' or a trailing Kaly\\Http\\Input\\RequestInput',
+        );
+        $this->match('/test-module/input/with-object/');
+    }
+
     /**
      * @return iterable<string,array{string,string}>
      */
