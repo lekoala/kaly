@@ -92,11 +92,11 @@ locked by the framework once it returns.
 ```php
 <?php
 
-use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 use Kaly\Di\Definitions;
 use Kaly\Util\Env;
 
-return static function (Module $module, Definitions $di): void {
+return static function (ModuleConfig $module, Definitions $di): void {
     $di
         ->bind(OrderRepository::class, SqlOrderRepository::class)
         ->set(ApiClient::class, static fn() => new ApiClient(
@@ -112,6 +112,15 @@ dependencies through their constructors rather than reading `Env` or looking up
 configuration in the container. See [DI](di.md#constructor-values) for the equivalent
 composition using constructor parameters.
 
+`ModuleConfig` is deliberately the configuration type of `config.php` and
+`routes.php`: it exposes the fluent declaration methods and the paths useful
+while configuring, not the framework lifecycle or the routing read model built
+after loading. Once every module has contributed, the concrete declaration is
+frozen; the router then reads it as a `RouteScope`, while the remaining
+post-loading state is framework read model rather than application configuration
+surface. Typing the closure with `ModuleConfig` is what keeps editor completion
+aligned with this phase.
+
 The module side of the configuration is fluent:
 
 | Method | Effect |
@@ -126,6 +135,7 @@ The module side of the configuration is fluent:
 | `resolver(PageResolver::class, priority: 500)` | custom resolver (pages in a database...) |
 | `claim('/about', fn(Routes $routes) => ...)` | own a path outside of the module segment |
 | `withoutConventionRouting()` | only expose the route tables and custom resolvers |
+| `middleware(FooMiddleware::class)` | run middleware around every route of the module |
 | `whenAllLoaded(fn(Definitions $all) => ...)` | second pass, see below |
 
 The former format, where `config.php` used an implicit `$this`, is refused with an
@@ -139,13 +149,12 @@ $di->set(Database::class, fn() => Database::connect(
 ));
 ```
 
-`Module::paths()` is configuration context, never service access: it exposes the
-application `Paths` and module directories, but no `$module->get()` or service
-locator. `Paths` methods accept optional segments and join them safely:
+`ModuleConfig::paths()` is configuration context, never service access: it
+exposes the application `Paths`, but no `$module->get()` or service locator.
+`Paths` methods accept optional segments and join them safely:
 `data('blog.sqlite')`, `temp('cache')` or `resources('lang', 'fr.json')`.
-The module directory accessors mirror that API for module-local files:
-`dir('data', 'blog.sqlite')`, `templatesDir('posts', 'index.phtml')`,
-`assetsDir('css', 'blog.css')` or `srcDir('Controller')`.
+The conventional module directories are framework read model; exceptional
+module-local file lookups can use `__DIR__` from `config.php` itself.
 
 A module config should be **fast, declarative and side effect free**: no I/O, no
 database connection, no request dependent work, no expensive instantiation. Prefer a
@@ -167,14 +176,14 @@ to be discovered as a module, even when it only declares routes.
 
 ```php
 // modules/Shop/config.php
-return static function (Module $module, Definitions $di): void {
+return static function (ModuleConfig $module, Definitions $di): void {
     $di->bind(CartRepository::class, SqlCartRepository::class);
 };
 ```
 
 ```php
 // modules/Shop/routes.php
-return static function (Module $module): void {
+return static function (ModuleConfig $module): void {
     $module->mount('boutique');
 
     $module->routes(static function (Routes $routes): void {
@@ -193,7 +202,7 @@ A small module keeps everything in `config.php`:
 
 ```php
 // modules/Blog/config.php
-return static function (Module $module, Definitions $di): void {
+return static function (ModuleConfig $module, Definitions $di): void {
     $module->mount('blog');
 
     $module->routes(static function (Routes $routes): void {
@@ -295,13 +304,13 @@ module mounted on `/` is the default one and answers without prefix, whatever it
 PHP namespace:
 
 ```php
-return static function (Module $module): void {
+return static function (ModuleConfig $module): void {
     $module->mount('/');   // a single module may own the root
 };
 ```
 
 ```php
-return static function (Module $module): void {
+return static function (ModuleConfig $module): void {
     $module
         ->mount('back-office')              // /back-office/... instead of /admin/...
         ->routes(function (Routes $routes): void {

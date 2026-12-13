@@ -61,10 +61,10 @@ class AppAssetSourcesTest extends TestCase
             declare(strict_types=1);
 
             use Kaly\Asset\AssetSources;
-            use Kaly\Core\Module;
+            use Kaly\Core\ModuleConfig;
             use Kaly\Di\Definitions;
 
-            return static function (Module $module, Definitions $di): void {
+            return static function (ModuleConfig $module, Definitions $di): void {
                 $di->set(AssetSources::class, new AssetSources(['custom' => dirname(__DIR__, 2) . '/custom-assets']));
             };
             PHP);

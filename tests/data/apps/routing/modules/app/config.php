@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use App\Controller\ContactController;
 use App\PageResolver;
-use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 use Kaly\Router\Routes;
 
 // The root module: mounted on '/', it answers without url prefix and its
 // route names need no qualifier
-return static function (Module $module): void {
+return static function (ModuleConfig $module): void {
     $module
         ->mount('/')
         ->localized()

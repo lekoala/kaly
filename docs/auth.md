@@ -641,7 +641,7 @@ Identification and protection compose through the module topology. A module
 declares the middlewares every route it resolves carries:
 
 ```php
-return static function (Module $module): void {
+return static function (ModuleConfig $module): void {
     $module
         ->mount('admin')
         ->middleware(ResolveUser::class)

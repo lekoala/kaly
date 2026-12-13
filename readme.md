@@ -168,9 +168,9 @@ Kaly\Core\App::create(dirname(__DIR__))->run();
 ```php
 // modules/app/config.php  ->  the module exists because of this file,
 //                             and it owns the root because it mounts '/'
-use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 
-return static function (Module $module): void {
+return static function (ModuleConfig $module): void {
     $module->mount('/');
 };
 ```

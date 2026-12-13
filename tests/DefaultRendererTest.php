@@ -351,10 +351,10 @@ final class DefaultRendererTest extends TestCase
 
                 declare(strict_types=1);
 
-                use Kaly\Core\Module;
+                use Kaly\Core\ModuleConfig;
                 use Kaly\Di\Definitions;
 
-                return static function (Module $module, Definitions $di): void {
+                return static function (ModuleConfig $module, Definitions $di): void {
                 };
                 PHP);
         }
@@ -379,7 +379,7 @@ final class DefaultRendererTest extends TestCase
 
             declare(strict_types=1);
 
-            use Kaly\Core\Module;
+            use Kaly\Core\ModuleConfig;
             use Kaly\Di\Definitions;
             use Kaly\Router\Routes;
             use Kaly\Tests\Mocks\StaticRenderer;
@@ -388,7 +388,7 @@ final class DefaultRendererTest extends TestCase
             use Kaly\View\Adapter\KalyTplRenderer;
             use Kaly\View\RendererInterface;
 
-            return static function (Module $module, Definitions $di): void {
+            return static function (ModuleConfig $module, Definitions $di): void {
             PHP;
         $config .= "\n" . $configBody . "\n";
         $config .= '        $module->mount(' . var_export($mount, true) . ')->routes(function (Routes $routes): void {' . "\n";

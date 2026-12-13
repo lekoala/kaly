@@ -57,7 +57,7 @@ Every module is mounted under its decamelized folder name (`modules/Shop` answer
 per locale if it wants:
 
 ```php
-return static function (Module $module): void {
+return static function (ModuleConfig $module): void {
     $module->mount('boutique');
     // or, with routing(localePrefixes: true):
     $module->mount(['fr' => 'boutique', 'en' => 'shop'])->localized();

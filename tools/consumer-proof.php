@@ -158,14 +158,14 @@ function proveScaffoldedApplication(string $root, string $consumer): void
             throw new RuntimeException('Failed to read the generated App module configuration');
         }
         $config = str_replace(
-            "use Kaly\Core\Module;\n",
-            "use Kaly\Core\Module;\nuse Kaly\Di\Definitions;\nuse Kaly\Tpl\ViewEngine;\n",
+            "use Kaly\Core\ModuleConfig;\n",
+            "use Kaly\Core\ModuleConfig;\nuse Kaly\Di\Definitions;\nuse Kaly\Tpl\ViewEngine;\n",
             $config,
             $useReplacements,
         );
         $config = str_replace(
-            "return static function (Module \$module): void {\n",
-            "return static function (Module \$module, Definitions \$di): void {\n"
+            "return static function (ModuleConfig \$module): void {\n",
+            "return static function (ModuleConfig \$module, Definitions \$di): void {\n"
             . "    \$di->callback(\n"
             . "        ViewEngine::class,\n"
             . "        static fn(ViewEngine \$view) => \$view->autoDocblock(),\n"

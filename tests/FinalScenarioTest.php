@@ -34,7 +34,7 @@ class FinalScenarioTest extends TestCase
             <?php
             declare(strict_types=1);
             use Kaly\Core\Middleware\RouteLocale;
-            use Kaly\Core\Module;
+            use Kaly\Core\ModuleConfig;
             use Kaly\Di\Definitions;
             use Kaly\I18n\Translator;
             use Kaly\I18n\TranslatorInterface;
@@ -45,7 +45,7 @@ class FinalScenarioTest extends TestCase
             use Kaly\Tpl\ViewEngine;
             use Kaly\View\Adapter\KalyTplRenderer;
             use Kaly\View\RendererInterface;
-            return static function (Module $module, Definitions $di): void {
+            return static function (ModuleConfig $module, Definitions $di): void {
                 $di->set(RendererInterface::class, new KalyTplRenderer(new ViewEngine(__DIR__ . '/templates')));
                 $translator = (new Translator('en'))
                     ->addToCatalog('messages', 'fr', ['global' => ['test' => 'Message de test']])

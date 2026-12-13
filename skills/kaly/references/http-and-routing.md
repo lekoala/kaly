@@ -164,12 +164,12 @@ optional `routes.php`, loaded after `config.php`:
 
 ```php
 // modules/Shop/routes.php
-use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 use Kaly\Router\Routes;
 use Shop\Controller\CartController;
 use Shop\Middleware\ShopAreaMiddleware;
 
-return static function (Module $module): void {
+return static function (ModuleConfig $module): void {
     $module
         ->mount('shop')
         ->middleware(ShopAreaMiddleware::class)
@@ -179,10 +179,13 @@ return static function (Module $module): void {
 };
 ```
 
-`routes.php` receives the module only, never the DI definitions. When it
-exists, all module routing belongs there: `mount()`, `localized()`,
-`routes()`, `claim()`, `resolver()`, `withoutConventionRouting()` and module
-middleware. `config.php` then declares services. Without `routes.php`, keep
+`routes.php` receives the module only, never the DI definitions. Type both
+`config.php` and `routes.php` closures with `Kaly\Core\ModuleConfig`: it is the
+configuration-phase surface; the frozen post-loading module is framework read
+model, with the router consuming it as a `RouteScope`. When `routes.php` exists,
+all module routing belongs there: `mount()`, `localized()`, `routes()`,
+`claim()`, `resolver()`, `withoutConventionRouting()` and module middleware.
+`config.php` then declares services. Without `routes.php`, keep
 small routing declarations in `config.php`. A module routed only by convention
 may declare no routes at all.
 

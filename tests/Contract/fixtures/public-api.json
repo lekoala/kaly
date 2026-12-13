@@ -455,52 +455,21 @@
             "has": "public function has(string $middlewareClass): bool // @param class-string $middlewareClass"
         }
     },
-    "Kaly\\Core\\Module": {
-        "kind": "class",
-        "modifiers": [
-            "final"
-        ],
-        "implements": [
-            "Kaly\\Router\\RouteScope"
-        ],
+    "Kaly\\Core\\ModuleConfig": {
+        "kind": "interface",
+        "extends": [],
         "methods": {
-            "__construct": "public function __construct(string $dir, ?Kaly\\Core\\Paths $paths = null)",
-            "assetsDir": "public function assetsDir(string ...$segments): string",
-            "autoloadFiles": "public function autoloadFiles(): void",
-            "claim": "public function claim(array|string $prefix, Closure $routes): Kaly\\Core\\Module // @param string|array<string,string> $prefix",
-            "claims": "public function claims(): array // @return list<array{prefix:array<string,string>,routes:RoutesDeclaration}>",
-            "configPath": "public function configPath(): string",
-            "definitions": "public function definitions(): Kaly\\Di\\Definitions",
-            "dir": "public function dir(string ...$segments): string",
-            "findModulesInDir": "public static function findModulesInDir(string $dir): array // @return array<string>",
-            "freeze": "public function freeze(): void",
-            "fromConfig": "public static function fromConfig(string $file, ?Kaly\\Core\\Paths $paths = null): Kaly\\Core\\Module",
-            "getMount": "public function getMount(): array // @return array<string,string>",
-            "getNamespace": "public function getNamespace(): string",
-            "getPriority": "public function getPriority(): ?int",
-            "getWhenAllLoaded": "public function getWhenAllLoaded(): array // @return list<Closure(Definitions): void>",
-            "hasAssets": "public function hasAssets(): bool",
-            "hasConventionRouting": "public function hasConventionRouting(): bool",
-            "hasTemplates": "public function hasTemplates(): bool",
-            "id": "public function id(): string",
-            "isFrozen": "public function isFrozen(): bool",
-            "isLocalized": "public function isLocalized(): bool",
-            "loadConfig": "public function loadConfig(): void",
-            "localized": "public function localized(bool $localized = true): Kaly\\Core\\Module",
-            "middleware": "public function middleware(string ...$middlewares): Kaly\\Core\\Module",
-            "middlewares": "public function middlewares(): array // @return list<class-string>",
-            "mount": "public function mount(array|string $segment): Kaly\\Core\\Module // @param string|array<string,string> $segment",
-            "name": "public function name(): string",
-            "namespace": "public function namespace(string $namespace): Kaly\\Core\\Module",
-            "paths": "public function paths(): Kaly\\Core\\Paths",
-            "priority": "public function priority(int $priority): Kaly\\Core\\Module",
-            "resolver": "public function resolver(Kaly\\Router\\ResolverInterface|string $resolver, int $priority = 0): Kaly\\Core\\Module // @param ResolverInterface|class-string<ResolverInterface> $resolver",
-            "resolvers": "public function resolvers(): array // @return list<array{priority:int,resolver:ResolverInterface|class-string<ResolverInterface>|RoutesDeclaration}>",
-            "routes": "public function routes(Closure $routes): Kaly\\Core\\Module",
-            "srcDir": "public function srcDir(string ...$segments): string",
-            "templatesDir": "public function templatesDir(string ...$segments): string",
-            "whenAllLoaded": "public function whenAllLoaded(Closure $callback): Kaly\\Core\\Module",
-            "withoutConventionRouting": "public function withoutConventionRouting(): Kaly\\Core\\Module"
+            "claim": "abstract public function claim(array|string $prefix, Closure $routes): Kaly\\Core\\ModuleConfig // @param string|array<string,string> $prefix",
+            "localized": "abstract public function localized(bool $localized = true): Kaly\\Core\\ModuleConfig",
+            "middleware": "abstract public function middleware(string ...$middlewares): Kaly\\Core\\ModuleConfig",
+            "mount": "abstract public function mount(array|string $segment): Kaly\\Core\\ModuleConfig // @param string|array<string,string> $segment",
+            "namespace": "abstract public function namespace(string $namespace): Kaly\\Core\\ModuleConfig",
+            "paths": "abstract public function paths(): Kaly\\Core\\Paths",
+            "priority": "abstract public function priority(int $priority): Kaly\\Core\\ModuleConfig",
+            "resolver": "abstract public function resolver(Kaly\\Router\\ResolverInterface|string $resolver, int $priority = 0): Kaly\\Core\\ModuleConfig // @param ResolverInterface|class-string<ResolverInterface> $resolver",
+            "routes": "abstract public function routes(Closure $routes): Kaly\\Core\\ModuleConfig",
+            "whenAllLoaded": "abstract public function whenAllLoaded(Closure $callback): Kaly\\Core\\ModuleConfig",
+            "withoutConventionRouting": "abstract public function withoutConventionRouting(): Kaly\\Core\\ModuleConfig"
         }
     },
     "Kaly\\Core\\Paths": {

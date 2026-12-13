@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Breaking:** module configuration and routing files now use the dedicated
+  `Kaly\Core\ModuleConfig` contract: it exposes only the declaration DSL and
+  configuration paths, while the concrete `Module` becomes the framework's
+  internal mutable declaration and frozen read model. Runtime behavior is
+  unchanged; see [the migration guide](UPGRADE.md).
 - **Breaking:** `Paths::$base` is private and `base()` is the single base-path
   contract, removing the duplicate property/method completion surface. `Paths::tempFor()`
   is removed in favor of `temp($name)` plus explicit `Fs::ensureDir()` when the

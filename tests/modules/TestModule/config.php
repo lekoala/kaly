@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Kaly\Core\App;
-use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 use Kaly\Di\Definitions;
 use Kaly\Log\FileLogger;
 use Kaly\Router\Routes;
@@ -23,7 +23,7 @@ use TestModule\Controller\WhoamiController;
 $value_is_not_leaked = 'test';
 
 // PSR-17 factories are discovered (nyholm/psr7 is installed)
-return static function (Module $module, Definitions $di): void {
+return static function (ModuleConfig $module, Definitions $di): void {
     $di->bind(TestInterface::class, TestObject::class)->set(
         RendererInterface::class,
         new KalyTplRenderer(new ViewEngine(__DIR__ . '/templates')),

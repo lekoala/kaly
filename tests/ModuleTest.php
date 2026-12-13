@@ -5,13 +5,43 @@ declare(strict_types=1);
 namespace Kaly\Tests;
 
 use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 use Kaly\Core\Paths;
 use Kaly\Util\Fs;
 use LogicException;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+use ReflectionMethod;
 
 class ModuleTest extends TestCase
 {
+    public function testModuleConfigIsLimitedToTheConfigurationPhase(): void
+    {
+        $methods = array_map(
+            static fn(ReflectionMethod $method): string => $method->getName(),
+            (new ReflectionClass(ModuleConfig::class))->getMethods(),
+        );
+        sort($methods);
+
+        $this->assertSame(
+            [
+                'claim',
+                'localized',
+                'middleware',
+                'mount',
+                'namespace',
+                'paths',
+                'priority',
+                'resolver',
+                'routes',
+                'whenAllLoaded',
+                'withoutConventionRouting',
+            ],
+            $methods,
+        );
+        $this->assertInstanceOf(ModuleConfig::class, new Module(__DIR__ . '/modules/TestModule'));
+    }
+
     public function testAccentedModuleNamespaceKeepsItsFolderSpelling(): void
     {
         $base = sys_get_temp_dir() . '/kaly-module-' . bin2hex(random_bytes(4));
