@@ -6,6 +6,7 @@ namespace Kaly\Core\Middleware;
 
 use Closure;
 use Kaly\Core\HttpContext;
+use Kaly\Core\HttpCycle;
 use LogicException;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -133,7 +134,7 @@ final class OutgoingRunner
         }
 
         $middleware = $this->resolveMiddleware($entry->middleware);
-        $ctx->markMiddleware($middleware::class);
+        HttpCycle::of($ctx)->markMiddleware($middleware::class);
 
         return $middleware->process($response, $ctx);
     }

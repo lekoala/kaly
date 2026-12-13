@@ -6,7 +6,7 @@ namespace Kaly\Tests;
 
 use Kaly\Core\App;
 use Kaly\Core\ErrorHandler;
-use Kaly\Core\HttpContext;
+use Kaly\Core\HttpCycle;
 use Kaly\Core\LocalizedExceptionHandler;
 use Kaly\Core\ViolationMessageResolver;
 use Kaly\Di\Definitions;
@@ -257,7 +257,7 @@ class TypedTranslationTest extends TestCase
     private function localizedRequest(string $locale): ServerRequest
     {
         $request = new ServerRequest('GET', '/');
-        $ctx = new HttpContext($request);
+        $ctx = new HttpCycle($request);
         $ctx->useLocale($locale);
         $bound = $ctx->bind($request);
         assert($bound instanceof ServerRequest);

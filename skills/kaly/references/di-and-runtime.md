@@ -18,6 +18,11 @@ Therefore:
 Controllers are created per request and may receive `ServerRequestInterface` or
 `HttpContext` through their constructor.
 
+Retrieve the context through constructor injection, `HttpContext::from()` or
+`tryFrom()`; do not create or attach the pipeline context manually. Reading
+established state is the default, with `useLocale()` and `useSession()` as the
+legitimate application-side mutations.
+
 Do not assume arbitrary services receive request-context injection.
 
 A stateful resource (entity manager, unit of work) belongs to the operation,

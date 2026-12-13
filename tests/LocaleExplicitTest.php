@@ -7,6 +7,7 @@ namespace Kaly\Tests;
 use Kaly\Core\App;
 use Kaly\Core\ErrorHandler;
 use Kaly\Core\HttpContext;
+use Kaly\Core\HttpCycle;
 use Kaly\Core\Middleware\NullHandler;
 use Kaly\Core\Middleware\RouteLocale;
 use Kaly\Ex;
@@ -41,7 +42,7 @@ class LocaleExplicitTest extends TestCase
     private function ctxWithRoute(array $params, ?string $routeLocale, bool $explicit): HttpContext
     {
         $request = new ServerRequest('GET', '/nl/hello');
-        $ctx = new HttpContext($request);
+        $ctx = new HttpCycle($request);
         $ctx->bind($request);
         $ctx->useRoute(
             new Route(LocaleEchoFixture::class, 'hello', $params, locale: $routeLocale, name: 'site:hello', localeExplicit: $explicit),

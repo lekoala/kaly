@@ -263,12 +263,25 @@ changer la responsabilité applicative.
 
 ### `Core\HttpContext`
 
-Les méthodes `@internal` (`useRoute`, `useRouter`, `complete`, `commit`,
-`closeSession`, `markMiddleware`, `addCallbackError`) sont déjà exclues du
-snapshot. Les autres membres sont documentés dans `docs/http-context.md` et
-`docs/security.md` : **API**, y compris `bind()`, `middlewares()`,
-`hasMiddleware()`, `callbackErrors()`, `profile()` et `requestId()`. Ils
-constituent le contrat de lecture d'une requête.
+Trois variantes ont été comparées :
+
+| Variante | Bilan |
+|---|---|
+| Interface applicative | Rejetée : faible coût initial, mais elle impose un nouveau type à tous les consommateurs ou ne change rien pour l'injection directe de `HttpContext`. |
+| Extraction du cycle interne | Retenue : `HttpContext` reste le type applicatif injecté et retrouvé par `from()`, tandis que `HttpCycle` internalise le pilotage sur le même objet. |
+| Conservation du modèle actuel | Rejetée : architecture simple, mais les opérations internes continuent de polluer la complétion et la responsabilité du type. |
+
+La retenue utilise un sous-type interne plutôt qu'un objet d'état copié ou une
+façade : une seule source de vérité, aucune délégation systématique et aucun
+objet supplémentaire par requête. Le coût est que `HttpContext` n'est plus
+`final` ; son état mutable protégé est marqué `@internal` et exclu du
+snapshot. `useLocale()` et `useSession()` restent applicatifs. `bind()` quitte
+le contrat applicatif avec les autres opérations de pilotage ; les tests de la
+pipeline passent par la machinerie de routing ou, dans les tests du framework,
+par `HttpCycle`.
+
+Décision appliquée : `HttpContext` est l'API applicative de lecture et
+d'extension légère ; `HttpCycle` est interne.
 
 ### `Router\RouteDefinition`
 
@@ -328,7 +341,7 @@ intérêt.
 | `Kaly\Core\DebugPage` | class | 1 | 0 | 0 | 1 | API |
 | `Kaly\Core\ErrorHandler` | class | 0 | 40 | 0 | 1 | API |
 | `Kaly\Core\ErrorViewInterface` | interface | 1 | 1 | 0 | 4 | API |
-| `Kaly\Core\HttpContext` | class | 10 | 32 | 0 | 16 | Examine |
+| `Kaly\Core\HttpContext` | class | 10 | 32 | 0 | 16 | API |
 | `Kaly\Core\LocalizedExceptionHandler` | class | 0 | 1 | 0 | 4 | API |
 | `Kaly\Core\Middleware\Band` | enum | 1 | 2 | 0 | 1 | API |
 | `Kaly\Core\Middleware\CsrfMiddleware` | class | 0 | 2 | 0 | 3 | API |

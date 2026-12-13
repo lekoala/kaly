@@ -42,7 +42,7 @@ final class RoutingHandler implements RequestHandlerInterface
         // The Kernel binds the cycle context before the pipeline runs; a
         // standalone handler binds a bare context instead, so downstream
         // stages recover the same cycle through from().
-        $ctx = HttpContext::tryFrom($request) ?? new HttpContext($request);
+        $ctx = HttpCycle::forRequest($request);
         $ctx->bind($request);
 
         $start = $ctx->profile() !== null ? hrtime(true) : null;

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Breaking:** HTTP cycle piloting is extracted from the application-facing
+  `Kaly\Core\HttpContext` into the internal `HttpCycle` subtype. `bind()`,
+  route/router seeding, final response completion, session commit/close and
+  diagnostic recording no longer belong to the context type seen by
+  applications, while direct injection, `from()`/`tryFrom()`, `useLocale()`
+  and `useSession()` are preserved. `HttpContext` is no longer `final` to
+  permit that internal specialization; see [the migration guide](UPGRADE.md).
 - **Breaking:** routing and middleware internals no longer count as stable
   application API: `App::composerInfo()` is private; `RouteScope`,
   `ActionSignature`, `RedirectUris` and `Router::__construct()` are internal;

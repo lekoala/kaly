@@ -6,7 +6,7 @@ namespace Kaly\Tests;
 
 use Kaly\Core\App;
 use Kaly\Core\ErrorHandler;
-use Kaly\Core\HttpContext;
+use Kaly\Core\HttpCycle;
 use Kaly\Core\RequestDispatcher;
 use Kaly\Core\RoutingHandler;
 use Kaly\Core\ViewResponder;
@@ -251,7 +251,7 @@ class RequestInputTest extends TestCase
         $handler = new RoutingHandler($router, new LocaleResolver('en', ['en']), $dispatcher);
 
         $request = $factory->createServerRequest('GET', '/');
-        $ctx = new HttpContext($request);
+        $ctx = new HttpCycle($request);
 
         $this->expectException(Ex::class);
         $this->expectExceptionMessage('bind a Kaly\Http\Input\InputMapperInterface');

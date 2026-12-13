@@ -77,7 +77,7 @@ final class Hooks
                 $hook($ex, $ctx);
             } catch (Throwable $hookError) {
                 // A broken error hook must not prevent the error response
-                $ctx->addCallbackError($hookError);
+                HttpCycle::of($ctx)->addCallbackError($hookError);
             }
         }
     }

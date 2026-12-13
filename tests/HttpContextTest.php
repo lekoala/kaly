@@ -5,37 +5,15 @@ declare(strict_types=1);
 namespace Kaly\Tests;
 
 use Kaly\Core\HttpContext;
-use Kaly\Http\Session\ArraySessionProvider;
-use Kaly\Router\Route;
-use Kaly\Tests\Mocks\DispatcherController;
+use Kaly\Core\HttpCycle;
+use Kaly\Http\Session\ArraySession;
 use LogicException;
-use Nyholm\Psr7\Response;
 use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
+use ReflectionClass;
 
 class HttpContextTest extends TestCase
 {
-    public function testBindAttachesTheContextToTheRequest(): void
-    {
-        $request = new ServerRequest('GET', '/');
-        $ctx = new HttpContext($request);
-
-        $bound = $ctx->bind($request);
-
-        $this->assertSame($ctx, $bound->getAttribute(HttpContext::ATTRIBUTE));
-        $this->assertSame($bound, $ctx->request(), 'the context tracks the current request');
-    }
-
-    public function testBindIsIdempotent(): void
-    {
-        $ctx = new HttpContext(new ServerRequest('GET', '/'));
-        $first = $ctx->bind($ctx->request());
-        $second = $ctx->bind($first);
-
-        $this->assertSame($first, $second, 'rebinding the same request creates no new instance');
-    }
-
     public function testFromThrowsWhenNoContextIsAttached(): void
     {
         $this->expectException(LogicException::class);
@@ -47,34 +25,6 @@ class HttpContextTest extends TestCase
         $this->assertNull(HttpContext::tryFrom(new ServerRequest('GET', '/')));
     }
 
-    public function testBindCreatesTheCycleAndReusesTheContext(): void
-    {
-        $request = new ServerRequest('GET', '/');
-        $ctx = new HttpContext($request);
-        $bound = $ctx->bind($request);
-
-        $this->assertSame($ctx, HttpContext::from($bound));
-
-        // A brand new request derived from the bound one keeps the same context
-        $derived = $ctx->request()->withAttribute('foo', 'bar');
-        $rebound = $ctx->bind($derived);
-        $this->assertSame($ctx, HttpContext::from($rebound));
-        $this->assertSame('bar', $ctx->request()->getAttribute('foo'));
-    }
-
-    public function testMiddlewaresAreTrackedInOrder(): void
-    {
-        $ctx = new HttpContext(new ServerRequest('GET', '/'));
-        $this->assertSame([], $ctx->middlewares());
-
-        $ctx->markMiddleware(LogicException::class);
-        $ctx->markMiddleware(RuntimeException::class);
-
-        $this->assertSame([LogicException::class, RuntimeException::class], $ctx->middlewares());
-        $this->assertTrue($ctx->hasMiddleware(RuntimeException::class));
-        $this->assertFalse($ctx->hasMiddleware(self::class));
-    }
-
     public function testClientIpFallsBackWhenTheServerReportsNothing(): void
     {
         $ctx = new HttpContext(new ServerRequest('GET', '/'));
@@ -84,18 +34,7 @@ class HttpContextTest extends TestCase
         $this->assertSame('10.0.0.1', $ctx->clientIp());
     }
 
-    public function testCallbackErrorsAreCollected(): void
-    {
-        $ctx = new HttpContext(new ServerRequest('GET', '/'));
-        $this->assertSame([], $ctx->callbackErrors());
-
-        $ex = new RuntimeException('broken callback');
-        $ctx->addCallbackError($ex);
-
-        $this->assertSame([$ex], $ctx->callbackErrors());
-    }
-
-    public function testRouteAndLocaleAreStrictBeforeRouting(): void
+    public function testRouteLocaleAndResponseAreStrictBeforeTheCycleEstablishesThem(): void
     {
         $ctx = new HttpContext(new ServerRequest('GET', '/'));
 
@@ -125,31 +64,27 @@ class HttpContextTest extends TestCase
         }
     }
 
-    public function testEstablishedStateIsReadBack(): void
+    public function testLocaleAndSessionRemainApplicationOperations(): void
     {
         $ctx = new HttpContext(new ServerRequest('GET', '/'));
+        $session = new ArraySession();
 
-        $route = new Route(controller: DispatcherController::class, module: 'Admin');
-        $ctx->useRoute($route);
         $ctx->useLocale('fr');
-        $ctx->complete(new Response(204));
+        $ctx->useSession($session);
 
-        $this->assertSame($route, $ctx->route());
         $this->assertSame('fr', $ctx->locale());
-        $this->assertSame(204, $ctx->response()->getStatusCode());
+        $this->assertSame($session, $ctx->session());
     }
 
-    public function testSessionAndCookiesAreOwnedByTheContext(): void
+    public function testCycleControlIsNotPartOfTheApplicationType(): void
     {
-        $ctx = new HttpContext(new ServerRequest('GET', '/'), new ArraySessionProvider());
+        $context = new ReflectionClass(HttpContext::class);
+        $cycle = new ReflectionClass(HttpCycle::class);
 
-        $session = $ctx->session();
-        $cookies = $ctx->cookies();
-
-        // The same instances survive the request mutations of the cycle
-        $ctx->bind($ctx->request()->withAttribute('foo', 'bar'));
-
-        $this->assertSame($session, $ctx->session());
-        $this->assertSame($cookies, $ctx->cookies());
+        foreach (['bind', 'useRoute', 'useRouter', 'complete', 'commit', 'closeSession', 'markMiddleware', 'addCallbackError'] as $method) {
+            $this->assertFalse($context->hasMethod($method), $method);
+            $this->assertTrue($cycle->hasMethod($method), $method);
+        }
+        $this->assertTrue($cycle->isSubclassOf(HttpContext::class));
     }
 }

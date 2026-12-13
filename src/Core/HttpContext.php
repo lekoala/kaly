@@ -11,7 +11,6 @@ use Kaly\Http\Cookie\CookiePolicy;
 use Kaly\Http\Cookie\Cookies;
 use Kaly\Http\Csp\Csp;
 use Kaly\Http\RequestUtils;
-use Kaly\Http\Session\CookieSessionInterface;
 use Kaly\Http\Session\SessionInterface;
 use Kaly\Http\Session\SessionProviderInterface;
 use Kaly\Router\Route;
@@ -35,25 +34,37 @@ use Throwable;
  * routing step `route()`, `locale()` and the contextual `url()`/`urlFor()`
  * are guaranteed, and calling them too early is a programming error rather
  * than a null that contaminates every caller downstream.
+ *
+ * The framework specializes this object internally to pilot the cycle. This
+ * type remains the application contract: middlewares, controllers and hooks
+ * retrieve established state, while the pipeline owns its mutations. The class
+ * is extensible only for that framework specialization, not as an application
+ * extension point.
  */
-final class HttpContext
+class HttpContext
 {
     /**
      * The one and only request attribute used by kaly
      */
     public const ATTRIBUTE = self::class;
 
-    private ?ResponseInterface $response = null;
+    /** @internal */
+    protected ?ResponseInterface $response = null;
 
-    private ?Route $route = null;
+    /** @internal */
+    protected ?Route $route = null;
 
-    private ?RouterInterface $router = null;
+    /** @internal */
+    protected ?RouterInterface $router = null;
 
-    private ?string $locale = null;
+    /** @internal */
+    protected ?string $locale = null;
 
-    private ?SessionInterface $session = null;
+    /** @internal */
+    protected ?SessionInterface $session = null;
 
-    private ?Cookies $cookies = null;
+    /** @internal */
+    protected ?Cookies $cookies = null;
 
     private ?Authentication $auth = null;
 
@@ -67,23 +78,40 @@ final class HttpContext
      * of state is available, read the accessors instead.
      *
      * @var list<class-string>
+     *
+     * @internal
      */
-    private array $middlewares = [];
+    protected array $middlewares = [];
 
     /**
      * Exceptions thrown by the callbacks themselves, kept for debugging
      *
      * @var list<Throwable>
+     *
+     * @internal
      */
-    private array $callbackErrors = [];
+    protected array $callbackErrors = [];
+
+    /** @internal */
+    protected ServerRequestInterface $request;
+
+    /** @internal */
+    protected ?SessionProviderInterface $sessionProvider;
+
+    /** @internal */
+    protected ?CookiePolicy $cookiePolicy;
 
     public function __construct(
-        private ServerRequestInterface $request,
-        private ?SessionProviderInterface $sessionProvider = null,
-        private ?CookiePolicy $cookiePolicy = null,
+        ServerRequestInterface $request,
+        ?SessionProviderInterface $sessionProvider = null,
+        ?CookiePolicy $cookiePolicy = null,
         private ?Profile $profile = null,
         private readonly ClockInterface $clock = new SystemClock(),
-    ) {}
+    ) {
+        $this->request = $request;
+        $this->sessionProvider = $sessionProvider;
+        $this->cookiePolicy = $cookiePolicy;
+    }
 
     /** Null when profiling is disabled; request duration is complete before terminate hooks. */
     public function profile(): ?Profile
@@ -121,26 +149,6 @@ final class HttpContext
     }
 
     /**
-     * Attach this context to a request and remember it as the current one.
-     *
-     * Rebinding matters because a third party middleware is free to hand over
-     * a brand new request object: the pipeline reattaches the context so that
-     * the cycle is never lost.
-     *
-     * The request handed to a middleware is always the truth; this simply
-     * keeps the context in sync with it.
-     */
-    public function bind(ServerRequestInterface $request): ServerRequestInterface
-    {
-        if ($request->getAttribute(self::ATTRIBUTE) !== $this) {
-            $request = $request->withAttribute(self::ATTRIBUTE, $this);
-        }
-        $this->request = $request;
-
-        return $request;
-    }
-
-    /**
      * The current PSR-7 request. It is immutable: to change it, hand a new
      * request to the next handler and the pipeline will track it.
      */
@@ -165,22 +173,6 @@ final class HttpContext
     public function hasRoute(): bool
     {
         return $this->route !== null;
-    }
-
-    /**
-     * @internal Set by the routing handler
-     */
-    public function useRoute(Route $route): void
-    {
-        $this->route = $route;
-    }
-
-    /**
-     * @internal Set by the routing handler
-     */
-    public function useRouter(RouterInterface $router): void
-    {
-        $this->router = $router;
     }
 
     /**
@@ -251,14 +243,6 @@ final class HttpContext
     }
 
     /**
-     * @internal Called once by the kernel when the cycle is over
-     */
-    public function complete(ResponseInterface $response): void
-    {
-        $this->response = $response;
-    }
-
-    /**
      * The session of this request. The context owns it, so the same instance
      * is shared for the whole cycle.
      *
@@ -321,37 +305,6 @@ final class HttpContext
         return $this->requestId ??= bin2hex(random_bytes(16));
     }
 
-    /**
-     * @internal Called once by the kernel on the final response, after the
-     * outgoing phase. Commits the state the cycle changed: the session storage
-     * is written back and its cookie emitted if needed, the cookie changes
-     * become Set-Cookie headers. Committing last is what keeps a session or a
-     * cookie set before an outgoing failure from being lost. A session or
-     * cookie jar never touched costs nothing.
-     */
-    public function commit(ResponseInterface $response): ResponseInterface
-    {
-        if ($this->session !== null && $this->sessionProvider !== null) {
-            $response = $this->sessionProvider->commit($this->session, $this->request, $response);
-        }
-        if ($this->cookies !== null) {
-            $response = $this->cookies->addToResponse($response);
-        }
-
-        return $response;
-    }
-
-    /**
-     * @internal Release storage after the entire cycle, including terminate
-     * hooks and exceptional exits. Never creates an untouched session.
-     */
-    public function closeSession(): void
-    {
-        if ($this->session instanceof CookieSessionInterface) {
-            $this->session->close();
-        }
-    }
-
     private function sessionProvider(): SessionProviderInterface
     {
         return $this->sessionProvider ?? throw new LogicException('No session provider is configured');
@@ -372,15 +325,6 @@ final class HttpContext
     }
 
     /**
-     * @internal Flagged by the pipeline, a middleware never registers itself
-     * @param class-string $class
-     */
-    public function markMiddleware(string $class): void
-    {
-        $this->middlewares[] = $class;
-    }
-
-    /**
      * The middlewares that really ran, not the ones that were merely
      * registered or whose condition failed.
      *
@@ -397,14 +341,6 @@ final class HttpContext
     public function hasMiddleware(string $class): bool
     {
         return in_array($class, $this->middlewares, true);
-    }
-
-    /**
-     * @internal Reported by the kernel when a callback itself fails
-     */
-    public function addCallbackError(Throwable $ex): void
-    {
-        $this->callbackErrors[] = $ex;
     }
 
     /**

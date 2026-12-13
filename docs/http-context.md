@@ -117,6 +117,15 @@ The Kernel creates the context for every cycle and binds it to the request;
 middlewares and controllers only ever retrieve it. There is no "create if
 absent" helper: a missing context is a broken pipeline, not a default.
 
+`HttpContext` is the application-facing type. The framework internally
+specializes the same object to pilot the cycle — bind it to rebuilt requests,
+store the matched route, mark executed middlewares, commit session and cookie
+state, and complete the final response. Those operations are deliberately not
+part of the `HttpContext` contract. Application code reads the established
+state; `useLocale()` and `useSession()` remain application operations because
+an incoming middleware or an externally managed runtime may legitimately
+impose them.
+
 In a controller extending `Kaly\Core\AbstractController`, use the `ctx()` helper:
 
 ```php
@@ -290,16 +299,9 @@ App
 `RoutingHandler` is not configurable: it is what guarantees that anything registered
 as routed already knows its route. `RequestDispatcher` is a plain
 `RequestHandlerInterface` that no longer routes, it only goes from a resolved route to
-a response — and because the route comes from the context, it can be tested with no
-router at all:
-
-```php
-$ctx = new HttpContext($request);
-$ctx->useRoute($route);
-$ctx->useLocale('en');
-
-$response = $dispatcher->handle($ctx->request());
-```
+a response. Because storing that route is cycle piloting rather than application
+behavior, tests exercise the dispatcher through the routing step or through the
+application test client instead of seeding routing state manually.
 
 See [middlewares](app.md#using-middlewares) for how to register into the three phases.
 
