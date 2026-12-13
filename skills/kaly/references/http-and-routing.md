@@ -128,7 +128,8 @@ Convention rules that matter:
 - bare actions answer `GET` and `HEAD` only;
 - writes must carry the HTTP suffix (`editPost`, `savePut`, `deleteDelete`);
 - scalar action parameters come from route segments and are strictly coerced;
-- services belong to the constructor, never to action parameters;
+- object action parameters are programming errors diagnosed before segment
+  consumption: move services or context objects to the constructor;
 - at most one trailing `RequestInput` carries query string and parsed body;
 - an action owned by explicit routing has no conventional URL.
 

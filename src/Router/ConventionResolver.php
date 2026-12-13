@@ -385,6 +385,28 @@ final class ConventionResolver implements ResolverInterface
         // A trailing RequestInput is supplied by the dispatcher, not by the url
         $m->inputClass = $this->extractInputClass($actionParams, $class, $action);
 
+        // Services belong to the constructor. Reject them before consuming any
+        // segment: the signature is invalid whatever the url looks like.
+        foreach ($actionParams as $actionParam) {
+            if (!ActionSignature::hasClassType($actionParam)) {
+                continue;
+            }
+            $type = Reflection::getParameterTypeName($actionParam);
+            assert($type !== null);
+            throw new Ex(
+                'Move '
+                . $type
+                . ' $'
+                . $actionParam->getName()
+                . ' to the constructor of '
+                . $class
+                . ' because '
+                . $action
+                . '() accepts only route scalars and a trailing '
+                . RequestInput::class,
+            );
+        }
+
         /** @var list<string> $values */
         $values = array_map(RoutePath::decode(...), $m->parts);
         /** @var array<int<0,max>|string,mixed> $params */
@@ -397,17 +419,6 @@ final class ConventionResolver implements ResolverInterface
             $satisfiedByUrl = isset($values[$i]);
             if (!$actionParam->isOptional() && !$actionParam->isDefaultValueAvailable() && !$satisfiedByUrl) {
                 throw new RouteNotFoundException("Param '{$paramName}' is required for action '{$action}' on '{$class}'");
-            }
-
-            // Services belong to the constructor: an action argument is either a
-            // route segment or the trailing input, never something the container
-            // could fill in silently.
-            if (ActionSignature::hasClassType($actionParam)) {
-                throw new Ex(
-                    "Parameter '{$paramName}' of action '{$action}' on '{$class}' must be a route scalar"
-                    . ' or a trailing '
-                    . RequestInput::class,
-                );
             }
 
             // Strictly coerce and validate built-in typed parameters.

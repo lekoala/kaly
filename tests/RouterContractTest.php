@@ -7,6 +7,7 @@ namespace Kaly\Tests;
 use Kaly\Core\App;
 use Kaly\Core\ErrorHandler;
 use Kaly\Core\Module;
+use Kaly\Ex;
 use Kaly\Http\Exception\MethodNotAllowedException;
 use Kaly\Router\ResolverInterface;
 use Kaly\Router\Route;
@@ -377,6 +378,28 @@ class RouterContractTest extends TestCase
             $this->assertSame(405, $e->status());
             $this->assertStringContainsString('POST', $e->getResponseHeaders()['Allow'] ?? '');
         }
+    }
+
+    public function testAnInvalidConventionSignatureIsNotAResolverMiss(): void
+    {
+        $catchAll = new class implements ResolverInterface {
+            public function resolve(RouteRequest $request): Route
+            {
+                return $request->route(ShopController::class, 'health');
+            }
+        };
+        $module = (new Module(__DIR__ . '/modules/TestModule'))
+            ->mount('shop')
+            ->resolver($catchAll, priority: 2000);
+        $module->autoloadFiles();
+        $router = new Router([$module], null, [], TrailingSlash::Remove);
+
+        // The catch-all would answer if the convention classified this as a miss
+        $this->assertSame('health', $router->match(self::request('/shop/anything'))->action);
+
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage('Move Kaly\\Core\\HttpContext $ctx to the constructor of TestModule\\Controller\\InputController');
+        $router->match(self::request('/shop/input/with-context'));
     }
 
     public function testAnUnknownUrlIsANotFoundCarryingTheReasons(): void
