@@ -86,8 +86,9 @@ parameters and routing declarations. Each module owns its part of the object gra
 there is no central configuration file that must know every component.
 
 `config.php` returns a closure. It receives the module and its
-definitions; the file runs in an empty scope, so nothing leaks, and the definitions are
-locked by the framework once it returns.
+definitions; the file runs in an empty scope, so nothing leaks. The module declaration
+is frozen after the loading phase, while the container snapshots the composed
+definitions once during boot.
 
 ```php
 <?php
@@ -99,7 +100,7 @@ use Kaly\Util\Env;
 return static function (ModuleConfig $module, Definitions $di): void {
     $di
         ->bind(OrderRepository::class, SqlOrderRepository::class)
-        ->set(ApiClient::class, static fn() => new ApiClient(
+        ->factory(ApiClient::class, static fn() => new ApiClient(
             endpoint: Env::getString('API_ENDPOINT'),
             timeout: Env::getInt('API_TIMEOUT', 10),
         ));
@@ -144,7 +145,7 @@ explicit message.
 `config.php` can also read the application paths through the module it already receives:
 
 ```php
-$di->set(Database::class, fn() => Database::connect(
+$di->factory(Database::class, fn() => Database::connect(
     'sqlite:' . $module->paths()->data('blog.sqlite'),
 ));
 ```
@@ -162,10 +163,10 @@ factory over an eager instance, so that the cost stays dormant:
 
 ```php
 // avoid: built during boot, on every request of every route
-$di->set(HugeClient::class, new HugeClient(...));
+$di->instance(HugeClient::class, new HugeClient(...));
 
 // prefer: built on first get()
-$di->set(HugeClient::class, fn() => new HugeClient(...));
+$di->factory(HugeClient::class, fn() => new HugeClient(...));
 ```
 
 ### routes.php
@@ -260,10 +261,11 @@ last, once the modules are merged and the framework defaults registered — so
 `rebind()` works there for a module service and for a framework default alike.
 
 Priority controls merging and the second pass; it does not reorder the initial
-execution of `config.php`. Service-id conflicts always fail, regardless of priority.
-Constructor parameters and named callbacks customize services rather than owning
-them: for the same parameter or callback key, the later merged value wins. Keep
-those customizations in the owning module where possible.
+execution of `config.php`. Strict merge conflicts always fail, regardless of
+priority: this includes duplicated service ids, aliases, constructor parameter
+keys, named callbacks and identical convention sources. Keep customizations in
+the owning module where possible; replace an existing service deliberately with
+`rebind()` or `remove()` in `whenAllLoaded()`/`App::configure()`.
 
 A second pass runs after every module has been merged, for features that depend on
 what the other modules declared:

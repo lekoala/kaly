@@ -15,7 +15,7 @@ use Kaly\View\RendererInterface;
 return static function (ModuleConfig $module, Definitions $di): void {
     $module->mount('/');
 
-    $di->set(RendererInterface::class, new KalyTplRenderer(new ViewEngine(__DIR__ . '/templates')))->set(
+    $di->instance(RendererInterface::class, new KalyTplRenderer(new ViewEngine(__DIR__ . '/templates')))->factory(
         App::DEBUG_LOGGER,
         fn() => new FileLogger(dirname(__DIR__, 2) . '/temp/logs/debug.log'),
     );

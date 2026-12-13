@@ -113,7 +113,7 @@ $formatters = [
     'nl' => new DefaultValueFormatter('nl_BE', 'EUR', new DateTimeZone('Europe/Brussels')),
 ];
 
-$definitions->set(RendererInterface::class, new KalyTplRenderer(
+$definitions->instance(RendererInterface::class, new KalyTplRenderer(
     $engine,
     formatterFor: function (string $locale): ?ValueFormatter {
         return $formatters[$locale] ?? null;
@@ -241,7 +241,7 @@ options. The default renderer still consumes this service:
 ```php
 use Kaly\Tpl\ViewEngine;
 
-$di->set(
+$di->factory(
     ViewEngine::class,
     static fn(): ViewEngine => new ViewEngine(__DIR__ . '/views'),
 );
@@ -281,7 +281,7 @@ use Latte\Loaders\FileLoader;
 $latte = new Engine();
 $latte->setLoader(new FileLoader(__DIR__ . '/views'));
 
-$definitions->set(RendererInterface::class, new LatteRenderer($latte));
+$definitions->instance(RendererInterface::class, new LatteRenderer($latte));
 ```
 
 ### Twig
@@ -298,7 +298,7 @@ use Twig\Loader\FilesystemLoader;
 
 $twig = new Environment(new FilesystemLoader(__DIR__ . '/views'));
 
-$definitions->set(RendererInterface::class, new TwigRenderer($twig));
+$definitions->instance(RendererInterface::class, new TwigRenderer($twig));
 ```
 
 ## Module templates

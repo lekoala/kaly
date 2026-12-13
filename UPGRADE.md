@@ -4,6 +4,52 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## Unreleased: kaly-di 0.7 explicit registrations
+
+Kaly now requires `lekoala/kaly-di` `^0.7`. The container contract is smaller
+but more explicit: polymorphic `set()`, array constructor arguments and
+definition locking are gone. Choose the registration primitive that expresses
+the actual intention:
+
+```php
+// an already constructed object
+$di->instance(ClockInterface::class, $clock);
+
+// lazy construction through a closure returning the service object
+$di->factory(MailerInterface::class, static fn(ContainerInterface $c): MailerInterface =>
+    new SmtpMailer($c->get(SmtpConfig::class)));
+
+// construction of a class for an id, usually an interface
+$di->bind(LoggerInterface::class, FileLogger::class);
+
+// the exact same service identity under two ids
+$di->alias('debugLogger', LoggerInterface::class);
+```
+
+`Definitions::defaults($id, ...$params)` completes missing constructor
+parameters without replacing explicit values, including explicit `null` values.
+`rebind()` still replaces an existing definition intentionally and preserves
+its parameters and callbacks, but its old `expected` and `resetConfiguration`
+arguments are gone. A closure passed to `rebind()` is the replacement object,
+not a factory: use `remove()` followed by `factory()` for a factory replacement
+or a clean re-registration.
+
+Merging is strict and atomic. Besides duplicate service ids and aliases,
+identically named parameters, callbacks and convention sources are conflicts
+even when their values are equal; a failed merge mutates nothing. Kaly's boot
+diagnostic now reports these causes while preserving the responsible module
+names and the original kaly-di exception as its cause.
+
+Definitions are no longer locked. A container snapshots them when it is
+constructed; Kaly creates that snapshot once during boot. `Module::freeze()`
+and `Registry::lock()` are unchanged lifecycle guarantees.
+
+Routing now relies on the precise reflection contract of kaly-di 0.7: a union
+with several object candidates, an intersection, or a DNF union containing an
+intersection is ambiguous. Such an action parameter is rejected as a routing
+signature error instead of silently selecting one object branch as a possible
+`RequestInput`.
+
 ## Unreleased: HTTP cycle piloting leaves `HttpContext`
 
 `Kaly\Core\HttpContext` is now strictly the application-facing request

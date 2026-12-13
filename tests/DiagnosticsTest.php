@@ -20,6 +20,7 @@ use PHPUnit\Framework\Attributes\RequiresSetting;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerAwareInterface;
 use TestModule\Controller\AliasController;
+use TestModule\Controller\InputController;
 use TestModule\Controller\ShopController;
 use Throwable;
 
@@ -101,6 +102,31 @@ class DiagnosticsTest extends TestCase
     // #endregion
 
     // #region Table compilation
+
+    /**
+     * @return iterable<string,array{string}>
+     */
+    public static function ambiguousObjectActions(): iterable
+    {
+        yield 'union of two inputs' => ['withAmbiguousInput'];
+        yield 'union of two objects' => ['withUnionObject'];
+        yield 'intersection' => ['withIntersection'];
+        yield 'dnf union' => ['withDnf'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('ambiguousObjectActions')]
+    public function testExplicitRoutesRejectAmbiguousObjectSignatures(string $action): void
+    {
+        $router = self::router(static function (Routes $routes) use ($action): void {
+            $routes->get('/x', [InputController::class, $action]);
+        });
+
+        $this->assertFailsWith(
+            static fn() => $router->match(new ServerRequest('GET', '/shop/x')),
+            "of action '{$action}'",
+            'must be a route scalar or a trailing Kaly\Http\Input\RequestInput',
+        );
+    }
 
     public function testAMissingMiddlewareFailsWhenTheTableCompiles(): void
     {
@@ -243,11 +269,31 @@ class DiagnosticsTest extends TestCase
     public function testAMergeConflictFailsAtBootNamingBothModules(): void
     {
         $app = $this->app([
-            'Billing' => '$di->set("mailer", stdClass::class);',
-            'Shop' => '$di->set("mailer", ArrayObject::class);',
+            'Billing' => '$di->instance("mailer", new stdClass());',
+            'Shop' => '$di->instance("mailer", new ArrayObject());',
         ]);
 
         $this->assertFailsWith($app->boot(...), "'mailer'", "'Billing'", "'Shop'", 'rebind()');
+    }
+
+    public function testAParameterMergeConflictNamesItsTargetAndBothModules(): void
+    {
+        $app = $this->app([
+            'Billing' => '$di->parameter("mailer", "dsn", "sqlite:billing");',
+            'Shop' => '$di->parameter("mailer", "dsn", "sqlite:shop");',
+        ]);
+
+        $this->assertFailsWith($app->boot(...), 'mailer::$dsn', "'Billing'", "'Shop'", 'Parameters already defined');
+    }
+
+    public function testANamedCallbackMergeConflictNamesItsTargetAndBothModules(): void
+    {
+        $app = $this->app([
+            'Billing' => '$di->callback("mailer", static function (): void {}, "boot");',
+            'Shop' => '$di->callback("mailer", static function (): void {}, "boot");',
+        ]);
+
+        $this->assertFailsWith($app->boot(...), 'mailer::boot', "'Billing'", "'Shop'", 'Callbacks already defined');
     }
 
     #[RequiresSetting('zend.assertions', '1')]

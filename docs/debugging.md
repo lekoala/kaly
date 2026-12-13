@@ -118,7 +118,7 @@ final class ProfilerMiddleware implements MiddlewareInterface
 
 $storage = new WebStorage(new NativeHttpClient(), $_ENV['PROFILER_ENDPOINT'] . '/api/profiler/store');
 
-$definitions->set(
+$definitions->instance(
     Profiler::class,
     new Profiler($storage, DriverFactory::detect(), 'My app'),
 );

@@ -39,7 +39,7 @@ use Symfony\Component\RateLimiter\Storage\CacheStorage;
 
 $app = App::create(dirname(__DIR__));
 $app->configure(function (Definitions $definitions) use ($app): void {
-    $definitions->set(ThrottleRequests::class, static function () use ($app): ThrottleRequests {
+    $definitions->factory(ThrottleRequests::class, static function () use ($app): ThrottleRequests {
         $dir = $app->paths()->temp('rate-limit');
         Fs::ensureDir($dir);
 

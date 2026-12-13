@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace TestModule\Controller;
 
+use JsonSerializable;
 use Kaly\Core\AbstractController;
 use Kaly\Core\HttpContext;
+use Kaly\Http\Input\RequestInput;
+use Kaly\Tests\Mocks\AmbiguousCivilInput;
 use Kaly\Tests\Mocks\SearchInput;
 use Psr\Log\LoggerInterface;
 
@@ -43,6 +46,30 @@ class InputController extends AbstractController
     public function withObject(object $value): string
     {
         return $value::class;
+    }
+
+    // Several possible input classes do not select one arbitrarily
+    public function withAmbiguousInput(SearchInput|AmbiguousCivilInput $input): string
+    {
+        return $input::class;
+    }
+
+    // Several object branches cannot be satisfied by a route scalar
+    public function withUnionObject(HttpContext|LoggerInterface $value): string
+    {
+        return $value::class;
+    }
+
+    // An intersection has no single class to inject as an action input
+    public function withIntersection(RequestInput&JsonSerializable $value): string
+    {
+        return $value::class;
+    }
+
+    // A DNF branch is ambiguous even beside one concrete RequestInput
+    public function withDnf((RequestInput&JsonSerializable)|SearchInput $input): string
+    {
+        return $input::class;
     }
 
     // An invalid GET variant does not make the valid POST variant unreachable

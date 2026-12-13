@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Breaking:** `lekoala/kaly-di` is updated to `^0.7`: registrations are
+  explicit (`instance()`, `factory()`, `bind()` and `alias()`), framework
+  defaults use `Definitions::defaults()`, definition locking is replaced by
+  container snapshots, module composition follows strict atomic merging, and
+  ambiguous object unions/intersections in action signatures no longer select
+  a `RequestInput` branch arbitrarily. See [the migration guide](UPGRADE.md).
 - **Breaking:** HTTP cycle piloting is extracted from the application-facing
   `Kaly\Core\HttpContext` into the internal `HttpCycle` subtype. `bind()`,
   route/router seeding, final response completion, session commit/close and

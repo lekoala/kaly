@@ -39,7 +39,7 @@ Listeners are not discovered, for the same reason routes and services are not
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
-$di->set(EventDispatcherInterface::class, static function (ContainerInterface $c): EventDispatcherInterface {
+$di->factory(EventDispatcherInterface::class, static function (ContainerInterface $c): EventDispatcherInterface {
     $dispatcher = new EventDispatcher();
     // The listener service is resolved when the event fires, not at boot
     $dispatcher->addListener(UserRegistered::class, static fn(UserRegistered $event) => $c->get(AuditLog::class)->record($event));

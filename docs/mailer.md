@@ -26,7 +26,7 @@ use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mailer\Transport;
 
-$definitions->set(
+$definitions->factory(
     MailerInterface::class,
     static fn() => new Mailer(
         Transport::fromDsn($_ENV['MAILER_DSN'])

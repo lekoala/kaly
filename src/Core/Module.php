@@ -473,8 +473,6 @@ final class Module implements ModuleConfig, RouteScope
         if (is_file($routesPath)) {
             $this->loadRoutes($routesPath);
         }
-
-        $this->definitions->lock();
     }
 
     private function loadRoutes(string $path): void

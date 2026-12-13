@@ -46,12 +46,12 @@ class FinalScenarioTest extends TestCase
             use Kaly\View\Adapter\KalyTplRenderer;
             use Kaly\View\RendererInterface;
             return static function (ModuleConfig $module, Definitions $di): void {
-                $di->set(RendererInterface::class, new KalyTplRenderer(new ViewEngine(__DIR__ . '/templates')));
+                $di->instance(RendererInterface::class, new KalyTplRenderer(new ViewEngine(__DIR__ . '/templates')));
                 $translator = (new Translator('en'))
                     ->addToCatalog('messages', 'fr', ['global' => ['test' => 'Message de test']])
                     ->addToCatalog('messages', 'nl', ['global' => ['test' => 'Testbericht']])
                     ->addToCatalog('messages', 'en', ['global' => ['test' => 'Test message']]);
-                $di->set(TranslatorInterface::class, $translator);
+                $di->instance(TranslatorInterface::class, $translator);
                 $module->mount('/')->routes(function (Routes $routes): void {
                     $routes->get('/{locale}/hello', [LocaleEchoFixture::class, 'hello'])->middleware(RouteLocale::class);
                     $routes->get('/{locale}/greet', [LocaleEchoFixture::class, 'greet'])->middleware(RouteLocale::class);

@@ -173,7 +173,7 @@ use Kaly\Di\Definitions;
 
 $app = App::create(__DIR__)
     ->configure(static function (Definitions $di): void {
-        $di->set(PasswordHasher::class, new PasswordHasher(PASSWORD_BCRYPT, ['cost' => 4]));
+        $di->instance(PasswordHasher::class, new PasswordHasher(PASSWORD_BCRYPT, ['cost' => 4]));
     })
     ->boot();
 
@@ -184,7 +184,7 @@ $initializer->seedAdministrator(
 );
 ```
 
-`set()` declares the policy when it was previously only autowired. If the
+`instance()` declares the policy when it was previously only autowired. If the
 application already declares a production policy in module configuration or
 an earlier configure hook, replace that declaration with `rebind()` instead:
 

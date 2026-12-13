@@ -36,7 +36,7 @@ use Symfony\Component\Lock\Store\FlockStore;
 
 $app = App::create(dirname(__DIR__));
 $app->configure(function (Definitions $definitions) use ($app): void {
-    $definitions->set(LockFactory::class, static function () use ($app): LockFactory {
+    $definitions->factory(LockFactory::class, static function () use ($app): LockFactory {
         $dir = $app->paths()->temp('locks');
         Fs::ensureDir($dir);
 

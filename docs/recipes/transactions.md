@@ -149,7 +149,7 @@ the same in HTTP, CLI and workers. Wire it in the composition root:
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
-$definitions->set(UnitOfWork::class, static function (ContainerInterface $c): UnitOfWork {
+$definitions->factory(UnitOfWork::class, static function (ContainerInterface $c): UnitOfWork {
     $logger = $c->get(LoggerInterface::class);
 
     return new PdoUnitOfWork(

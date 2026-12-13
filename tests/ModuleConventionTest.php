@@ -13,6 +13,7 @@ use Kaly\Router\RouterInterface;
 use Kaly\Router\TrailingSlash;
 use Kaly\Tests\Support\HttpFactory;
 use Kaly\Tests\Support\RoutesAutoloadProbe;
+use LogicException;
 use Nyholm\Psr7\Uri;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -119,12 +120,14 @@ class ModuleConventionTest extends TestCase
         $this->assertStringContainsString("Colliding routes '/same'", $reported->getMessage());
     }
 
-    public function testDefinitionsAreLockedAfterTheConfig(): void
+    public function testConfigurationMethodsAreRefusedAfterFreeze(): void
     {
         $module = new Module(__DIR__ . '/modules/TestModule');
-        $module->loadConfig();
+        $module->freeze();
 
-        $this->assertTrue($module->definitions()->isLocked());
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('frozen');
+        $module->mount('frozen');
     }
 
     public function testAMountIsASingleCanonicalSegment(): void

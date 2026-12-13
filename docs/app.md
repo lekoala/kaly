@@ -152,7 +152,7 @@ middleware cannot see, and they are typed methods, not string ids:
 
 | Hook | Receives | Runs |
 | --- | --- | --- |
-| `configure()` | `Definitions` | once, after the modules and the framework defaults, before the lock |
+| `configure()` | `Definitions` | once, after the modules and the framework defaults, before the container snapshot |
 | `onBoot()` | `App` | once, when the app is booted |
 | `onError()` | `Throwable`, `HttpContext` | on generic errors (HTTP exceptions are expected and skipped) |
 | `onTerminate()` | `HttpContext` | at the end of every cycle, `$ctx->response()` is available |
@@ -509,7 +509,7 @@ Registration is eager, resolution is lazy, request behaviour is route aware. See
 All definitions provided by the module configs are merged, then the framework
 registrations and defaults (PSR-17 factories, router, logger...) are applied for
 whatever is still missing, then the `configure()` hooks run as the last explicit
-pass before the definitions are locked.
+pass before the container snapshots them.
 
 Keep component composition in its owning module. Use `configure()` for application
 integration and deliberate replacements, such as a different implementation in a
@@ -517,11 +517,11 @@ test or runtime. Both contribute to the same object graph; there is no separate
 configuration subsystem. See [Modules](modules.md#configphp) for ownership and
 [DI](di.md#constructor-values) for supplying environment values and scalars.
 
-The primitives are uniform: `set()`/`bind()` declare something new, `rebind()`
-intentionally replaces something that exists — a module service or a framework
-default alike, since everything exists by the time `configure()` runs.
-`set()` on an existing id throws a `DefinitionException`, and so does
-`rebind()` on an unknown one:
+The primitives are explicit: `instance()`, `factory()`, `bind()` and `alias()`
+declare something new, while `rebind()` intentionally replaces something that
+exists — a module service or a framework default alike, since everything exists
+by the time `configure()` runs. Registering an existing id throws a
+`DefinitionException`, and so does `rebind()` on an unknown one:
 
 ```php
 // a module config.php, or the framework defaults, already defined this id

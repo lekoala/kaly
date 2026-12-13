@@ -24,18 +24,18 @@ $value_is_not_leaked = 'test';
 
 // PSR-17 factories are discovered (nyholm/psr7 is installed)
 return static function (ModuleConfig $module, Definitions $di): void {
-    $di->bind(TestInterface::class, TestObject::class)->set(
-        RendererInterface::class,
-        new KalyTplRenderer(new ViewEngine(__DIR__ . '/templates')),
-    )->set(App::DEBUG_LOGGER, function (): FileLogger {
-        $script = $_SERVER['SCRIPT_NAME'] ?? '';
-        if (!is_string($script)) {
-            $script = '';
-        }
-        $pos = strpos($script, 'vendor' . DIRECTORY_SEPARATOR . 'bin');
-        $basePath = $pos === false ? '' : substr($script, 0, $pos);
-        return new FileLogger("{$basePath}/tests.log");
-    });
+    $di
+        ->bind(TestInterface::class, TestObject::class)
+        ->instance(RendererInterface::class, new KalyTplRenderer(new ViewEngine(__DIR__ . '/templates')))
+        ->factory(App::DEBUG_LOGGER, function (): FileLogger {
+            $script = $_SERVER['SCRIPT_NAME'] ?? '';
+            if (!is_string($script)) {
+                $script = '';
+            }
+            $pos = strpos($script, 'vendor' . DIRECTORY_SEPARATOR . 'bin');
+            $basePath = $pos === false ? '' : substr($script, 0, $pos);
+            return new FileLogger("{$basePath}/tests.log");
+        });
 
     // Local routes, below /test-module/
     $module->routes(function (Routes $routes): void {

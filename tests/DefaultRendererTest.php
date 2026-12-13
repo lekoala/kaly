@@ -140,7 +140,7 @@ final class DefaultRendererTest extends TestCase
         $app = $this->fixtureApp(['page.latte' => 'latte module'], configBody: <<<'PHP'
             $engine = new \Latte\Engine();
             $engine->setLoader(new \Latte\Loaders\FileLoader($module->paths()->base('latte-root')));
-            $di->set(RendererInterface::class, new \Kaly\View\Adapter\LatteRenderer($engine));
+            $di->instance(RendererInterface::class, new \Kaly\View\Adapter\LatteRenderer($engine));
             PHP);
 
         $response = $app->handle(new ServerRequest('GET', '/latte'));
@@ -155,7 +155,7 @@ final class DefaultRendererTest extends TestCase
         Fs::putFile($this->base . '/twig-root/page.twig', 'twig root');
         $app = $this->fixtureApp(['page.twig' => 'twig module'], configBody: <<<'PHP'
             $twig = new \Twig\Environment(new \Twig\Loader\FilesystemLoader($module->paths()->base('twig-root')));
-            $di->set(RendererInterface::class, new \Kaly\View\Adapter\TwigRenderer($twig));
+            $di->instance(RendererInterface::class, new \Kaly\View\Adapter\TwigRenderer($twig));
             PHP);
 
         $response = $app->handle(new ServerRequest('GET', '/twig'));
@@ -167,7 +167,7 @@ final class DefaultRendererTest extends TestCase
     public function testAnExplicitModuleRendererWinsOverTheDefault(): void
     {
         $app = $this->fixtureApp(['page.phtml' => 'module page'], configBody: <<<'PHP'
-            $di->set(RendererInterface::class, new StaticRenderer('custom page'));
+            $di->instance(RendererInterface::class, new StaticRenderer('custom page'));
             PHP);
 
         $response = $app->handle(new ServerRequest('GET', '/page'));
@@ -180,7 +180,7 @@ final class DefaultRendererTest extends TestCase
         Fs::ensureDir($this->base . '/custom-templates');
         Fs::putFile($this->base . '/custom-templates/page.phtml', 'shared page');
         $app = $this->fixtureApp([], configBody: <<<'PHP'
-            $di->set(RendererInterface::class, new KalyTplRenderer(new ViewEngine($module->paths()->base('custom-templates'))));
+            $di->instance(RendererInterface::class, new KalyTplRenderer(new ViewEngine($module->paths()->base('custom-templates'))));
             PHP);
 
         $response = $app->handle(new ServerRequest('GET', '/page'));
@@ -193,7 +193,7 @@ final class DefaultRendererTest extends TestCase
     {
         $app = $this->fixtureApp(['page.phtml' => 'module page']);
         $app->configure(static function (Definitions $di): void {
-            $di->set(RendererInterface::class, new StaticRenderer('hook page'));
+            $di->instance(RendererInterface::class, new StaticRenderer('hook page'));
         });
 
         $response = $app->handle(new ServerRequest('GET', '/page'));
@@ -233,7 +233,7 @@ final class DefaultRendererTest extends TestCase
     {
         Fs::ensureDir($this->base . '/custom-templates');
         $app = $this->fixtureApp(['page.phtml' => '<?= $engineSource ?>'], configBody: <<<'PHP'
-            $di->set(
+            $di->factory(
                 ViewEngine::class,
                 static fn(): ViewEngine => (new ViewEngine($module->paths()->base('custom-templates')))
                     ->addGlobal('engineSource', 'explicit engine'),
@@ -256,7 +256,7 @@ final class DefaultRendererTest extends TestCase
             $di->callback(ViewEngine::class, static function () use ($state): void {
                 $state->configured = true;
             });
-            $di->set(RequestHandlerInterface::class, new class implements RequestHandlerInterface {
+            $di->instance(RequestHandlerInterface::class, new class implements RequestHandlerInterface {
                 public function handle(ServerRequestInterface $request): ResponseInterface
                 {
                     return new Response();
@@ -281,7 +281,7 @@ final class DefaultRendererTest extends TestCase
             }
         };
         $app->configure(static function (Definitions $di) use ($errorView): void {
-            $di->set(ErrorViewInterface::class, $errorView);
+            $di->instance(ErrorViewInterface::class, $errorView);
         });
 
         $response = $app->handle((new ServerRequest('GET', '/missing'))->withHeader('Accept', 'text/html'));
@@ -301,7 +301,7 @@ final class DefaultRendererTest extends TestCase
             }
         };
         $app->configure(static function (Definitions $di) use ($errorView): void {
-            $di->set(ErrorViewInterface::class, $errorView);
+            $di->instance(ErrorViewInterface::class, $errorView);
         });
 
         $response = $app->handle((new ServerRequest('GET', '/other/fail'))->withHeader('Accept', 'text/html'));

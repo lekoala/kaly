@@ -19,7 +19,7 @@ $engine = new SymfonyEngine('en');
 $engine->addLoader('php', new PhpFileLoader());
 $engine->addResource('php', __DIR__ . '/lang/messages.en.php', 'en');
 
-$definitions->set(TranslatorInterface::class, new SymfonyTranslator($engine));
+$definitions->instance(TranslatorInterface::class, new SymfonyTranslator($engine));
 ```
 
 Locale selection stays Kaly's (`LocaleResolver`, `RouteLocale`), per-render

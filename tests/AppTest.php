@@ -173,7 +173,7 @@ class AppTest extends TestCase
         $fast = new PasswordHasher(PASSWORD_BCRYPT, ['cost' => 4]);
         $app = App::create(__DIR__ . '/data/apps/logs')
             ->configure(static function (Definitions $di): void {
-                $di->set(PasswordHasher::class, new PasswordHasher());
+                $di->instance(PasswordHasher::class, new PasswordHasher());
             })
             ->configure(static function (Definitions $di) use ($fast): void {
                 $di->rebind(PasswordHasher::class, $fast);
