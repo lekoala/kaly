@@ -46,7 +46,9 @@ The witness application confirms, it does not promote: if it touches an
 `@internal` or experimental symbol, that is a friction to resolve, not a reason
 to promise the symbol. A witness may be an existing application; it does not have
 to be a project built for Kaly. The 1.0 surface is extracted from these three
-sources, then reviewed. See the [inventory](#inventory-v0) for the current state.
+sources, then reviewed. The snapshot records the current state; see the
+[public API boundary note](design/public-api-boundaries.md) for the review
+conclusions.
 
 ## Public API snapshot
 
