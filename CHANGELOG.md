@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.20.0 - 2026-12-13
 
 - **Breaking:** `lekoala/kaly-di` is updated to `^0.7`: registrations are
   explicit (`instance()`, `factory()`, `bind()` and `alias()`), framework
