@@ -518,15 +518,17 @@ configuration subsystem. See [Modules](modules.md#configphp) for ownership and
 [DI](di.md#constructor-values) for supplying environment values and scalars.
 
 The primitives are explicit: `instance()`, `factory()`, `bind()` and `alias()`
-declare something new, while `rebind()` intentionally replaces something that
-exists — a module service or a framework default alike, since everything exists
-by the time `configure()` runs. Registering an existing id throws a
-`DefinitionException`, and so does `rebind()` on an unknown one:
+declare something new, while `rebind()` intentionally replaces an existing
+definition — a module service or a framework default alike, since everything
+exists by the time `configure()` runs. Aliases are not replaceable definitions:
+remove the id before re-registering it. Registering an existing id throws a
+`DefinitionException`, and so does `rebind()` on an unknown one or on an alias:
 
 ```php
 // a module config.php, or the framework defaults, already defined this id
 $app->configure(static function (Definitions $di) use ($logger): void {
-    $di->rebind(App::DEBUG_LOGGER, $logger);
+    $di->remove(App::DEBUG_LOGGER);
+    $di->instance(App::DEBUG_LOGGER, $logger);
 });
 ```
 

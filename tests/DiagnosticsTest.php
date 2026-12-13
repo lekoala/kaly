@@ -286,6 +286,21 @@ class DiagnosticsTest extends TestCase
         $this->assertSame($app->container()->get(LoggerInterface::class), $app->container()->get(App::DEBUG_LOGGER));
     }
 
+    public function testAnAliasedDebugLoggerIsReplacedAfterRemoval(): void
+    {
+        $replacement = new \Psr\Log\NullLogger();
+        $app = $this->app([
+            'Shop' => '$di->instance(\\Psr\\Log\\LoggerInterface::class, new \\Psr\\Log\\NullLogger());',
+        ]);
+        $app->configure(static function (\Kaly\Di\Definitions $di) use ($replacement): void {
+            $di->remove(App::DEBUG_LOGGER);
+            $di->instance(App::DEBUG_LOGGER, $replacement);
+        });
+        $app->boot();
+
+        $this->assertSame($replacement, $app->container()->get(App::DEBUG_LOGGER));
+    }
+
     public function testAParameterMergeConflictNamesItsTargetAndBothModules(): void
     {
         $app = $this->app([

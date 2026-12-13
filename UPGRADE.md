@@ -44,6 +44,11 @@ Definitions are no longer locked. A container snapshots them when it is
 constructed; Kaly creates that snapshot once during boot. `Module::freeze()`
 and `Registry::lock()` are unchanged lifecycle guarantees.
 
+When a module owns `LoggerInterface`, Kaly now exposes `App::DEBUG_LOGGER` as an
+alias of that logger. `rebind()` only replaces definitions, not aliases: replace
+the debug logger explicitly with `remove()` followed by `instance()` or
+`factory()`.
+
 Routing now relies on the precise reflection contract of kaly-di 0.7: a union
 with several object candidates, an intersection, or a DNF union containing an
 intersection is ambiguous. Such an action parameter is rejected as a routing
