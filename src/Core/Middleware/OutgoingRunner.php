@@ -6,6 +6,7 @@ namespace Kaly\Core\Middleware;
 
 use Closure;
 use Kaly\Core\HttpContext;
+use Kaly\Core\HttpCycle;
 use LogicException;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -42,6 +43,8 @@ use Throwable;
  *
  * An `always` middleware never breaks a response: if it throws, the failure
  * is reported and the response it received goes on unchanged.
+ *
+ * @internal Built by App/Kernel to execute the outgoing band; applications use the registry facades
  */
 final class OutgoingRunner
 {
@@ -50,7 +53,7 @@ final class OutgoingRunner
     /**
      * @param ContainerInterface|null $container Used to resolve outgoing middleware class strings
      * @param Registry|null $registry The shared configuration, a private one is created if omitted
-     * @param (Closure(\Throwable, HttpContext): void)|null $report Receives the failures of `always` middlewares
+     * @param (Closure(\Throwable, HttpCycle): void)|null $report Receives the failures of `always` middlewares
      */
     public function __construct(
         protected ?ContainerInterface $container = null,
@@ -101,7 +104,7 @@ final class OutgoingRunner
      * @param bool $recovering Only run the `always` middlewares (the kernel
      *   recovers from a failed phase)
      */
-    public function process(ResponseInterface $response, HttpContext $ctx, bool $recovering = false): ResponseInterface
+    public function process(ResponseInterface $response, HttpCycle $ctx, bool $recovering = false): ResponseInterface
     {
         $current = $response;
 
@@ -126,7 +129,7 @@ final class OutgoingRunner
         return $current;
     }
 
-    private function step(Entry $entry, ResponseInterface $response, HttpContext $ctx): ResponseInterface
+    private function step(Entry $entry, ResponseInterface $response, HttpCycle $ctx): ResponseInterface
     {
         if (!$this->shouldRun($entry->condition, $response, $ctx)) {
             return $response;

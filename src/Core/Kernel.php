@@ -60,13 +60,7 @@ final class Kernel implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $ctx = new HttpContext(
-            $request,
-            $this->sessionProvider,
-            $this->cookiePolicy,
-            $this->profiling ? new Profile() : null,
-            $this->clock,
-        );
+        $ctx = new HttpCycle($request, $this->sessionProvider, $this->cookiePolicy, $this->profiling ? new Profile() : null, $this->clock);
         $ctx->bind($request);
 
         try {
@@ -78,7 +72,7 @@ final class Kernel implements RequestHandlerInterface
         }
     }
 
-    private function handleContext(HttpContext $ctx, bool $isHead): ResponseInterface
+    private function handleContext(HttpCycle $ctx, bool $isHead): ResponseInterface
     {
         $start = $ctx->profile() !== null ? hrtime(true) : null;
         try {
@@ -105,7 +99,7 @@ final class Kernel implements RequestHandlerInterface
         return $response;
     }
 
-    private function produceResponse(HttpContext $ctx): ResponseInterface
+    private function produceResponse(HttpCycle $ctx): ResponseInterface
     {
         // First boundary: produce a response, from the happy path or from an
         // exception escaping the request pipeline.
@@ -154,7 +148,7 @@ final class Kernel implements RequestHandlerInterface
     /**
      * Convert an exception into a response, reporting generic errors.
      */
-    private function handleException(Throwable $ex, HttpContext $ctx): ResponseInterface
+    private function handleException(Throwable $ex, HttpCycle $ctx): ResponseInterface
     {
         $this->hooks->error($ex, $ctx);
 

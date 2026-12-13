@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaly\Tests;
 
 use Kaly\Core\HttpContext;
+use Kaly\Core\HttpCycle;
 use Kaly\Core\Middleware\Runner;
 use Kaly\Di\Container;
 use Kaly\Di\Definitions;
@@ -43,7 +44,7 @@ class RunnerTest extends TestCase
 
     public function testHandleHonorsItsRequestEvenWithAnAttachedContext(): void
     {
-        $ctx = new HttpContext(new ServerRequest('GET', '/'));
+        $ctx = new HttpCycle(new ServerRequest('GET', '/'));
         $given = (new ServerRequest('GET', '/'))
             ->withAttribute(HttpContext::ATTRIBUTE, $ctx)
             ->withHeader('X-Given', 'yes');

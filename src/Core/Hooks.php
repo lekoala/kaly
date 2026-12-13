@@ -67,7 +67,7 @@ final class Hooks
      * Report a generic error. HTTP exceptions are expected outcomes, not
      * errors, and are never reported.
      */
-    public function error(Throwable $ex, HttpContext $ctx): void
+    public function error(Throwable $ex, HttpCycle $ctx): void
     {
         if ($ex instanceof HttpExceptionInterface) {
             return;
@@ -82,7 +82,7 @@ final class Hooks
         }
     }
 
-    public function terminate(HttpContext $ctx): void
+    public function terminate(HttpCycle $ctx): void
     {
         foreach ($this->terminate as $hook) {
             try {

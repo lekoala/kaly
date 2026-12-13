@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaly\Tests;
 
 use Kaly\Core\HttpContext;
+use Kaly\Core\HttpCycle;
 use Kaly\Core\Middleware\Band;
 use Kaly\Core\Middleware\OutgoingInterface;
 use Kaly\Core\Middleware\OutgoingRunner;
@@ -46,9 +47,9 @@ class OutgoingRunnerTest extends TestCase
         };
     }
 
-    private function context(): HttpContext
+    private function context(): HttpCycle
     {
-        return new HttpContext(new ServerRequest('GET', '/'));
+        return new HttpCycle(new ServerRequest('GET', '/'));
     }
 
     public function testOutgoingsRunByPriorityAndRegistrationOrder(): void

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Kaly\Tests;
 
-use Kaly\Core\HttpContext;
+use Kaly\Core\HttpCycle;
 use Kaly\Core\RequestDispatcher;
 use Kaly\Core\RoutingHandler;
 use Kaly\Core\ViewResponder;
@@ -82,7 +82,7 @@ class RequestDispatcherTest extends TestCase
         if ($acceptLanguage !== null) {
             $request = $request->withHeader('Accept-Language', $acceptLanguage);
         }
-        $ctx = new HttpContext($request);
+        $ctx = new HttpCycle($request);
         return $handler->handle($ctx->bind($request));
     }
 

@@ -7,6 +7,7 @@ namespace Kaly\Core\Middleware;
 use Closure;
 use InvalidArgumentException;
 use Kaly\Core\HttpContext;
+use Kaly\Core\HttpCycle;
 use LogicException;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -145,7 +146,7 @@ final class Runner implements RequestHandlerInterface
      */
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $ctx = HttpContext::tryFrom($request) ?? new HttpContext($request);
+        $ctx = HttpCycle::forRequest($request);
 
         // We start processing at the first middleware (index 0).
         // If the band is empty, the final handler is called directly.
@@ -159,7 +160,7 @@ final class Runner implements RequestHandlerInterface
      *
      * @param list<Entry> $entries Snapshot for this band execution, kept across suspensions
      */
-    private function processNext(ServerRequestInterface $request, int $index, array $entries, HttpContext $ctx): ResponseInterface
+    private function processNext(ServerRequestInterface $request, int $index, array $entries, HttpCycle $ctx): ResponseInterface
     {
         // Always reattach our context: a third party middleware is free to
         // hand over a brand new request object, the cycle must survive it.

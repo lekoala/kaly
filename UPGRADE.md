@@ -4,6 +4,31 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## Unreleased: HTTP cycle piloting leaves `HttpContext`
+
+`Kaly\Core\HttpContext` is now strictly the application-facing request
+contract. The framework pilots the same object through the internal
+`Kaly\Core\HttpCycle` subtype instead of exposing cycle mutation methods on
+the type injected into controllers, middlewares and hooks.
+
+These operations are no longer part of the `HttpContext` contract: `bind()`,
+`useRoute()`, `useRouter()`, `complete()`, `commit()`, `closeSession()`,
+`markMiddleware()` and `addCallbackError()`. Most were already documented as
+internal; `bind()` was not. Application code should retrieve the context with
+`HttpContext::from($request)` or `tryFrom()` and let the pipeline maintain it.
+`useLocale()` and `useSession()` remain application operations.
+
+Runtime behavior is unchanged for normal requests: the object attached to the
+request is still the same context instance, direct `HttpContext` injection is
+preserved, and no state is duplicated. Code that manually constructed and
+bound pipeline contexts must instead exercise the routing pipeline or the
+application test client. Unit tests that only need application state can still
+construct `HttpContext` directly; framework internals use `HttpCycle`.
+
+As a consequence of the subtype extraction, `HttpContext` is no longer
+`final`. It is not an extension point: the protected state required by the
+cycle is internal framework plumbing.
+
 ## Unreleased: routing and middleware plumbing is internal
 
 Several mechanisms exposed incidentally by the public API are now internal or
@@ -20,6 +45,9 @@ private so the stable surface matches the supported extension points:
 - `Registry::add()` is private. Register middleware through the typed facades
   `incoming()`, `routed()` and `outgoing()`. `band()`, `lock()` and `toArray()`
   are framework plumbing; `clear()` and `has()` remain application operations.
+- `Middleware\OutgoingRunner` is internal pipeline machinery. Applications
+  configure outgoing middleware through `App::middleware()` and do not compose
+  this runner directly.
 
 Runtime behavior is unchanged. Code that only uses documented configuration
 and routing entry points does not need any migration.

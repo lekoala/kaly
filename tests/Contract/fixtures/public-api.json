@@ -301,16 +301,12 @@
     },
     "Kaly\\Core\\HttpContext": {
         "kind": "class",
-        "modifiers": [
-            "final"
-        ],
         "constants": {
             "ATTRIBUTE": "public const ATTRIBUTE = 'Kaly\\\\Core\\\\HttpContext'"
         },
         "methods": {
             "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request, ?Kaly\\Http\\Session\\SessionProviderInterface $sessionProvider = null, ?Kaly\\Http\\Cookie\\CookiePolicy $cookiePolicy = null, ?Kaly\\Debug\\Profile $profile = null, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
             "auth": "public function auth(): Kaly\\Auth\\Authentication",
-            "bind": "public function bind(Psr\\Http\\Message\\ServerRequestInterface $request): Psr\\Http\\Message\\ServerRequestInterface",
             "callbackErrors": "public function callbackErrors(): array // @return list<Throwable>",
             "clientIp": "public function clientIp(): string",
             "cookies": "public function cookies(): Kaly\\Http\\Cookie\\Cookies",
@@ -379,16 +375,6 @@
         "extends": [],
         "methods": {
             "process": "abstract public function process(Psr\\Http\\Message\\ResponseInterface $response, Kaly\\Core\\HttpContext $ctx): Psr\\Http\\Message\\ResponseInterface"
-        }
-    },
-    "Kaly\\Core\\Middleware\\OutgoingRunner": {
-        "kind": "class",
-        "modifiers": [
-            "final"
-        ],
-        "methods": {
-            "__construct": "public function __construct(?Psr\\Container\\ContainerInterface $container = null, ?Kaly\\Core\\Middleware\\Registry $registry = null, ?Closure $report = null)",
-            "process": "public function process(Psr\\Http\\Message\\ResponseInterface $response, Kaly\\Core\\HttpContext $ctx, bool $recovering = false): Psr\\Http\\Message\\ResponseInterface"
         }
     },
     "Kaly\\Core\\Middleware\\Registry": {

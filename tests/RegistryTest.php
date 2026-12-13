@@ -6,6 +6,7 @@ namespace Kaly\Tests;
 
 use Fiber;
 use Kaly\Core\HttpContext;
+use Kaly\Core\HttpCycle;
 use Kaly\Core\Middleware\Band;
 use Kaly\Core\Middleware\Registry;
 use Kaly\Core\Middleware\Runner;
@@ -163,7 +164,7 @@ class RegistryTest extends TestCase
         $runner = new Runner(static fn(): ResponseInterface => new Response(204), null, $registry, Band::Incoming);
 
         $request = new ServerRequest('GET', '/');
-        $ctx = new HttpContext($request);
+        $ctx = new HttpCycle($request);
         $response = $runner->handle($ctx->bind($request));
 
         $this->assertSame([TestMiddleware::class], $ctx->middlewares());
@@ -194,7 +195,7 @@ class RegistryTest extends TestCase
         );
 
         $request = new ServerRequest('GET', '/');
-        $ctx = new HttpContext($request);
+        $ctx = new HttpCycle($request);
         $response = $runner->handle($ctx->bind($request));
 
         $this->assertSame('/rebuilt', (string) $response->getBody());

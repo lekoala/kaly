@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaly\Tests;
 
 use Kaly\Core\HttpContext;
+use Kaly\Core\HttpCycle;
 use Kaly\Router\Route;
 use Kaly\Router\Router;
 use Kaly\Router\Routes;
@@ -41,7 +42,7 @@ class ContextualUrlsTest extends TestCase
     private function ctx(string $locale): HttpContext
     {
         $router = $this->router();
-        $ctx = new HttpContext(HttpFactory::createRequestFromGlobals()->withUri(new Uri('/')));
+        $ctx = new HttpCycle(HttpFactory::createRequestFromGlobals()->withUri(new Uri('/')));
         $ctx->useRouter($router);
         $ctx->useLocale($locale);
         return $ctx;

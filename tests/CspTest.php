@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaly\Tests;
 
 use Kaly\Core\HttpContext;
+use Kaly\Core\HttpCycle;
 use Kaly\Core\RequestDispatcher;
 use Kaly\Core\RoutingHandler;
 use Kaly\Core\ViewResponder;
@@ -81,7 +82,7 @@ class CspTest extends TestCase
         );
         $routing = new RoutingHandler($router, new LocaleResolver('en', ['en']), $dispatcher);
 
-        $ctx = new HttpContext(new ServerRequest('GET', '/'));
+        $ctx = new HttpCycle(new ServerRequest('GET', '/'));
         $response = $routing->handle($ctx->bind(new ServerRequest('GET', '/')));
 
         $this->assertSame(200, $response->getStatusCode());
