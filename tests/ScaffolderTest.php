@@ -51,6 +51,13 @@ class ScaffolderTest extends TestCase
         $this->assertArrayNotHasKey('scripts', $composer);
         $this->assertArrayNotHasKey('scripts-descriptions', $composer);
         $this->assertStringContainsString("\$module->mount('/')", Fs::getFile($this->dir . '/modules/App/config.php'));
+        $this->assertSame(
+            [
+                'php -S 127.0.0.1:8000 -t public public/index.php',
+                'Edit modules/App/src/Controller/IndexController.php to change the home page',
+            ],
+            $plan->nextSteps,
+        );
 
         $this->assertSame([], $scaffolder->planInit()->operations);
     }
@@ -158,6 +165,39 @@ class ScaffolderTest extends TestCase
         $this->assertFileDoesNotExist($this->dir . '/bin/db-seed.php');
     }
 
+    public function testScaffolderCliPrintsNextStepsAfterSuccessfulGeneration(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+        $kaly = dirname(__DIR__) . '/bin/kaly';
+
+        [$exit, $stdout, $stderr] = $this->php([$kaly, 'init'], $this->dir);
+        $this->assertSame(0, $exit, $stderr);
+        $this->assertStringContainsString("Next steps:\n", $stdout);
+        $this->assertStringContainsString('php -S 127.0.0.1:8000 -t public public/index.php', $stdout);
+        $this->assertStringContainsString('Edit modules/App/src/Controller/IndexController.php to change the home page', $stdout);
+
+        [$exit, $stdout, $stderr] = $this->php([$kaly, 'make:module', 'content-hub'], $this->dir);
+        $this->assertSame(0, $exit, $stderr);
+        $this->assertStringContainsString('Edit modules/content-hub/src/Controller/IndexController.php', $stdout);
+        $this->assertStringContainsString('It answers GET /content-hub by convention', $stdout);
+
+        [$exit, $stdout, $stderr] = $this->php([$kaly, 'make:script', 'db:seed'], $this->dir);
+        $this->assertSame(0, $exit, $stderr);
+        $this->assertStringContainsString('php bin/db-seed.php --help', $stdout);
+        $this->assertStringContainsString("php bin/db-seed.php\n", $stdout);
+    }
+
+    public function testScaffolderCliDryRunDoesNotPrintNextSteps(): void
+    {
+        $this->writeComposer(['name' => 'test/app']);
+
+        [$exit, $stdout, $stderr] = $this->php([dirname(__DIR__) . '/bin/kaly', 'init', '--dry-run'], $this->dir);
+
+        $this->assertSame(0, $exit, $stderr);
+        $this->assertStringContainsString('Would create bootstrap.php', $stdout);
+        $this->assertStringNotContainsString('Next steps:', $stdout);
+    }
+
     public function testScaffolderCliRejectsOptionsOtherCommandsDoNotAccept(): void
     {
         [$exit, $stdout, $stderr] = $this->php([dirname(__DIR__) . '/bin/kaly', 'init', '--description', 'Custom'], $this->dir);
@@ -178,10 +218,19 @@ class ScaffolderTest extends TestCase
 
         $config = Fs::getFile($this->dir . '/modules/Blog/config.php');
         $controller = Fs::getFile($this->dir . '/modules/Blog/src/Controller/IndexController.php');
-        $this->assertStringContainsString('return static function (Module $module, Definitions $di): void', $config);
+        $this->assertStringContainsString('return static function (): void', $config);
+        $this->assertStringNotContainsString('Definitions', $config);
         $this->assertStringContainsString('namespace Blog\Controller;', $controller);
+        $this->assertStringContainsString('GET /blog reaches this method by convention', $controller);
         $this->assertStringContainsString("return 'Blog';", $controller);
         $this->assertSame('modules/Blog/src/', $this->composerValue(['autoload', 'psr-4', 'Blog\\']));
+        $this->assertSame(
+            [
+                'Edit modules/Blog/src/Controller/IndexController.php',
+                'It answers GET /blog by convention',
+            ],
+            $scaffolder->planModule('Blog')->nextSteps,
+        );
         $this->assertSame([], $scaffolder->planModule('Blog')->operations);
     }
 
@@ -194,6 +243,7 @@ class ScaffolderTest extends TestCase
 
         $controller = Fs::getFile($this->dir . '/modules/content-hub/src/Controller/IndexController.php');
         $this->assertStringContainsString('namespace ContentHub\Controller;', $controller);
+        $this->assertStringContainsString('GET /content-hub reaches this method by convention', $controller);
         $this->assertSame('modules/content-hub/src/', $this->composerValue(['autoload', 'psr-4', 'ContentHub\\']));
     }
 
@@ -220,8 +270,17 @@ class ScaffolderTest extends TestCase
         $this->assertStringContainsString('Populate the database with demo content', $script);
         $this->assertStringContainsString('/** @var \\Kaly\\Core\\App $app */', $script);
         $this->assertStringContainsString('Args::cli($argv, description:', $script);
+        $this->assertStringNotContainsString('$args = Args::cli', $script);
+        $this->assertStringNotContainsString('Your script goes here', $script);
         $this->assertStringNotContainsString('Args::parse(', $script);
         $this->assertStringNotContainsString('use Kaly\\Ex;', $script);
+        $this->assertSame(
+            [
+                'php bin/db-seed.php --help',
+                'php bin/db-seed.php',
+            ],
+            $scaffolder->planScript('db:seed', 'Populate the database with demo content')->nextSteps,
+        );
         [$lintExit, $lintOutput, $lintError] = $this->php(['-l', $scriptFile]);
         $this->assertSame(0, $lintExit, $lintOutput . $lintError);
         $this->assertSame($composer, Fs::getFile($this->dir . '/composer.json'));

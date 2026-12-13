@@ -6,10 +6,9 @@ namespace App\Controller;
 
 final class IndexController
 {
-    /**
-     * Actions can return HTML, JSON data, a View,
-     * a JsonResult or a PSR-7 response.
-     */
+    // GET / reaches this method by convention.
+    // Constructor dependencies are injected; action parameters come from the URL.
+    // See vendor/lekoala/kaly/docs/routing.md.
     public function index(): string
     {
         return 'Hello, Kaly!';

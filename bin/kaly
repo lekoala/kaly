@@ -127,6 +127,12 @@ try {
     foreach ($notes as $note) {
         fwrite(STDOUT, $note . "\n");
     }
+    if (!$dryRun && $plan->nextSteps !== []) {
+        fwrite(STDOUT, "Next steps:\n");
+        foreach ($plan->nextSteps as $step) {
+            fwrite(STDOUT, '  ' . $step . "\n");
+        }
+    }
 } catch (Ex $e) {
     fwrite(STDERR, $e->getMessage() . "\n");
     exit(1);

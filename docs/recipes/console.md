@@ -44,7 +44,9 @@ php -S 127.0.0.1:8000 -t public public/index.php
 ## Generated script shape
 
 The generated file is deliberately small and editable. One `Args::cli()` call is
-the program boundary; only valid input reaches the application bootstrap:
+the program boundary; only valid input reaches the application bootstrap. The
+generated script declares no input beyond `--help`, so it does not assign the
+returned values. Assign them to `$args` when the contract grows:
 
 ```php
 <?php
@@ -55,13 +57,11 @@ use Kaly\Util\Args;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
-$args = Args::cli($argv, description: 'Populate the database with demo content');
+Args::cli($argv, description: 'Populate the database with demo content');
 
 /** @var \Kaly\Core\App $app */
 $app = require dirname(__DIR__) . '/bootstrap.php';
 $app->boot();
-
-// Your script goes here.
 ```
 
 Help is therefore available before construction and boot. It still works when
