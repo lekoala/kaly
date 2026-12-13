@@ -105,7 +105,7 @@ use Psr\Log\LoggerInterface;
 
 $app = App::create(dirname(__DIR__));
 $app->configure(function (Definitions $definitions) use ($app): void {
-    $definitions->rebind(LoggerInterface::class, new FileLogger($app->paths()->base . '/app.log'));
+    $definitions->rebind(LoggerInterface::class, new FileLogger($app->paths()->base('app.log')));
 });
 ```
 

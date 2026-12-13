@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Kaly\Core;
 
-use Kaly\Di\Reflection;
 use Kaly\Util\Fs;
 
 /**
@@ -19,6 +18,9 @@ use Kaly\Util\Fs;
  *   temp/        caches and other disposable runtime files
  *     logs/      disposable runtime logs
  * ```
+ *
+ * This object builds paths but does not create them, except through the
+ * explicitly named `ensureAll()`.
  */
 final readonly class Paths
 {
@@ -28,7 +30,7 @@ final readonly class Paths
     public const RESOURCES = 'resources';
     public const DATA = 'data';
 
-    public string $base;
+    private string $base;
 
     public function __construct(string $base)
     {
@@ -43,41 +45,57 @@ final readonly class Paths
         return Fs::join($this->base, ...$segments);
     }
 
+    /**
+     * The directory containing the application modules.
+     */
     public function modules(string ...$segments): string
     {
         return Fs::join($this->base, self::MODULES, ...$segments);
     }
 
+    /**
+     * The web document root exposed by the HTTP server.
+     */
     public function public(string ...$segments): string
     {
         return Fs::join($this->base, self::PUBLIC, ...$segments);
     }
 
+    /**
+     * Non-public files provided by the application, such as translations.
+     */
     public function resources(string ...$segments): string
     {
         return Fs::join($this->base, self::RESOURCES, ...$segments);
     }
 
     /**
-     * Persistent data produced by the application
+     * Persistent data produced by the application, such as SQLite databases.
      */
     public function data(string ...$segments): string
     {
         return Fs::join($this->base, self::DATA, ...$segments);
     }
 
+    /**
+     * Browser-ready asset sources of the application, before publication.
+     */
     public function assets(string ...$segments): string
     {
         return Fs::join($this->base, 'assets', ...$segments);
     }
 
+    /**
+     * Disposable runtime data such as caches and locks; create a subdirectory
+     * with `Fs::ensureDir()` when a service requires it to exist.
+     */
     public function temp(string ...$segments): string
     {
         return Fs::join($this->base, self::TEMP, ...$segments);
     }
 
     /**
-     * The disposable runtime logs folder
+     * Disposable runtime logs below the temp directory.
      */
     public function logs(string ...$segments): string
     {
@@ -85,17 +103,8 @@ final readonly class Paths
     }
 
     /**
-     * A dedicated temp folder, created if needed
-     */
-    public function tempFor(string|object $name): string
-    {
-        $dir = Fs::join($this->temp(), strtolower(Reflection::getShortClassName($name)));
-        Fs::ensureDir($dir);
-        return $dir;
-    }
-
-    /**
-     * Create the conventional directories (useful in development)
+     * Create the conventional directories, useful in development.
+     * This is the deliberate filesystem operation of an otherwise pure path builder.
      */
     public function ensureAll(): void
     {

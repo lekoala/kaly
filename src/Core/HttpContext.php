@@ -25,10 +25,11 @@ use Throwable;
 /**
  * The request scoped state of the application.
  *
- * PSR-7/15 remain the interop boundary, but what a request has established
+ * PSR-7/15 remain the interop boundary, but what the HTTP cycle establishes
  * lives here instead of being probed from request attributes. There is a
- * single kaly request attribute, the context itself, and everything else lives
- * inside it.
+ * single kaly request attribute, the context itself. The context is not a
+ * generic application-state bag: domain state belongs in explicit services and
+ * typed values.
  *
  * State is established once and read through strict accessors: behind the
  * routing step `route()`, `locale()` and the contextual `url()`/`urlFor()`

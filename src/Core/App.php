@@ -160,8 +160,8 @@ final class App implements RequestHandlerInterface
         $this->assetContributions = new AssetSources();
 
         if ($loadEnv && !Env::getBool(self::IGNORE_DOT_ENV)) {
-            $local = $this->paths->base . '/.env.local';
-            $default = $this->paths->base . '/.env';
+            $local = $this->paths->base('.env.local');
+            $default = $this->paths->base('.env');
 
             if (is_file($local)) {
                 Env::load($local);
@@ -488,6 +488,13 @@ final class App implements RequestHandlerInterface
         $this->container()->get(ResponseEmitterInterface::class)->emit($response);
     }
 
+    /**
+     * Restore the PHP error-handling globals owned by boot().
+     *
+     * Useful in tests and long-lived worker runtimes that boot several
+     * applications in one process; a PHP request that is ending needs no
+     * explicit shutdown.
+     */
     public function shutdown(): void
     {
         if ($this->manageErrorHandling) {
@@ -540,7 +547,7 @@ final class App implements RequestHandlerInterface
      */
     public function composerInfo(): array
     {
-        $filename = $this->paths->base . '/composer.json';
+        $filename = $this->paths->base('composer.json');
         if (!is_file($filename)) {
             return [];
         }
@@ -849,7 +856,7 @@ final class App implements RequestHandlerInterface
 
             // If not configured in composer, autoload files in module
             $srcDir = $module->srcDir();
-            $relativeDir = Fs::dir(Fs::relativePath($this->paths->base, $srcDir));
+            $relativeDir = Fs::dir(Fs::relativePath($this->paths->base(), $srcDir));
             if (!isset($psr4Paths[$relativeDir]) && is_dir($srcDir)) {
                 $module->autoloadFiles();
             }

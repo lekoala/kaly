@@ -30,14 +30,18 @@ request, task and command:
 ```php
 use Kaly\Core\App;
 use Kaly\Di\Definitions;
+use Kaly\Util\Fs;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\Store\FlockStore;
 
 $app = App::create(dirname(__DIR__));
 $app->configure(function (Definitions $definitions) use ($app): void {
-    $definitions->set(LockFactory::class, static fn(): LockFactory => new LockFactory(
-        new FlockStore($app->paths()->tempFor('locks')),
-    ));
+    $definitions->set(LockFactory::class, static function () use ($app): LockFactory {
+        $dir = $app->paths()->temp('locks');
+        Fs::ensureDir($dir);
+
+        return new LockFactory(new FlockStore($dir));
+    });
 });
 ```
 

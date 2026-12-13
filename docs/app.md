@@ -96,8 +96,9 @@ The non-public content directories have distinct lifetimes:
 
 Infrastructure services receive `Paths` by constructor. A module `config.php`
 runs before the container binding exists, so it reads the same object through
-`$module->paths()` instead. The public `$paths->base` property remains available;
-prefer the methods when joining segments.
+`$module->paths()` instead. `Paths` only builds paths: use `Paths::ensureAll()`
+for the conventional directories or `Fs::ensureDir()` at the call site when a
+specific directory must exist.
 
 ## PHP error handling
 

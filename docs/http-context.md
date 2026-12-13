@@ -126,8 +126,10 @@ public function index(): string
 }
 ```
 
-> Request attributes are not meant to be used as a general application storage
-> anymore. Keep a single kaly attribute, the context, and put the rest inside it.
+> Request attributes are not meant to be used as general application storage.
+> Kaly keeps a single framework attribute, the context. The context itself is
+> not a generic bag either: it carries the state of the HTTP cycle, while domain
+> state belongs in explicit services and typed values.
 
 ## Request and response
 

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Breaking:** `Paths::$base` is private and `base()` is the single base-path
+  contract, removing the duplicate property/method completion surface. `Paths::tempFor()`
+  is removed in favor of `temp($name)` plus explicit `Fs::ensureDir()` when the
+  directory must exist, keeping path construction separate from filesystem side
+  effects. See [the migration guide](UPGRADE.md).
 - **Breaking:** convention routing now diagnoses object-typed action parameters
   before consuming URL segments. A required service or context parameter no
   longer becomes a misleading missing-segment `404`; the programming error is
@@ -33,7 +38,7 @@
 - Modules loaded by an `App` expose their application paths through
   `Module::paths()`. `Paths` gains `base()` and optional path segments on its
   directory methods (`data('blog.sqlite')`, `temp('cache')`,
-  `resources('lang', 'fr.json')`) while keeping the public `$base` property.
+  `resources('lang', 'fr.json')`).
   `Module::dir()`, `srcDir()`, `templatesDir()` and `assetsDir()` accept the
   same optional path segments for module-local files.
 - `vendor/bin/kaly` now provides development-only scaffolding: `init` creates a
