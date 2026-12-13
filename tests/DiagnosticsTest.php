@@ -93,7 +93,7 @@ class DiagnosticsTest extends TestCase
             Fs::ensureDir("{$this->dir}/modules/{$name}");
             file_put_contents(
                 "{$this->dir}/modules/{$name}/config.php",
-                "<?php\nreturn static function (Kaly\\Core\\Module \$module, Kaly\\Di\\Definitions \$di): void {\n{$body}\n};\n",
+                "<?php\nreturn static function (Kaly\\Core\\ModuleConfig \$module, Kaly\\Di\\Definitions \$di): void {\n{$body}\n};\n",
             );
         }
         return App::create($this->dir);
