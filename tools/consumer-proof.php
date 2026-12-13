@@ -130,16 +130,27 @@ function proveScaffoldedApplication(string $root, string $consumer): void
             '--optimize-autoloader',
             '--no-audit',
         ], $directory);
-        runCommand([PHP_BINARY, $directory . '/vendor/bin/kaly', 'init'], $directory);
-        runCommand([PHP_BINARY, $directory . '/vendor/bin/kaly', 'make:module', 'Blog'], $directory);
-        runCommand([PHP_BINARY, $directory . '/vendor/bin/kaly', 'make:module', 'content-hub'], $directory);
-        runCommand([
+        $initOutput = runCommand([PHP_BINARY, $directory . '/vendor/bin/kaly', 'init'], $directory);
+        $blogOutput = runCommand([PHP_BINARY, $directory . '/vendor/bin/kaly', 'make:module', 'Blog'], $directory);
+        $contentHubOutput = runCommand([PHP_BINARY, $directory . '/vendor/bin/kaly', 'make:module', 'content-hub'], $directory);
+        $scriptOutput = runCommand([
             PHP_BINARY,
             $directory . '/vendor/bin/kaly',
             'make:script',
             'db:seed',
             '--description=Populate the database with demo content',
         ], $directory);
+        if (
+            !str_contains($initOutput, 'php -S 127.0.0.1:8000 -t public public/index.php')
+            || !str_contains($initOutput, 'Edit modules/App/src/Controller/IndexController.php to change the home page')
+            || !str_contains($blogOutput, 'It answers GET /blog by convention')
+            || !str_contains($contentHubOutput, 'It answers GET /content-hub by convention')
+            || !str_contains($scriptOutput, 'Edit bin/db-seed.php')
+            || !str_contains($scriptOutput, 'php bin/db-seed.php --help')
+            || !str_contains($scriptOutput, "php bin/db-seed.php\n")
+        ) {
+            throw new RuntimeException('Scaffolding commands must print executable next actions');
+        }
 
         $configFile = $directory . '/modules/App/config.php';
         $config = file_get_contents($configFile);
@@ -147,13 +158,13 @@ function proveScaffoldedApplication(string $root, string $consumer): void
             throw new RuntimeException('Failed to read the generated App module configuration');
         }
         $config = str_replace(
-            "use Kaly\Di\Definitions;\n",
-            "use Kaly\Di\Definitions;\nuse Kaly\Tpl\ViewEngine;\n",
+            "use Kaly\Core\Module;\n",
+            "use Kaly\Core\Module;\nuse Kaly\Di\Definitions;\nuse Kaly\Tpl\ViewEngine;\n",
             $config,
             $useReplacements,
         );
         $config = str_replace(
-            "return static function (Module \$module, Definitions \$di): void {\n",
+            "return static function (Module \$module): void {\n",
             "return static function (Module \$module, Definitions \$di): void {\n"
             . "    \$di->callback(\n"
             . "        ViewEngine::class,\n"
@@ -198,7 +209,7 @@ function proveScaffoldedApplication(string $root, string $consumer): void
             throw new RuntimeException('The generated script must carry the fully qualified bootstrap annotation');
         }
         $scriptWithContract = str_replace(
-            "\$args = Args::cli(\$argv, description: 'Populate the database with demo content');",
+            "Args::cli(\$argv, description: 'Populate the database with demo content');",
             "\$args = Args::cli(\n"
             . "    \$argv,\n"
             . "    flags: ['force' => 'Required because this operation destroys data'],\n"

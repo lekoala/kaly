@@ -49,6 +49,11 @@
   execution path, and no autoload refresh is needed. Scaffolder commands declare
   their own exact options and generate command-specific `--help` before any file
   or Composer mutation.
+- Scaffolding commands now print concrete next actions after a successful
+  generation, using the generated paths and direct PHP commands. Generated
+  modules and scripts no longer include unused imports, artificial work
+  comments or documentation-shaped boilerplate beyond the few conventions that
+  are not evident from the code.
 - The repository carries an optional root `package.json`/`bunfig.toml`
   experiment for contributors who already use Bun. It mirrors the direct
   validation commands without becoming a required runner, changing CI or entering

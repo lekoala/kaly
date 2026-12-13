@@ -48,11 +48,12 @@ final class Scaffolder
         $operations = [];
         $indexTemplate = $this->template('app/public/index.php');
         $legacyIndexTemplate = str_replace('/** @var \\Kaly\\Core\\App $app */' . "\n", '', $indexTemplate);
+        $controllerPath = 'modules/App/src/Controller/IndexController.php';
         foreach ([
             'bootstrap.php' => 'app/bootstrap.php',
             'public/index.php' => 'app/public/index.php',
             'modules/App/config.php' => 'app/modules/App/config.php',
-            'modules/App/src/Controller/IndexController.php' => 'app/modules/App/src/Controller/IndexController.php',
+            $controllerPath => 'app/modules/App/src/Controller/IndexController.php',
             '.env' => 'app/env',
             '.env.local' => 'app/env.local',
         ] as $target => $template) {
@@ -64,7 +65,14 @@ final class Scaffolder
         $this->addGitignoreOperation($operations);
         $this->addComposerAutoloadOperation($operations, ['App\\' => 'modules/App/src/']);
 
-        return new ScaffoldPlan($operations);
+        return new ScaffoldPlan(
+            $operations,
+            true,
+            [
+                'php -S 127.0.0.1:8000 -t public public/index.php',
+                'Edit ' . $controllerPath . ' to change the home page',
+            ],
+        );
     }
 
     public function planModule(string $module): ScaffoldPlan
@@ -80,20 +88,26 @@ final class Scaffolder
         $this->assertModuleIdentityAvailable($module);
 
         $namespace = Str::camelize($module);
+        $moduleId = Str::decamelize($module);
         $operations = [];
         $replacements = [
             '{{namespace}}' => $namespace,
             '{{module}}' => $module,
+            '{{module-id}}' => $moduleId,
         ];
+        $controllerPath = "modules/{$module}/src/Controller/IndexController.php";
         $this->addFileOperation($operations, "modules/{$module}/config.php", $this->template('module/config.php', $replacements));
-        $this->addFileOperation(
-            $operations,
-            "modules/{$module}/src/Controller/IndexController.php",
-            $this->template('module/src/Controller/IndexController.php', $replacements),
-        );
+        $this->addFileOperation($operations, $controllerPath, $this->template('module/src/Controller/IndexController.php', $replacements));
         $this->addComposerAutoloadOperation($operations, [$namespace . '\\' => "modules/{$module}/src/"]);
 
-        return new ScaffoldPlan($operations);
+        return new ScaffoldPlan(
+            $operations,
+            true,
+            [
+                'Edit ' . $controllerPath,
+                'It answers GET /' . $moduleId . ' by convention',
+            ],
+        );
     }
 
     public function planScript(string $script, string $description = ''): ScaffoldPlan
@@ -124,7 +138,15 @@ final class Scaffolder
         $this->addFileOperation($operations, $path, $this->template('script/bin-script.php', [
             '{{description}}' => var_export($description, true),
         ]));
-        return new ScaffoldPlan($operations, false);
+        return new ScaffoldPlan(
+            $operations,
+            false,
+            [
+                'Edit ' . $path,
+                'php ' . $path . ' --help',
+                'php ' . $path,
+            ],
+        );
     }
 
     /**

@@ -11,9 +11,11 @@ final readonly class ScaffoldPlan
 {
     /**
      * @param list<ScaffoldOperation> $operations
+     * @param list<string> $nextSteps
      */
     public function __construct(
         public array $operations,
         public bool $refreshAutoload = true,
+        public array $nextSteps = [],
     ) {}
 }
