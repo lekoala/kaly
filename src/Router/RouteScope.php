@@ -10,6 +10,8 @@ namespace Kaly\Router;
  * A module is a route scope, but the router never knows that: anything able
  * to answer where it mounts, whether it is localized and how it resolves
  * urls can be registered in a Router.
+ *
+ * @internal Consumed by the framework router; applications implement ResolverInterface instead
  */
 interface RouteScope
 {

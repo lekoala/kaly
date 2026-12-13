@@ -74,6 +74,8 @@ final class Router implements RouterInterface
     private ConventionResolver $convention;
 
     /**
+     * @internal Built by App from frozen module declarations; applications consume RouterInterface
+     *
      * @param list<RouteScope> $modules
      * @param list<string> $locales The application locales, the first one is the default. Locales alone never activate url prefixes: see $localePrefixes
      * @param bool $localePrefixes Whether modules declaring localized() carry the locale prefix in their urls

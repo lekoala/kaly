@@ -50,14 +50,17 @@ final class Runner implements RequestHandlerInterface
     /**
      * Register a request middleware in the band of this runner.
      *
-     * An outgoing middleware cannot run in a request band: use the shared
-     * Registry::add() if you really need to mix families.
+     * An outgoing middleware cannot run in a request band.
      *
      * @param class-string|MiddlewareInterface $middleware
      */
     public function add(string|MiddlewareInterface $middleware, int $priority = 0, ?Closure $when = null): self
     {
-        $this->registry->add($this->band, $middleware, $priority, $when);
+        match ($this->band) {
+            Band::Incoming => $this->registry->incoming($middleware, $priority, $when),
+            Band::Routed => $this->registry->routed($middleware, $priority, $when),
+            Band::Outgoing => throw new InvalidArgumentException('An outgoing middleware cannot run in a request band'),
+        };
 
         return $this;
     }

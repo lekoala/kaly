@@ -7,11 +7,9 @@ namespace Kaly\Tests;
 use Fiber;
 use Kaly\Core\HttpContext;
 use Kaly\Core\Middleware\Band;
-use Kaly\Core\Middleware\OutgoingInterface;
 use Kaly\Core\Middleware\Registry;
 use Kaly\Core\Middleware\Runner;
 use Kaly\Tests\Mocks\TestMiddleware;
-use LogicException;
 use Nyholm\Psr7\Response;
 use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\TestCase;
@@ -201,21 +199,5 @@ class RegistryTest extends TestCase
 
         $this->assertSame('/rebuilt', (string) $response->getBody());
         $this->assertSame('/rebuilt', $ctx->request()->getUri()->getPath());
-    }
-
-    public function testRequestBandRejectsAnOutgoingMiddleware(): void
-    {
-        $registry = new Registry();
-        $registry->add(Band::Incoming, new class implements OutgoingInterface {
-            public function process(ResponseInterface $response, HttpContext $ctx): ResponseInterface
-            {
-                return $response;
-            }
-        });
-
-        $runner = new Runner(static fn(): ResponseInterface => new Response(200), null, $registry, Band::Incoming);
-
-        $this->expectException(LogicException::class);
-        $runner->handle(new ServerRequest('GET', '/'));
     }
 }

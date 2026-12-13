@@ -21,6 +21,8 @@ use ReflectionUnionType;
  * One home for the rules every route source must agree on — declared tables
  * and convention routing share them, so a method can never be routable one
  * way and refused the other.
+ *
+ * @internal Routing implementation detail, not an application extension point
  */
 final class ActionSignature
 {

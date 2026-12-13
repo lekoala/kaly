@@ -17,6 +17,8 @@ use Psr\Http\Message\UriInterface;
  * Locations are relative references (path and query): the request Host and
  * scheme are client input, and reflecting them in a cacheable redirect would
  * let a forged Host poison a shared cache.
+ *
+ * @internal Routing implementation detail, not an application extension point
  */
 final class RedirectUris
 {

@@ -32,6 +32,13 @@ l'internalisation de `Kernel` ; les symboles déjà `@internal` et `Preload`
   dans une signature stable.
 - `Kaly\Core\Module`, déclaration mutable puis modèle figé du framework ; la
   configuration applicative passe par `ModuleConfig`.
+- `Router\RouteScope`, abstraction interne du modèle figé consommé par `Router`.
+- `Router\ActionSignature` et `Router\RedirectUris`, mécanismes internes de
+  validation et de canonicalisation.
+- `Router::__construct()`, construit par `App` depuis les modules figés ; les
+  applications consomment `RouterInterface`.
+- `Registry::band()`, `lock()` et `toArray()`, plumbing des runners ; `add()`
+  est carrément privée et les façades typées restent le contrat.
 
 ### Internalisations proposées (classes)
 
@@ -42,9 +49,6 @@ l'internalisation de `Kernel` ; les symboles déjà `@internal` et `Preload`
 | `Core\Middleware\Runner` | exécute une bande de middlewares | construit par `App` et `RouteRunner`, tests de bande |
 | `Core\Middleware\OutgoingRunner` | exécute la bande outgoing | construit par `App`/`Kernel`, tests directs |
 | `Http\Psr17Discovery` | découvre les factories PSR-17 installées | utilisé par `App`, un test |
-| `Router\ActionSignature` | validation/coercition des signatures d'action | utilisé par les resolvers et `RouteCollection` |
-| `Router\RedirectUris` | fabrication des URI de redirection canonique | utilisé par `Router`/`ConventionResolver` |
-| `Router\RouteScope` | abstraction des scopes du router | seule implémentation de production : `Module` ; un stub de test |
 | `View\Adapter\LatteNamespacedLoader` | détail du loader Latte | instancié par `LatteRenderer` uniquement |
 | `View\Adapter\Twig\KalyExtension` | extension Twig installée par `TwigRenderer` | aucun intérêt autonome documenté |
 | `Http\Cookie\SetCookieHeader` | sérialisation RFC 6265 d'un cookie | utilisé par `Cookies`/`SessionCookie`, tests |
@@ -57,11 +61,10 @@ d'entrée documentés (`RouterInterface`, `Cookies`, `LatteRenderer`,
 
 | Classe | Membres | Raison |
 |---|---|---|
-| `Core\App` | `composerInfo()` | lecture interne, aucun usage applicatif documenté |
-| `Core\Middleware\Registry` | `add()`, `band()`, `lock()`, `toArray()` | plumbing ; les façades typées sont le contrat |
 | `Router\RouteDefinition` | `paths()`, `pathFor()` | introspection du resolver, pas le DSL de déclaration |
 
-À examiner séparément : `Registry::clear()`, `Registry::has()`,
+`Registry::clear()` et `Registry::has()` restent applicatifs : ce sont des
+opérations de configuration/introspection explicites. À examiner séparément :
 `App::isBooted()`, `App::getLocales()`.
 Ils sont utiles à l'introspection ou aux tests, mais aucun guide ne les présente
 comme un point d'entrée.
@@ -143,7 +146,7 @@ Usages : uniquement `src/Router/` et `tests/ActionSignatureTest.php`. L'API
 applicative est la déclaration de route ; ces règles sont validées au moment de
 la compilation.
 
-**Proposition : internal.**
+**Décision appliquée : internal.**
 
 ### `Router\RedirectUris`
 
@@ -154,7 +157,7 @@ Usages : `src/Router/`, `tests/RedirectUrisTest.php`. Le contrat applicatif est
 `Http\Exception\RedirectException` et la politique `TrailingSlash`, déjà
 documentés.
 
-**Proposition : internal.**
+**Décision appliquée : internal.**
 
 ### `Router\RouteScope`
 
@@ -167,7 +170,7 @@ Usages : `src/Core/Module.php` (`implements`), `src/Router/Router.php`
 l'implémentation d'un scope custom, et `Router` n'est normalement pas construit
 par une application.
 
-**Proposition : internal, abstraction interne.** Si le besoin d'un scope custom
+**Décision appliquée : internal, abstraction interne.** Si le besoin d'un scope custom
 apparaît, il faudra le documenter et le promouvoir explicitement ; aujourd'hui
 ce serait un point d'extension accidentel.
 
@@ -254,8 +257,9 @@ changer la responsabilité applicative.
 | Membre | Proposition | Usages principaux |
 |---|---|---|
 | `incoming()`, `routed()`, `outgoing()` | API : configuration documentée | `docs/app.md`, `docs/assets.md`, `docs/routing.md` |
-| `add()`, `band()`, `lock()`, `toArray()` | Internal : plumbing des runners | `src/Core/App.php`, `src/Core/Middleware/Runner.php`, `src/Core/Middleware/OutgoingRunner.php` |
-| `clear()`, `has()` | Examine : configuration/introspection, aucun guide dédié | `src/Auth/SessionAuthentication.php`, `tests/RegistryTest.php`, `tests/SessionTest.php` |
+| `add()` | Privé : implémentation partagée des façades | `src/Core/Middleware/Registry.php` uniquement |
+| `band()`, `lock()`, `toArray()` | Internal : plumbing des runners | `src/Core/App.php`, `src/Core/Middleware/Runner.php`, `src/Core/Middleware/OutgoingRunner.php` |
+| `clear()`, `has()` | API : configuration/introspection explicite | `src/Auth/SessionAuthentication.php`, `tests/RegistryTest.php`, `tests/SessionTest.php` |
 
 ### `Core\HttpContext`
 
