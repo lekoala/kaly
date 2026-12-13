@@ -224,7 +224,8 @@ class ScaffolderTest extends TestCase
         $config = Fs::getFile($this->dir . '/modules/Blog/config.php');
         $controller = Fs::getFile($this->dir . '/modules/Blog/src/Controller/IndexController.php');
         $this->assertStringContainsString('return static function (): void', $config);
-        $this->assertStringContainsString('may receive Module $module and Definitions $di', $config);
+        $this->assertStringContainsString('may receive ModuleConfig $module', $config);
+        $this->assertStringContainsString('and Definitions $di', $config);
         $this->assertStringNotContainsString('use Kaly\Di\Definitions;', $config);
         $this->assertStringContainsString('namespace Blog\Controller;', $controller);
         $this->assertStringContainsString('GET /blog reaches this method by convention', $controller);
@@ -444,10 +445,10 @@ class ScaffolderTest extends TestCase
 
             declare(strict_types=1);
 
-            use Kaly\Core\Module;
+            use Kaly\Core\ModuleConfig;
             use Kaly\Di\Definitions;
 
-            return static function (Module $module, Definitions $di): void {
+            return static function (ModuleConfig $module, Definitions $di): void {
             };
             PHP);
 
@@ -663,11 +664,11 @@ class ScaffolderTest extends TestCase
             declare(strict_types=1);
 
             use App\Controller\IndexController;
-            use Kaly\Core\Module;
+            use Kaly\Core\ModuleConfig;
             use Kaly\Di\Definitions;
             use Kaly\Router\Routes;
 
-            return static function (Module $module, Definitions $di): void {
+            return static function (ModuleConfig $module, Definitions $di): void {
                 $module->mount('/');
                 $module->routes(static function (Routes $routes): void {
                     $routes->get('/sitemap.xml', [IndexController::class, 'sitemap']);

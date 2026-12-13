@@ -67,9 +67,9 @@ Do not put substantial business logic in controllers.
 ## Module composition
 
 A module exists because its directory contains `config.php`. That file is the
-composition root: it receives the `Module` and its `Definitions`, declares
-module services, and either contains a small routing declaration or leaves
-routing to `routes.php`.
+composition root: it receives the `ModuleConfig` and its `Definitions`,
+declares module services, and either contains a small routing declaration or
+leaves routing to `routes.php`.
 
 `routes.php` is optional and runs after `config.php`. When present, it owns all
 routing declarations for the module — mount, localization, route tables,

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 
-return static function (Module $module): void {
+return static function (ModuleConfig $module): void {
     throw new RuntimeException('boom');
 };

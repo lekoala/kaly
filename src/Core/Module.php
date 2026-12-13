@@ -35,7 +35,7 @@ use Throwable;
  * A module can keep its routing next to its services in config.php:
  *
  * ```php
- * return static function (Module $module, Definitions $di): void {
+ * return static function (ModuleConfig $module, Definitions $di): void {
  *     $di->bind(PaymentGateway::class, StripeGateway::class);
  *
  *     $module
@@ -52,8 +52,15 @@ use Throwable;
  * (`controller/action/params`). Every module is mounted under its
  * decamelized name (`modules/Shop` answers on `/shop/...`), except the one
  * whose namespace is the default one (`App`), which answers without prefix.
+ *
+ * The concrete object is the loader's mutable declaration, then the frozen
+ * framework read model after freeze(). Application closures should type the
+ * narrower ModuleConfig contract: it is the configuration phase, while the
+ * router consumes the frozen declaration through RouteScope.
+ *
+ * @internal ModuleConfig is the application-facing configuration contract
  */
-final class Module implements RouteScope
+final class Module implements ModuleConfig, RouteScope
 {
     private string $dir;
     private string $name;
@@ -459,7 +466,7 @@ final class Module implements RouteScope
                 throw new Ex("Module '{$this->name}' config.php failed: {$e->getMessage()}", 0, $e);
             }
         } elseif ($config !== null) {
-            throw new Ex("Module '{$this->name}' config.php must return a function (Module \$module, Definitions \$di): void");
+            throw new Ex("Module '{$this->name}' config.php must return a function (ModuleConfig \$module, Definitions \$di): void");
         }
 
         $routesPath = $this->dir . '/routes.php';
@@ -475,7 +482,7 @@ final class Module implements RouteScope
         try {
             $routes = $this->includeFile($path);
             if (!$routes instanceof Closure) {
-                throw new Ex('routes.php must return a function (Module $module): void');
+                throw new Ex('routes.php must return a function (ModuleConfig $module): void');
             }
 
             $routes($this);
@@ -520,7 +527,7 @@ final class Module implements RouteScope
                 throw new Ex(
                     "Module '{$this->name}' "
                     . basename($file)
-                    . ' uses $this: return a function (Module $module, Definitions $di): void instead',
+                    . ' uses $this: return a function (ModuleConfig $module, Definitions $di): void instead',
                     0,
                     $e,
                 );

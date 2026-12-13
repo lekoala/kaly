@@ -87,10 +87,10 @@ class RouteLocaleTest extends TestCase
             <?php
             declare(strict_types=1);
             use Kaly\Core\Middleware\RouteLocale;
-            use Kaly\Core\Module;
+            use Kaly\Core\ModuleConfig;
             use Kaly\Router\Routes;
             use Kaly\Tests\Mocks\LocaleEchoFixture;
-            return static function (Module $module): void {
+            return static function (ModuleConfig $module): void {
                 $module->mount('/')->routes(function (Routes $routes): void {
                     $routes->get('/{locale}/hello', [LocaleEchoFixture::class, 'hello'])->middleware(RouteLocale::class);
                 });

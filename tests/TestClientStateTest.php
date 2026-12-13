@@ -28,10 +28,10 @@ class TestClientStateTest extends TestCase
         Fs::putFile($this->base . '/modules/Auth/config.php', <<<'PHP'
             <?php
             declare(strict_types=1);
-            use Kaly\Core\Module;
+            use Kaly\Core\ModuleConfig;
             use Kaly\Router\Routes;
             use Kaly\Tests\Mocks\AuthFlowFixture;
-            return static function (Module $module): void {
+            return static function (ModuleConfig $module): void {
                 $module->mount('/')->routes(function (Routes $routes): void {
                     $routes->get('/', [AuthFlowFixture::class, 'me'])->name('home');
                     $routes->post('/login', [AuthFlowFixture::class, 'login']);

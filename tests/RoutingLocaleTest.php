@@ -30,10 +30,10 @@ class RoutingLocaleTest extends TestCase
         Fs::putFile($this->base . '/modules/LocaleSite/config.php', <<<'PHP'
             <?php
             declare(strict_types=1);
-            use Kaly\Core\Module;
+            use Kaly\Core\ModuleConfig;
             use Kaly\Router\Routes;
             use Kaly\Tests\Mocks\LocaleEchoFixture;
-            return static function (Module $module): void {
+            return static function (ModuleConfig $module): void {
                 $module->mount('/')->withoutConventionRouting()->routes(function (Routes $routes): void {
                     $routes->get('/hello', [LocaleEchoFixture::class, 'current']);
                     $routes->get(['fr' => '/bonjour', 'en' => '/welcome'], [LocaleEchoFixture::class, 'current']);

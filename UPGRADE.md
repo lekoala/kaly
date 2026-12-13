@@ -4,6 +4,34 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## Unreleased: module configuration uses `ModuleConfig`
+
+`Kaly\Core\Module` is now the framework's internal mutable declaration and
+frozen read model. Application `config.php` and `routes.php` closures use the
+narrower `Kaly\Core\ModuleConfig` contract instead. Runtime behavior is
+unchanged, but the concrete class is no longer part of the application-facing
+API. `App::modules()` is internal for the same reason: loaded modules are
+framework state, not application configuration or application runtime state.
+
+The migration is mechanical: replace the imported type and the closure type.
+The fluent DSL, typed arguments and chaining are unchanged.
+
+```php
+// before
+use Kaly\Core\Module;
+
+return static function (Module $module): void {
+    $module->mount('/');
+};
+
+// after
+use Kaly\Core\ModuleConfig;
+
+return static function (ModuleConfig $module): void {
+    $module->mount('/');
+};
+```
+
 ## Unreleased: `Paths` only builds paths
 
 `Paths::$base` is now private and `Paths::base()` is the single base-directory

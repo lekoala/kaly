@@ -9,11 +9,11 @@ use ContextualAccess\Domain\DocumentPolicy;
 use ContextualAccess\Domain\InMemoryDocumentRepository;
 use ContextualAccess\Domain\InMemoryMembershipRepository;
 use ContextualAccess\Domain\OrganizationAccess;
-use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 use Kaly\Di\Definitions;
 use Kaly\Router\Routes;
 
-return static function (Module $module, Definitions $di): void {
+return static function (ModuleConfig $module, Definitions $di): void {
     $module->mount('contextual-access')->withoutConventionRouting();
 
     $memberships = new InMemoryMembershipRepository();

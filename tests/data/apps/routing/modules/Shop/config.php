@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 use Kaly\Router\Routes;
 use Shop\Controller\ProductController;
 
-return static function (Module $module): void {
+return static function (ModuleConfig $module): void {
     $module
         ->mount(['fr' => 'boutique', 'en' => 'shop'])
         ->localized()

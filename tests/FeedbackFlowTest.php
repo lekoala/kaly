@@ -27,10 +27,10 @@ class FeedbackFlowTest extends TestCase
         Fs::putFile($this->base . '/modules/Feedback/config.php', <<<'PHP'
             <?php
             declare(strict_types=1);
-            use Kaly\Core\Module;
+            use Kaly\Core\ModuleConfig;
             use Kaly\Router\Routes;
             use Kaly\Tests\Mocks\FeedbackFlowFixture;
-            return static function (Module $module): void {
+            return static function (ModuleConfig $module): void {
                 $module->mount('/')->routes(function (Routes $routes): void {
                     $routes->post('/save', [FeedbackFlowFixture::class, 'save']);
                     $routes->get('/feedback', [FeedbackFlowFixture::class, 'feedback']);

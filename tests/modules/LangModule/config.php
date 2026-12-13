@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Kaly\Core\Module;
+use Kaly\Core\ModuleConfig;
 
 // Mounted on /lang-module/, with the locale prefix of the app locales
-return static function (Module $module): void {
+return static function (ModuleConfig $module): void {
     $module->localized();
 };

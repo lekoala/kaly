@@ -280,7 +280,7 @@ class AuditRegressionTest extends TestCase
         \Kaly\Util\Fs::ensureDir($base . '/modules/Booking/src');
         \Kaly\Util\Fs::putFile(
             $base . '/modules/Booking/config.php',
-            '<?php return static function (\\Kaly\\Core\\Module $module): void {};',
+            '<?php return static function (\\Kaly\\Core\\ModuleConfig $module): void {};',
         );
         try {
             foreach (['modules/Booking/src/', ['modules/Booking/src/', 'legacy/']] as $paths) {

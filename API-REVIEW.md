@@ -28,6 +28,10 @@ l'internalisation de `Kernel` ; les symboles déjà `@internal` et `Preload`
 
 - `Kaly\Core\Kernel` et `App::kernel()`, pour fermer la fuite de `Hooks` dans le
   constructeur du kernel.
+- `App::modules()`, lecture du modèle chargé qui ne doit pas exposer `Module`
+  dans une signature stable.
+- `Kaly\Core\Module`, déclaration mutable puis modèle figé du framework ; la
+  configuration applicative passe par `ModuleConfig`.
 
 ### Internalisations proposées (classes)
 
@@ -47,20 +51,18 @@ l'internalisation de `Kernel` ; les symboles déjà `@internal` et `Preload`
 
 Impact applicatif attendu : nul pour les applications qui utilisent les points
 d'entrée documentés (`RouterInterface`, `Cookies`, `LatteRenderer`,
-`TwigRenderer`, `Module`). Les tests internes continuent de les utiliser.
+`TwigRenderer`, `ModuleConfig`). Les tests internes continuent de les utiliser.
 
 ### Membres à internaliser
 
 | Classe | Membres | Raison |
 |---|---|---|
-| `Core\App` | `modules()`, `composerInfo()` | lecture interne, aucun usage applicatif documenté |
-| `Core\Module` | `__construct`, `findModulesInDir()`, `fromConfig()`, `loadConfig()`, `freeze()`, `isFrozen()`, `autoloadFiles()` | lifecycle de découverte et de gel |
-| `Core\Module` | lecture du modèle : `dir()`, `srcDir()`, `assetsDir()`, `templatesDir()`, `configPath()`, `hasAssets()`, `hasTemplates()`, `hasConventionRouting()`, `isLocalized()`, `getMount()`, `getNamespace()`, `getPriority()`, `claims()`, `resolvers()`, `middlewares()`, `getWhenAllLoaded()` | consommé par `App`/`Router`, pas par les `config.php` |
+| `Core\App` | `composerInfo()` | lecture interne, aucun usage applicatif documenté |
 | `Core\Middleware\Registry` | `add()`, `band()`, `lock()`, `toArray()` | plumbing ; les façades typées sont le contrat |
 | `Router\RouteDefinition` | `paths()`, `pathFor()` | introspection du resolver, pas le DSL de déclaration |
 
 À examiner séparément : `Registry::clear()`, `Registry::has()`,
-`Module::id()`, `Module::name()`, `App::isBooted()`, `App::getLocales()`.
+`App::isBooted()`, `App::getLocales()`.
 Ils sont utiles à l'introspection ou aux tests, mais aucun guide ne les présente
 comme un point d'entrée.
 
@@ -234,14 +236,18 @@ applicatif est `CookiePolicy`/`Cookies`.
 | `modules()` | Internal | `src/Core/App.php`, `tests/AppTest.php` uniquement |
 | `composerInfo()` | Internal | `src/Core/App.php` uniquement |
 
-### `Core\Module`
+### `Core\Module` / `Core\ModuleConfig`
 
-| Membre | Proposition | Usages principaux |
-|---|---|---|
-| `mount()`, `claim()`, `routes()`, `resolver()`, `localized()`, `priority()`, `namespace()`, `middleware()`, `whenAllLoaded()`, `withoutConventionRouting()`, `definitions()` | API : DSL de `config.php` | `docs/modules.md`, `docs/routing.md`, tous les `config.php` de `tests/` et `demos/` |
-| `id()`, `name()` | API (à confirmer) : identité utile dans les diagnostics et les conditions de configuration | `src/Core/App.php`, `src/Router/Router.php`, tests de diagnostic |
-| `__construct()`, `fromConfig()`, `findModulesInDir()`, `loadConfig()`, `freeze()`, `isFrozen()`, `autoloadFiles()` | Internal : lifecycle | `src/Core/App.php` ; `tests/ModuleTest.php`, `tests/ModuleConventionTest.php` |
-| `dir()`, `srcDir()`, `assetsDir()`, `templatesDir()`, `configPath()`, `hasAssets()`, `hasTemplates()`, `hasConventionRouting()`, `isLocalized()`, `getMount()`, `getNamespace()`, `getPriority()`, `claims()`, `resolvers()`, `middlewares()`, `getWhenAllLoaded()` | Internal : modèle de lecture consommé par `App`/`Router` | `src/Core/App.php`, `src/Router/Router.php`, `src/Asset/*` ; aucun guide ne les présente |
+Décision appliquée : `Module` est interne. Il reste la déclaration mutable du
+loader puis le modèle figé consommé par `App` et `Router`, mais ce concret
+n'est plus un point d'entrée applicatif. `ModuleConfig` est le contrat public
+de `config.php` et `routes.php` : le DSL de déclaration et `paths()`. L'identité (`id()`, `name()`), le lifecycle et le modèle de lecture
+restent internes ; `RouteScope` reste l'abstraction consommée par le router.
+
+Cette séparation est volontairement typée plutôt que matérialisée par deux
+objets : `freeze()` impose déjà la transition de phase à l'exécution, et une
+copie complète du modèle figé dupliquerait l'état et les accesseurs sans
+changer la responsabilité applicative.
 
 ### `Core\Middleware\Registry`
 
@@ -328,7 +334,8 @@ intérêt.
 | `Kaly\Core\Middleware\RequestIdHeader` | class | 0 | 1 | 0 | 2 | API |
 | `Kaly\Core\Middleware\RouteLocale` | class | 0 | 3 | 0 | 5 | API |
 | `Kaly\Core\Middleware\Runner` | class | 1 | 2 | 1 | 6 | Internal |
-| `Kaly\Core\Module` | class | 0 | 30 | 4 | 12 | Examine |
+| `Kaly\Core\Module` | class | 0 | 30 | 4 | 12 | Internal |
+| `Kaly\Core\ModuleConfig` | interface | 2 | 27 | 3 | 4 | API |
 | `Kaly\Core\Paths` | class | 0 | 2 | 0 | 3 | API |
 | `Kaly\Core\RenderEnvironment` | class | 0 | 2 | 0 | 1 | Internal |
 | `Kaly\Core\RequestDispatcher` | class | 0 | 3 | 0 | 1 | Internal |
