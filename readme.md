@@ -82,7 +82,9 @@ php -S 127.0.0.1:8000 -t public public/index.php
 `kaly init` scaffolds a minimal application with a root module, the local
 development server files and the recommended environment conventions. New
 modules can be scaffolded later with `vendor/bin/kaly make:module Blog`; they
-answer by convention under `/blog`. See [docs/scaffolding.md](docs/scaffolding.md).
+answer by convention under `/blog`. See [docs/scaffolding.md](docs/scaffolding.md),
+then build [your first feature](docs/first-feature.md): a typed controller,
+validated input, injected context and first HTTP test.
 
 ## Reference application
 
@@ -157,6 +159,9 @@ For other agents, expose the same folder using their skill installation mechanis
 Refresh the copied bundle after upgrading Kaly, including its `references/` folder.
 
 ## Quick start
+
+For a guided progression from the scaffold to the first test, start with
+[your first feature](docs/first-feature.md).
 
 ```php
 // public/index.php

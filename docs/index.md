@@ -13,10 +13,12 @@ preconfigured dependency injection container, without becoming a full-stack fram
 
 ## Documentation
 
-Use the sidebar to browse the guides. Start with
-[Architecture](architecture.md) for the cycle and the bands, then
-[App](app.md) and [Modules](modules.md) to compose an application.
+Start with [Your first feature](first-feature.md) to build a typed action,
+validated input and first HTTP test from the scaffold. Then read
+[Architecture](architecture.md) for the cycle and the bands, [App](app.md)
+and [Modules](modules.md) to compose an application.
 
+- [Your first feature](first-feature.md)
 - [Architecture](architecture.md)
 - [App](app.md)
 - [Modules](modules.md)
