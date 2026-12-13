@@ -55,6 +55,10 @@ class ScaffolderTest extends TestCase
             'Actions may declare route parameters and one trailing RequestInput parameter',
             Fs::getFile($this->dir . '/modules/App/src/Controller/IndexController.php'),
         );
+        $this->assertStringContainsString(
+            'docs/first-feature.md',
+            Fs::getFile($this->dir . '/modules/App/src/Controller/IndexController.php'),
+        );
         $this->assertSame(
             [
                 'php -S 127.0.0.1:8000 -t public public/index.php',
@@ -230,6 +234,7 @@ class ScaffolderTest extends TestCase
         $this->assertStringContainsString('namespace Blog\Controller;', $controller);
         $this->assertStringContainsString('GET /blog reaches this method by convention', $controller);
         $this->assertStringContainsString('Actions may declare route parameters and one trailing RequestInput parameter', $controller);
+        $this->assertStringContainsString('docs/first-feature.md', $controller);
         $this->assertStringContainsString("return 'Blog';", $controller);
         $this->assertSame('modules/Blog/src/', $this->composerValue(['autoload', 'psr-4', 'Blog\\']));
         $this->assertSame(
