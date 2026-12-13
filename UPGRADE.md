@@ -26,8 +26,8 @@ application test client. Unit tests that only need application state can still
 construct `HttpContext` directly; framework internals use `HttpCycle`.
 
 As a consequence of the subtype extraction, `HttpContext` is no longer
-`final`. It is not an extension point: the protected mutable state is internal
-framework plumbing.
+`final`. It is not an extension point: the protected state required by the
+cycle is internal framework plumbing.
 
 ## Unreleased: routing and middleware plumbing is internal
 
@@ -45,6 +45,9 @@ private so the stable surface matches the supported extension points:
 - `Registry::add()` is private. Register middleware through the typed facades
   `incoming()`, `routed()` and `outgoing()`. `band()`, `lock()` and `toArray()`
   are framework plumbing; `clear()` and `has()` remain application operations.
+- `Middleware\OutgoingRunner` is internal pipeline machinery. Applications
+  configure outgoing middleware through `App::middleware()` and do not compose
+  this runner directly.
 
 Runtime behavior is unchanged. Code that only uses documented configuration
 and routing entry points does not need any migration.

@@ -13,8 +13,9 @@
   application API: `App::composerInfo()` is private; `RouteScope`,
   `ActionSignature`, `RedirectUris` and `Router::__construct()` are internal;
   `Registry::add()` is private in favor of the typed `incoming()`, `routed()`
-  and `outgoing()` facades, with `band()`, `lock()` and `toArray()` internal.
-  Runtime behavior is unchanged; see [the migration guide](UPGRADE.md).
+  and `outgoing()` facades, with `band()`, `lock()` and `toArray()` internal;
+  the outgoing runner is internal pipeline machinery. Runtime behavior is
+  unchanged; see [the migration guide](UPGRADE.md).
 - **Breaking:** module configuration and routing files now use the dedicated
   `Kaly\Core\ModuleConfig` contract: it exposes only the declaration DSL and
   configuration paths, while the concrete `Module` becomes the framework's

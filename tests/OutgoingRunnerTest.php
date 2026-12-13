@@ -47,7 +47,7 @@ class OutgoingRunnerTest extends TestCase
         };
     }
 
-    private function context(): HttpContext
+    private function context(): HttpCycle
     {
         return new HttpCycle(new ServerRequest('GET', '/'));
     }

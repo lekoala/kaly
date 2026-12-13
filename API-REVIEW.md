@@ -274,9 +274,10 @@ Trois variantes ont été comparées :
 La retenue utilise un sous-type interne plutôt qu'un objet d'état copié ou une
 façade : une seule source de vérité, aucune délégation systématique et aucun
 objet supplémentaire par requête. Le coût est que `HttpContext` n'est plus
-`final` ; son état mutable protégé est marqué `@internal` et exclu du
-snapshot. `useLocale()` et `useSession()` restent applicatifs. `bind()` quitte
-le contrat applicatif avec les autres opérations de pilotage ; les tests de la
+`final` ; seul l’état protégé nécessaire à `HttpCycle` est marqué
+`@internal` et exclu du snapshot. `useLocale()` et `useSession()` restent
+applicatifs. `bind()` quitte le contrat applicatif avec les autres opérations
+de pilotage ; les tests de la
 pipeline passent par la machinerie de routing ou, dans les tests du framework,
 par `HttpCycle`.
 

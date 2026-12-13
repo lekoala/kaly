@@ -57,8 +57,7 @@ class HttpContext
     /** @internal */
     protected ?RouterInterface $router = null;
 
-    /** @internal */
-    protected ?string $locale = null;
+    private ?string $locale = null;
 
     /** @internal */
     protected ?SessionInterface $session = null;
@@ -96,10 +95,9 @@ class HttpContext
     protected ServerRequestInterface $request;
 
     /** @internal */
-    protected ?SessionProviderInterface $sessionProvider;
+    protected readonly ?SessionProviderInterface $sessionProvider;
 
-    /** @internal */
-    protected ?CookiePolicy $cookiePolicy;
+    private ?CookiePolicy $cookiePolicy;
 
     public function __construct(
         ServerRequestInterface $request,

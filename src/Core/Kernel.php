@@ -148,7 +148,7 @@ final class Kernel implements RequestHandlerInterface
     /**
      * Convert an exception into a response, reporting generic errors.
      */
-    private function handleException(Throwable $ex, HttpContext $ctx): ResponseInterface
+    private function handleException(Throwable $ex, HttpCycle $ctx): ResponseInterface
     {
         $this->hooks->error($ex, $ctx);
 
