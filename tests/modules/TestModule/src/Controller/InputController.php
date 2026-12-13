@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TestModule\Controller;
 
 use Kaly\Core\AbstractController;
+use Kaly\Core\HttpContext;
 use Kaly\Tests\Mocks\SearchInput;
 use Psr\Log\LoggerInterface;
 
@@ -36,5 +37,34 @@ class InputController extends AbstractController
     public function withService(?LoggerInterface $logger = null): string
     {
         return get_debug_type($logger);
+    }
+
+    // The builtin object type is not a route scalar either
+    public function withObject(object $value): string
+    {
+        return $value::class;
+    }
+
+    // An invalid GET variant does not make the valid POST variant unreachable
+    public function mixedGet(HttpContext $ctx): string
+    {
+        return $ctx::class;
+    }
+
+    public function mixedPost(): string
+    {
+        return 'mixed posted';
+    }
+
+    // A required service is invalid even when the url provides no segment
+    public function withContext(HttpContext $ctx): string
+    {
+        return $ctx::class;
+    }
+
+    // The object parameter is diagnosed before the scalar is consumed
+    public function scalarThenContext(int $id, HttpContext $ctx): string
+    {
+        return $id . $ctx::class;
     }
 }

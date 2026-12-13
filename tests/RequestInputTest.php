@@ -24,6 +24,7 @@ use Kaly\Tests\Mocks\SearchInput;
 use Kaly\Tests\Support\HttpFactory;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Uri;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -47,7 +48,9 @@ class RequestInputTest extends TestCase
 
     private function request(string $path, string $method = 'GET'): ResponseInterface
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = (new App(__DIR__))
+            ->routing(TrailingSlash::Add, true)
+            ->debug(false);
         $app->boot();
 
         $request = HttpFactory::createRequestFromGlobals()->withUri(new Uri($path))->withMethod($method);
@@ -130,8 +133,89 @@ class RequestInputTest extends TestCase
     {
         // This used to be silently resolved from the container
         $this->expectException(Ex::class);
-        $this->expectExceptionMessage("Parameter 'logger' of action 'withService'");
+        $this->expectExceptionMessage(
+            'Move Psr\\Log\\LoggerInterface $logger to the constructor of TestModule\\Controller\\InputController'
+            . ' because withService() accepts only route scalars and a trailing Kaly\\Http\\Input\\RequestInput',
+        );
         $this->match('/test-module/input/with-service/');
+    }
+
+    public function testTheBuiltinObjectTypeCannotBeAnActionParameter(): void
+    {
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage(
+            "Parameter 'value' of action 'withObject' on 'TestModule\\Controller\\InputController' must be a route scalar"
+            . ' or a trailing Kaly\\Http\\Input\\RequestInput',
+        );
+        $this->match('/test-module/input/with-object/');
+    }
+
+    /**
+     * @return iterable<string,array{string,string}>
+     */
+    public static function invalidObjectSignatureUrls(): iterable
+    {
+        $message =
+            'Move Kaly\\Core\\HttpContext $ctx to the constructor of TestModule\\Controller\\InputController because %s'
+            . ' accepts only route scalars and a trailing Kaly\\Http\\Input\\RequestInput';
+
+        yield 'without a segment' => [
+            '/test-module/input/with-context/',
+            sprintf($message, 'withContext()'),
+        ];
+        yield 'after a valid scalar' => [
+            '/test-module/input/scalar-then-context/42/',
+            sprintf($message, 'scalarThenContext()'),
+        ];
+        yield 'before an invalid scalar is consumed' => [
+            '/test-module/input/scalar-then-context/oops/',
+            sprintf($message, 'scalarThenContext()'),
+        ];
+    }
+
+    #[DataProvider('invalidObjectSignatureUrls')]
+    public function testObjectParametersAreDiagnosedBeforeSegmentsAreConsumed(string $path, string $message): void
+    {
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage($message);
+        $this->match($path);
+    }
+
+    public function testAnInvalidActionSignatureIsExplainedInDebugOnly(): void
+    {
+        $response = $this->request('/test-module/input/with-context/');
+        $this->assertSame(500, $response->getStatusCode());
+        $this->assertStringNotContainsString('Move Kaly\\Core\\HttpContext $ctx', (string) $response->getBody());
+
+        $app = (new App(__DIR__))
+            ->routing(TrailingSlash::Add, true)
+            ->debug(true);
+        $app->boot();
+        $request = HttpFactory::createRequestFromGlobals()->withUri(new Uri('/test-module/input/with-context/'));
+        $response = $app->handle($request);
+
+        $this->assertSame(500, $response->getStatusCode());
+        $this->assertStringContainsString('Move Kaly\\Core\\HttpContext $ctx', (string) $response->getBody());
+    }
+
+    public function testAnInvalidActionSignatureStaysADeveloperErrorForAnotherMethod(): void
+    {
+        // No valid variant can consume the URL: there is no meaningful 405
+        $response = $this->request('/test-module/input/with-context/', 'POST');
+
+        $this->assertSame(500, $response->getStatusCode());
+    }
+
+    public function testAValidHttpVariantWinsA405OverAnInvalidSibling(): void
+    {
+        $this->assertSame(500, $this->request('/test-module/input/mixed/')->getStatusCode());
+        $this->assertSame('mixed posted', (string) $this->request('/test-module/input/mixed/', 'POST')->getBody());
+
+        // The invalid GET variant is not an Allow entry and does not mask POST
+        $response = $this->request('/test-module/input/mixed/', 'PUT');
+
+        $this->assertSame(405, $response->getStatusCode());
+        $this->assertSame('POST', $response->getHeaderLine('Allow'));
     }
 
     public function testAnInputWithoutAMapperIsAnError(): void

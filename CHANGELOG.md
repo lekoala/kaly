@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Breaking:** convention routing now diagnoses object-typed action parameters
+  before consuming URL segments. A required service or context parameter no
+  longer becomes a misleading missing-segment `404`; the programming error is
+  authoritative and names the constructor move. See [the migration guide](UPGRADE.md).
 - **Breaking:** `Fs::putFile()` now returns `void` and throws `Kaly\Ex` when a
   write fails or is incomplete, rather than asking callers to check a boolean.
   `Fs::removeDir()` still treats a missing directory as a no-op, but now throws

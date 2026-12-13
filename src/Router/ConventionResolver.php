@@ -356,6 +356,7 @@ final class ConventionResolver implements ResolverInterface
     private function allowedMethods(ReflectionClass $refl, string $base, array $owned, array $parts, ConventionMatch $m): array
     {
         $allowed = [];
+        $invalidSignature = null;
         foreach (self::HTTP_METHODS as $httpMethod) {
             $action = $this->selectAction($refl, $base, $httpMethod, $owned);
             if ($action === null) {
@@ -365,8 +366,16 @@ final class ConventionResolver implements ResolverInterface
                 $this->collectParameters(new ConventionMatch($m->request, array_values($parts)), $refl, $action);
             } catch (RouteNotFoundException) {
                 continue;
+            } catch (Ex $e) {
+                // An invalid variant is never an Allow entry, but it remains a
+                // programming error when no valid variant can consume the url.
+                $invalidSignature ??= $e;
+                continue;
             }
             $allowed[] = $httpMethod;
+        }
+        if ($allowed === [] && $invalidSignature !== null) {
+            throw $invalidSignature;
         }
         return $allowed;
     }
@@ -385,6 +394,12 @@ final class ConventionResolver implements ResolverInterface
         // A trailing RequestInput is supplied by the dispatcher, not by the url
         $m->inputClass = $this->extractInputClass($actionParams, $class, $action);
 
+        // Services belong to the constructor. Reject them before consuming any
+        // segment: the signature is invalid whatever the url looks like.
+        foreach ($actionParams as $actionParam) {
+            ActionSignature::assertRouteScalar($actionParam, $action, $class);
+        }
+
         /** @var list<string> $values */
         $values = array_map(RoutePath::decode(...), $m->parts);
         /** @var array<int<0,max>|string,mixed> $params */
@@ -397,17 +412,6 @@ final class ConventionResolver implements ResolverInterface
             $satisfiedByUrl = isset($values[$i]);
             if (!$actionParam->isOptional() && !$actionParam->isDefaultValueAvailable() && !$satisfiedByUrl) {
                 throw new RouteNotFoundException("Param '{$paramName}' is required for action '{$action}' on '{$class}'");
-            }
-
-            // Services belong to the constructor: an action argument is either a
-            // route segment or the trailing input, never something the container
-            // could fill in silently.
-            if (ActionSignature::hasClassType($actionParam)) {
-                throw new Ex(
-                    "Parameter '{$paramName}' of action '{$action}' on '{$class}' must be a route scalar"
-                    . ' or a trailing '
-                    . RequestInput::class,
-                );
             }
 
             // Strictly coerce and validate built-in typed parameters.

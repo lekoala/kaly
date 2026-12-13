@@ -176,7 +176,12 @@ The last resolver of every module maps `controller/action/params`:
   segments otherwise do not match.
 - One trailing `Kaly\Http\Input\RequestInput` parameter is built from the query string and
   the body, and consumes no segment (see [Request input](input.md)). Any other
-  object parameter is refused: services belong to the constructor.
+  object parameter is a programming error diagnosed before the segments are
+  consumed: move the service or context object to the constructor. Unlike an
+  invalid scalar segment, this is not a routing `404` and does not fall through
+  to a later resolver. When another HTTP method is requested, a valid sibling
+  variant still produces a `405`; the invalid signature is reported when no
+  valid variant can consume the url.
 - One canonical url per action, spelled after the declared method name:
   `typedInt()` is `/cart/typed-int/`. `/index/`, `/cart/index/` and other spellings
   (`/Cart/`, `/cart/typedInt/`) redirect. `/index/index/param/` is allowed.

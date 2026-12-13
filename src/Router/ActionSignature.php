@@ -8,8 +8,12 @@ use Kaly\Di\Reflection;
 use Kaly\Ex;
 use Kaly\Http\Input\RequestInput;
 use Kaly\Util\Cast;
+use ReflectionIntersectionType;
 use ReflectionMethod;
+use ReflectionNamedType;
 use ReflectionParameter;
+use ReflectionType;
+use ReflectionUnionType;
 
 /**
  * What the framework reads on a controller action's signature.
@@ -84,7 +88,62 @@ final class ActionSignature
      */
     public static function hasClassType(ReflectionParameter $param): bool
     {
-        return Reflection::getParameterTypeName($param) !== null;
+        return Reflection::getParameterTypeName($param) !== null || self::mentionsObjectType($param->getType());
+    }
+
+    /**
+     * Reject an action parameter the url can never satisfy, after any trailing
+     * RequestInput has been extracted by the route source.
+     *
+     * @internal Shared routing plumbing, not an application-facing assertion API
+     */
+    public static function assertRouteScalar(ReflectionParameter $param, string $action, string $class): void
+    {
+        if (!self::hasClassType($param)) {
+            return;
+        }
+        $type = Reflection::getParameterTypeName($param);
+        if ($type === null) {
+            throw new Ex(
+                "Parameter '{$param->getName()}' of action '{$action}' on '{$class}' must be a route scalar"
+                . ' or a trailing '
+                . RequestInput::class,
+            );
+        }
+        throw new Ex(
+            'Move '
+            . $type
+            . ' $'
+            . $param->getName()
+            . ' to the constructor of '
+            . $class
+            . ' because '
+            . $action
+            . '() accepts only route scalars and a trailing '
+            . RequestInput::class,
+        );
+    }
+
+    /**
+     * The builtin object type and intersections expect objects even when there
+     * is no single class name to read from the declaration.
+     */
+    private static function mentionsObjectType(?ReflectionType $type): bool
+    {
+        if ($type instanceof ReflectionNamedType) {
+            return $type->getName() === 'object';
+        }
+        if ($type instanceof ReflectionIntersectionType) {
+            return true;
+        }
+        if ($type instanceof ReflectionUnionType) {
+            foreach ($type->getTypes() as $member) {
+                if (self::mentionsObjectType($member)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -117,9 +176,7 @@ final class ActionSignature
             if ($param->isVariadic()) {
                 continue;
             }
-            if (self::hasClassType($param)) {
-                throw new Ex("Parameter '{$name}' of action '{$action}' must be a route scalar" . ' or a trailing ' . RequestInput::class);
-            }
+            self::assertRouteScalar($param, $method->getName(), $method->getDeclaringClass()->getName());
             $names[] = $name;
             $satisfiedByRoute = in_array($name, $placeholders, true) || array_key_exists($name, $defaults);
             if (!$satisfiedByRoute && !$param->isOptional() && !$param->isDefaultValueAvailable()) {
