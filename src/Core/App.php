@@ -512,6 +512,8 @@ final class App implements RequestHandlerInterface
     }
 
     /**
+     * @internal Loaded modules are framework state, not application configuration
+     *
      * @return list<Module>
      */
     public function modules(): array

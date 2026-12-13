@@ -28,6 +28,8 @@ l'internalisation de `Kernel` ; les symboles déjà `@internal` et `Preload`
 
 - `Kaly\Core\Kernel` et `App::kernel()`, pour fermer la fuite de `Hooks` dans le
   constructeur du kernel.
+- `App::modules()`, lecture du modèle chargé qui ne doit pas exposer `Module`
+  dans une signature stable.
 - `Kaly\Core\Module`, déclaration mutable puis modèle figé du framework ; la
   configuration applicative passe par `ModuleConfig`.
 
@@ -55,7 +57,7 @@ d'entrée documentés (`RouterInterface`, `Cookies`, `LatteRenderer`,
 
 | Classe | Membres | Raison |
 |---|---|---|
-| `Core\App` | `modules()`, `composerInfo()` | lecture interne, aucun usage applicatif documenté |
+| `Core\App` | `composerInfo()` | lecture interne, aucun usage applicatif documenté |
 | `Core\Middleware\Registry` | `add()`, `band()`, `lock()`, `toArray()` | plumbing ; les façades typées sont le contrat |
 | `Router\RouteDefinition` | `paths()`, `pathFor()` | introspection du resolver, pas le DSL de déclaration |
 

@@ -10,7 +10,8 @@ how to migrate.
 frozen read model. Application `config.php` and `routes.php` closures use the
 narrower `Kaly\Core\ModuleConfig` contract instead. Runtime behavior is
 unchanged, but the concrete class is no longer part of the application-facing
-API.
+API. `App::modules()` is internal for the same reason: loaded modules are
+framework state, not application configuration or application runtime state.
 
 The migration is mechanical: replace the imported type and the closure type.
 The fluent DSL, typed arguments and chaining are unchanged.

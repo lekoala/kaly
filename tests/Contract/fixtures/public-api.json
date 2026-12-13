@@ -256,7 +256,6 @@
             "isDebug": "public function isDebug(): bool",
             "locales": "public function locales(array $locales): Kaly\\Core\\App // @param list<string> $locales",
             "middleware": "public function middleware(): Kaly\\Core\\Middleware\\Registry",
-            "modules": "public function modules(): array // @return list<Module>",
             "onBoot": "public function onBoot(Closure $hook): Kaly\\Core\\App",
             "onError": "public function onError(Closure $hook): Kaly\\Core\\App",
             "onTerminate": "public function onTerminate(Closure $hook): Kaly\\Core\\App",
