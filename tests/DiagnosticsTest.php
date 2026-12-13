@@ -19,6 +19,7 @@ use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\RequiresSetting;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerInterface;
 use TestModule\Controller\AliasController;
 use TestModule\Controller\InputController;
 use TestModule\Controller\ShopController;
@@ -274,6 +275,15 @@ class DiagnosticsTest extends TestCase
         ]);
 
         $this->assertFailsWith($app->boot(...), "'mailer'", "'Billing'", "'Shop'", 'rebind()');
+    }
+
+    public function testAModuleLoggerSharesTheDebugLoggerIdentity(): void
+    {
+        $app = $this->app([
+            'Shop' => '$di->instance(\\Psr\\Log\\LoggerInterface::class, new \\Psr\\Log\\NullLogger());',
+        ])->boot();
+
+        $this->assertSame($app->container()->get(LoggerInterface::class), $app->container()->get(App::DEBUG_LOGGER));
     }
 
     public function testAParameterMergeConflictNamesItsTargetAndBothModules(): void

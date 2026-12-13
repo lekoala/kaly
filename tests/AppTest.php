@@ -32,6 +32,7 @@ use Nyholm\Psr7\Uri;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\NullLogger;
 use TestModule\Controller\DemoController;
 use TestModule\Controller\IndexController;
 
@@ -181,6 +182,20 @@ class AppTest extends TestCase
             ->boot();
 
         $this->assertSame($fast, $app->container()->get(PasswordHasher::class));
+    }
+
+    public function testAFactoryReplacementUsesRemoveThenFactory(): void
+    {
+        $logger = new NullLogger();
+        $app = App::create(__DIR__)
+            ->routing(TrailingSlash::Add, true)
+            ->configure(static function (Definitions $di) use ($logger): void {
+                $di->remove(App::DEBUG_LOGGER);
+                $di->factory(App::DEBUG_LOGGER, static fn(): NullLogger => $logger);
+            })
+            ->boot();
+
+        $this->assertSame($logger, $app->container()->get(App::DEBUG_LOGGER));
     }
 
     public function testClockTimezoneCanBeConfigured(): void
