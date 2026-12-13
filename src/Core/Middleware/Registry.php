@@ -62,6 +62,9 @@ final class Registry
     private int $sequence = 0;
     private bool $locked = false;
 
+    /**
+     * @internal Locked by App when boot finishes
+     */
     public function lock(): void
     {
         $this->locked = true;
@@ -118,8 +121,7 @@ final class Registry
     }
 
     /**
-     * Generic entry point. The typed facades (incoming, routed, outgoing) are
-     * the intended API; this stays wide so both runners can share one registry.
+     * Generic implementation of the typed facades.
      *
      * @param class-string|MiddlewareInterface|OutgoingInterface $middleware
      * @param (
@@ -127,7 +129,7 @@ final class Registry
      *     |Closure(\Psr\Http\Message\ResponseInterface, \Kaly\Core\HttpContext, ?\Psr\Container\ContainerInterface): bool
      * )|null $when Band-dependent condition, see Entry
      */
-    public function add(
+    private function add(
         Band $band,
         string|MiddlewareInterface|OutgoingInterface $middleware,
         int $priority = 0,
@@ -148,6 +150,8 @@ final class Registry
 
     /**
      * The ordered entries of a band
+     *
+     * @internal Consumed by the framework runners
      *
      * @return list<Entry>
      */
@@ -197,6 +201,8 @@ final class Registry
     }
 
     /**
+     * @internal Diagnostic snapshot used by framework tests
+     *
      * @return array<string,list<class-string|MiddlewareInterface|OutgoingInterface>>
      */
     public function toArray(): array

@@ -4,6 +4,26 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## Unreleased: routing and middleware plumbing is internal
+
+Several mechanisms exposed incidentally by the public API are now internal or
+private so the stable surface matches the supported extension points:
+
+- `App::composerInfo()` is private. It was an internal composer.json lookup,
+  not application runtime state; applications that genuinely need their own
+  composer metadata should read it explicitly instead of asking `App` to expose
+  the framework's module-discovery helper.
+- `Router\RouteScope`, `Router\ActionSignature` and `Router\RedirectUris`
+  are internal, as is `Router::__construct()`. Applications consume routing
+  through `RouterInterface` and implement dynamic routing through
+  `ResolverInterface`; module topology is declared through `ModuleConfig`.
+- `Registry::add()` is private. Register middleware through the typed facades
+  `incoming()`, `routed()` and `outgoing()`. `band()`, `lock()` and `toArray()`
+  are framework plumbing; `clear()` and `has()` remain application operations.
+
+Runtime behavior is unchanged. Code that only uses documented configuration
+and routing entry points does not need any migration.
+
 ## Unreleased: module configuration uses `ModuleConfig`
 
 `Kaly\Core\Module` is now the framework's internal mutable declaration and

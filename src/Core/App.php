@@ -544,10 +544,14 @@ final class App implements RequestHandlerInterface
         return $this->kernel;
     }
 
+    // #endregion
+
+    // #region Internals
+
     /**
      * @return array{name?:string,autoload?:array{psr-4?:array<string,string|list<string>>}}
      */
-    public function composerInfo(): array
+    private function composerInfo(): array
     {
         $filename = $this->paths->base('composer.json');
         if (!is_file($filename)) {
@@ -558,10 +562,6 @@ final class App implements RequestHandlerInterface
         $data = Json::decodeMap(Fs::getFile($filename));
         return $data;
     }
-
-    // #endregion
-
-    // #region Internals
 
     /**
      * Normalize and validate the effective locale configuration. Two spellings

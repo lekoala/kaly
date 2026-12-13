@@ -243,7 +243,6 @@
             "__construct": "public function __construct(string $dir, bool $loadEnv = true)",
             "addAssetSource": "public function addAssetSource(string $namespace, string $dir): Kaly\\Core\\App",
             "boot": "public function boot(): Kaly\\Core\\App",
-            "composerInfo": "public function composerInfo(): array // @return array{name?:string,autoload?:array{psr-4?:array<string,string|list<string>>}}",
             "configure": "public function configure(Closure $configure): Kaly\\Core\\App",
             "container": "public function container(): Kaly\\Di\\Container",
             "create": "public static function create(string $dir, bool $loadEnv = true): Kaly\\Core\\App",
@@ -398,15 +397,11 @@
             "final"
         ],
         "methods": {
-            "add": "public function add(Kaly\\Core\\Middleware\\Band $band, Psr\\Http\\Server\\MiddlewareInterface|Kaly\\Core\\Middleware\\OutgoingInterface|string $middleware, int $priority = 0, ?Closure $when = null, bool $always = false): Kaly\\Core\\Middleware\\Registry // @param class-string|MiddlewareInterface|OutgoingInterface $middleware",
-            "band": "public function band(Kaly\\Core\\Middleware\\Band $band): array // @return list<Entry>",
             "clear": "public function clear(?Kaly\\Core\\Middleware\\Band $band = null): Kaly\\Core\\Middleware\\Registry",
             "has": "public function has(string $middlewareClass, ?Kaly\\Core\\Middleware\\Band $band = null): bool // @param class-string $middlewareClass",
             "incoming": "public function incoming(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Registry // @param class-string|MiddlewareInterface $middleware",
-            "lock": "public function lock(): void",
             "outgoing": "public function outgoing(Kaly\\Core\\Middleware\\OutgoingInterface|Closure|string $middleware, int $priority = 0, ?Closure $when = null, bool $always = false): Kaly\\Core\\Middleware\\Registry",
-            "routed": "public function routed(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Registry // @param class-string|MiddlewareInterface $middleware",
-            "toArray": "public function toArray(): array // @return array<string,list<class-string|MiddlewareInterface|OutgoingInterface>>"
+            "routed": "public function routed(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Registry // @param class-string|MiddlewareInterface $middleware"
         }
     },
     "Kaly\\Core\\Middleware\\RequestIdHeader": {
@@ -1632,31 +1627,6 @@
             "log": "public function log($level, Stringable|string $message, array $context = []): void // @param array<string,mixed> $context"
         }
     },
-    "Kaly\\Router\\ActionSignature": {
-        "kind": "class",
-        "modifiers": [
-            "final"
-        ],
-        "methods": {
-            "assertSatisfiable": "public static function assertSatisfiable(ReflectionMethod $method, string $route, array $placeholders, array $defaults, ?string $inputClass): void // @param list<string> $placeholders; @param array<string,mixed> $defaults",
-            "coerce": "public static function coerce(string $type, string $value): array|string|int|float|bool // @return int|float|bool|array<int,string>|string",
-            "hasClassType": "public static function hasClassType(ReflectionParameter $param): bool",
-            "inputClassOf": "public static function inputClassOf(ReflectionParameter $param): ?string // @return class-string<RequestInput>|null",
-            "inputOf": "public static function inputOf(array $actionParams, string $action, string $class): ?string // @return class-string<RequestInput>|null",
-            "isAdmissible": "public static function isAdmissible(ReflectionMethod $method): bool"
-        }
-    },
-    "Kaly\\Router\\RedirectUris": {
-        "kind": "class",
-        "modifiers": [
-            "final"
-        ],
-        "methods": {
-            "ensureTrailingSlash": "public static function ensureTrailingSlash(Psr\\Http\\Message\\ServerRequestInterface $request, Kaly\\Router\\TrailingSlash $policy): void",
-            "replaceSegment": "public static function replaceSegment(Psr\\Http\\Message\\ServerRequestInterface $request, string $remove, string $replace = '', Kaly\\Router\\TrailingSlash $trailingSlash = Kaly\\Router\\TrailingSlash::Preserve, int $segmentOffset = 0): Psr\\Http\\Message\\UriInterface",
-            "toPath": "public static function toPath(Psr\\Http\\Message\\ServerRequestInterface $request, string $path, Kaly\\Router\\TrailingSlash $policy): Psr\\Http\\Message\\UriInterface"
-        }
-    },
     "Kaly\\Router\\ResolverInterface": {
         "kind": "interface",
         "extends": [],
@@ -1788,20 +1758,6 @@
             "withOwnedActions": "public function withOwnedActions(array $ownedActions): Kaly\\Router\\RouteRequest // @param array<string,true> $ownedActions"
         }
     },
-    "Kaly\\Router\\RouteScope": {
-        "kind": "interface",
-        "extends": [],
-        "methods": {
-            "claims": "abstract public function claims(): array // @return list<array{prefix:array<string,string>,routes:RoutesDeclaration}>",
-            "getMount": "abstract public function getMount(): array // @return array<string,string>",
-            "getNamespace": "abstract public function getNamespace(): string",
-            "hasConventionRouting": "abstract public function hasConventionRouting(): bool",
-            "id": "abstract public function id(): string",
-            "isLocalized": "abstract public function isLocalized(): bool",
-            "middlewares": "abstract public function middlewares(): array // @return list<class-string>",
-            "resolvers": "abstract public function resolvers(): array // @return list<array{priority:int,resolver:ResolverInterface|class-string<ResolverInterface>|RoutesDeclaration}>"
-        }
-    },
     "Kaly\\Router\\Router": {
         "kind": "class",
         "modifiers": [
@@ -1811,7 +1767,6 @@
             "Kaly\\Router\\RouterInterface"
         ],
         "methods": {
-            "__construct": "public function __construct(array $modules, ?Psr\\Container\\ContainerInterface $container = null, array $locales = [], Kaly\\Router\\TrailingSlash $trailingSlash = Kaly\\Router\\TrailingSlash::Preserve, bool $localePrefixes = false) // @param list<RouteScope> $modules; @param list<string> $locales",
             "getDefaultModule": "public function getDefaultModule(): ?string",
             "getLocales": "public function getLocales(): array // @return list<string>",
             "getMounts": "public function getMounts(): array // @return array<string,array<string,string>>",
