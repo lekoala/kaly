@@ -142,6 +142,7 @@ final class Scaffolder
             $operations,
             false,
             [
+                'Edit ' . $path,
                 'php ' . $path . ' --help',
                 'php ' . $path,
             ],

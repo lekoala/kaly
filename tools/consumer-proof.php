@@ -145,6 +145,7 @@ function proveScaffoldedApplication(string $root, string $consumer): void
             || !str_contains($initOutput, 'Edit modules/App/src/Controller/IndexController.php to change the home page')
             || !str_contains($blogOutput, 'It answers GET /blog by convention')
             || !str_contains($contentHubOutput, 'It answers GET /content-hub by convention')
+            || !str_contains($scriptOutput, 'Edit bin/db-seed.php')
             || !str_contains($scriptOutput, 'php bin/db-seed.php --help')
             || !str_contains($scriptOutput, "php bin/db-seed.php\n")
         ) {
