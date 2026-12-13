@@ -129,7 +129,9 @@ Convention rules that matter:
 - writes must carry the HTTP suffix (`editPost`, `savePut`, `deleteDelete`);
 - scalar action parameters come from route segments and are strictly coerced;
 - object action parameters are programming errors diagnosed before segment
-  consumption: move services or context objects to the constructor;
+  consumption: move services or context objects to the constructor; a valid
+  sibling HTTP variant still produces `405`, while the invalid signature is
+  reported when no valid variant can consume the URL;
 - at most one trailing `RequestInput` carries query string and parsed body;
 - an action owned by explicit routing has no conventional URL.
 

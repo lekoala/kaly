@@ -45,6 +45,17 @@ class InputController extends AbstractController
         return $value::class;
     }
 
+    // An invalid GET variant does not make the valid POST variant unreachable
+    public function mixedGet(HttpContext $ctx): string
+    {
+        return $ctx::class;
+    }
+
+    public function mixedPost(): string
+    {
+        return 'mixed posted';
+    }
+
     // A required service is invalid even when the url provides no segment
     public function withContext(HttpContext $ctx): string
     {

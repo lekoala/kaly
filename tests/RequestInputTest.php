@@ -206,6 +206,18 @@ class RequestInputTest extends TestCase
         $this->assertSame(500, $response->getStatusCode());
     }
 
+    public function testAValidHttpVariantWinsA405OverAnInvalidSibling(): void
+    {
+        $this->assertSame(500, $this->request('/test-module/input/mixed/')->getStatusCode());
+        $this->assertSame('mixed posted', (string) $this->request('/test-module/input/mixed/', 'POST')->getBody());
+
+        // The invalid GET variant is not an Allow entry and does not mask POST
+        $response = $this->request('/test-module/input/mixed/', 'PUT');
+
+        $this->assertSame(405, $response->getStatusCode());
+        $this->assertSame('POST', $response->getHeaderLine('Allow'));
+    }
+
     public function testAnInputWithoutAMapperIsAnError(): void
     {
         $router = new class implements RouterInterface {

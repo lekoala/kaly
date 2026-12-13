@@ -356,6 +356,7 @@ final class ConventionResolver implements ResolverInterface
     private function allowedMethods(ReflectionClass $refl, string $base, array $owned, array $parts, ConventionMatch $m): array
     {
         $allowed = [];
+        $invalidSignature = null;
         foreach (self::HTTP_METHODS as $httpMethod) {
             $action = $this->selectAction($refl, $base, $httpMethod, $owned);
             if ($action === null) {
@@ -365,8 +366,16 @@ final class ConventionResolver implements ResolverInterface
                 $this->collectParameters(new ConventionMatch($m->request, array_values($parts)), $refl, $action);
             } catch (RouteNotFoundException) {
                 continue;
+            } catch (Ex $e) {
+                // An invalid variant is never an Allow entry, but it remains a
+                // programming error when no valid variant can consume the url.
+                $invalidSignature ??= $e;
+                continue;
             }
             $allowed[] = $httpMethod;
+        }
+        if ($allowed === [] && $invalidSignature !== null) {
+            throw $invalidSignature;
         }
         return $allowed;
     }
@@ -388,29 +397,7 @@ final class ConventionResolver implements ResolverInterface
         // Services belong to the constructor. Reject them before consuming any
         // segment: the signature is invalid whatever the url looks like.
         foreach ($actionParams as $actionParam) {
-            if (!ActionSignature::hasClassType($actionParam)) {
-                continue;
-            }
-            $type = Reflection::getParameterTypeName($actionParam);
-            if ($type === null) {
-                throw new Ex(
-                    "Parameter '{$actionParam->getName()}' of action '{$action}' on '{$class}' must be a route scalar"
-                    . ' or a trailing '
-                    . RequestInput::class,
-                );
-            }
-            throw new Ex(
-                'Move '
-                . $type
-                . ' $'
-                . $actionParam->getName()
-                . ' to the constructor of '
-                . $class
-                . ' because '
-                . $action
-                . '() accepts only route scalars and a trailing '
-                . RequestInput::class,
-            );
+            ActionSignature::assertRouteScalar($actionParam, $action, $class);
         }
 
         /** @var list<string> $values */

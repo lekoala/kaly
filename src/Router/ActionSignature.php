@@ -92,6 +92,39 @@ final class ActionSignature
     }
 
     /**
+     * Reject an action parameter the url can never satisfy, after any trailing
+     * RequestInput has been extracted by the route source.
+     *
+     * @internal Shared routing plumbing, not an application-facing assertion API
+     */
+    public static function assertRouteScalar(ReflectionParameter $param, string $action, string $class): void
+    {
+        if (!self::hasClassType($param)) {
+            return;
+        }
+        $type = Reflection::getParameterTypeName($param);
+        if ($type === null) {
+            throw new Ex(
+                "Parameter '{$param->getName()}' of action '{$action}' on '{$class}' must be a route scalar"
+                . ' or a trailing '
+                . RequestInput::class,
+            );
+        }
+        throw new Ex(
+            'Move '
+            . $type
+            . ' $'
+            . $param->getName()
+            . ' to the constructor of '
+            . $class
+            . ' because '
+            . $action
+            . '() accepts only route scalars and a trailing '
+            . RequestInput::class,
+        );
+    }
+
+    /**
      * The builtin object type and intersections expect objects even when there
      * is no single class name to read from the declaration.
      */
@@ -143,9 +176,7 @@ final class ActionSignature
             if ($param->isVariadic()) {
                 continue;
             }
-            if (self::hasClassType($param)) {
-                throw new Ex("Parameter '{$name}' of action '{$action}' must be a route scalar" . ' or a trailing ' . RequestInput::class);
-            }
+            self::assertRouteScalar($param, $method->getName(), $method->getDeclaringClass()->getName());
             $names[] = $name;
             $satisfiedByRoute = in_array($name, $placeholders, true) || array_key_exists($name, $defaults);
             if (!$satisfiedByRoute && !$param->isOptional() && !$param->isDefaultValueAvailable()) {

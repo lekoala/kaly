@@ -10,7 +10,9 @@ Convention routing now diagnoses an object-typed action parameter before consumi
 any URL segment. A required object parameter could previously become a misleading
 missing-segment `404` when the segment was absent; it now fails as a programming
 error whose message names the parameter to move to the constructor. The error is
-authoritative and does not fall through to a later resolver.
+authoritative and does not fall through to a later resolver. When the requested
+method has no action, a valid sibling variant still produces a `405`; the invalid
+signature is reported if no valid variant can consume the URL.
 
 Move services and context objects such as `HttpContext` to the controller
 constructor. Valid scalar parameters and one trailing `RequestInput` are unchanged:

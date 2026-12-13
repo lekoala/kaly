@@ -217,7 +217,9 @@ class RouteCollectionTest extends TestCase
     public function testAnObjectActionParameterIsADeclarationError(): void
     {
         $this->expectException(Ex::class);
-        $this->expectExceptionMessage('must be a route scalar');
+        $this->expectExceptionMessage(
+            'Move Psr\\Http\\Message\\ServerRequestInterface $request to the constructor of Kaly\\Tests\\Mocks\\RouteHandlerFixture',
+        );
 
         new RouteCollection([
             $this->definition('/thing', 'objectParam'),
