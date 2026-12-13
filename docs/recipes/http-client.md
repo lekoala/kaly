@@ -60,7 +60,7 @@ use Psr\Http\Message\ResponseFactoryInterface;
 
 $app = App::create(dirname(__DIR__));
 $app->configure(function (Definitions $definitions): void {
-    $definitions->set(ClientInterface::class, static function (ContainerInterface $container): ClientInterface {
+    $definitions->factory(ClientInterface::class, static function (ContainerInterface $container): ClientInterface {
         return new Curl($container->get(ResponseFactoryInterface::class), [
             'timeout' => 10,
         ]);
@@ -93,7 +93,7 @@ use Psr\Http\Message\StreamFactoryInterface;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpClient\Psr18Client;
 
-$definitions->set(ClientInterface::class, static function (ContainerInterface $container): ClientInterface {
+$definitions->factory(ClientInterface::class, static function (ContainerInterface $container): ClientInterface {
     return new Psr18Client(
         HttpClient::create(['timeout' => 10]),
         $container->get(ResponseFactoryInterface::class),
@@ -140,7 +140,7 @@ final class CatalogClient
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
-$definitions->set(HttpClientInterface::class, static fn(): HttpClientInterface => HttpClient::create(['timeout' => 10]));
+$definitions->factory(HttpClientInterface::class, static fn(): HttpClientInterface => HttpClient::create(['timeout' => 10]));
 ```
 
 Responses are lazy: the requests run concurrently, without promises, and the code
@@ -286,7 +286,7 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Psr18Client;
 use Symfony\Component\HttpClient\Test\HarFileResponseFactory;
 
-$definitions->set(ClientInterface::class, static function (ContainerInterface $container): ClientInterface {
+$definitions->factory(ClientInterface::class, static function (ContainerInterface $container): ClientInterface {
     return new Psr18Client(
         new MockHttpClient(new HarFileResponseFactory(__DIR__ . '/fixtures/github.har')),
         $container->get(ResponseFactoryInterface::class),
@@ -320,7 +320,7 @@ use Symfony\Component\HttpClient\Recorder\RecorderConfiguration;
 use Symfony\Component\HttpClient\Recorder\RecorderMode;
 use Symfony\Component\HttpClient\RecorderHttpClient;
 
-$definitions->set(ClientInterface::class, static function (ContainerInterface $container): ClientInterface {
+$definitions->factory(ClientInterface::class, static function (ContainerInterface $container): ClientInterface {
     return new Psr18Client(
         new RecorderHttpClient(
             HttpClient::create(['timeout' => 10]),

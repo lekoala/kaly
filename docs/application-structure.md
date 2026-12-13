@@ -375,9 +375,9 @@ final class DomainExceptionHandler implements ExceptionHandlerInterface
 ```
 
 Bind it in the composition root. `configure()` runs after the framework defaults, so
-`rebind()` replaces Kaly's handler. Wire the inner handler explicitly: binding the
-decorator with an autowired `ExceptionHandlerInterface` would resolve to the decorator
-itself.
+`remove()` plus `alias()` replaces Kaly's handler with the decorated service identity.
+Wire the inner handler explicitly: binding the decorator with an autowired
+`ExceptionHandlerInterface` would resolve to the decorator itself.
 
 ```php
 use App\Http\DomainExceptionHandler;
@@ -387,9 +387,10 @@ use Kaly\Http\ExceptionHandlerInterface;
 use Psr\Container\ContainerInterface;
 
 $app->configure(function (Definitions $di): void {
-    $di->set(DomainExceptionHandler::class, static fn (ContainerInterface $c): DomainExceptionHandler =>
+    $di->factory(DomainExceptionHandler::class, static fn (ContainerInterface $c): DomainExceptionHandler =>
         new DomainExceptionHandler($c->get(LocalizedExceptionHandler::class)));
-    $di->rebind(ExceptionHandlerInterface::class, DomainExceptionHandler::class);
+    $di->remove(ExceptionHandlerInterface::class);
+    $di->alias(ExceptionHandlerInterface::class, DomainExceptionHandler::class);
 });
 ```
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Breaking:** `lekoala/kaly-di` is updated to `^0.7`: registrations are
+  explicit (`instance()`, `factory()`, `bind()` and `alias()`), framework
+  defaults use `Definitions::defaults()`, definition locking is replaced by
+  container snapshots, module composition follows strict atomic merging, and
+  ambiguous object unions/intersections in action signatures no longer select
+  a `RequestInput` branch arbitrarily. See [the migration guide](UPGRADE.md).
 - Add the first-feature guide: it progresses from the scaffold to a typed JSON
   action, validated input, constructor-injected context, an executable
   `kaly-tests` HTTP test and an optional kaly-tpl HTML action. The README,

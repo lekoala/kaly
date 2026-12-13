@@ -181,6 +181,28 @@ class RequestInputTest extends TestCase
         $this->match($path);
     }
 
+    /**
+     * @return iterable<string,array{string,string}>
+     */
+    public static function ambiguousObjectSignatureUrls(): iterable
+    {
+        yield 'union of two inputs' => ['/test-module/input/with-ambiguous-input/', 'withAmbiguousInput'];
+        yield 'union of two objects' => ['/test-module/input/with-union-object/', 'withUnionObject'];
+        yield 'intersection' => ['/test-module/input/with-intersection/', 'withIntersection'];
+        yield 'dnf union' => ['/test-module/input/with-dnf/', 'withDnf'];
+    }
+
+    #[DataProvider('ambiguousObjectSignatureUrls')]
+    public function testAmbiguousObjectSignaturesDoNotPickAnInputArbitrarily(string $path, string $action): void
+    {
+        $this->expectException(Ex::class);
+        $this->expectExceptionMessage(
+            "of action '{$action}' on 'TestModule\\Controller\\InputController' must be a route scalar"
+            . ' or a trailing Kaly\\Http\\Input\\RequestInput',
+        );
+        $this->match($path);
+    }
+
     public function testAnInvalidActionSignatureIsExplainedInDebugOnly(): void
     {
         $response = $this->request('/test-module/input/with-context/');

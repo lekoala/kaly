@@ -46,7 +46,7 @@ use Kaly\Auth\PasswordHasher;
 use Kaly\Di\Definitions;
 
 $app->configure(static function (Definitions $di): void {
-    $di->set(PasswordHasher::class, new PasswordHasher(PASSWORD_BCRYPT, ['cost' => 12]));
+    $di->instance(PasswordHasher::class, new PasswordHasher(PASSWORD_BCRYPT, ['cost' => 12]));
 });
 ```
 

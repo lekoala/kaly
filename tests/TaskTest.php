@@ -94,7 +94,10 @@ class TaskTest extends TestCase
     public function testDirectDispatcherAcceptsClosures(): void
     {
         $generator = new TaskTestPdfGenerator();
-        $tasks = new DirectTaskDispatcher(new Injector(new Container([TaskTestPdfGenerator::class => $generator])));
+        $tasks = new DirectTaskDispatcher(new Injector(new Container(Definitions::create()->instance(
+            TaskTestPdfGenerator::class,
+            $generator,
+        ))));
 
         $tasks->dispatch(static fn(TaskTestPdfGenerator $generator) => $generator->generate('doc-1'));
 
@@ -125,13 +128,15 @@ class TaskTest extends TestCase
         $clock = new FrozenClock(new DateTimeImmutable('2026-10-26T10:00:00.123456Z'));
         $generator = new TaskTestPdfGenerator();
         $tasks = new RecordingTaskDispatcher($clock);
-        $dispatcher = (new Container([ScheduledTaskDispatcher::class => $tasks]))->get(ScheduledTaskDispatcher::class);
+        $dispatcher = (new Container(Definitions::create()->instance(ScheduledTaskDispatcher::class, $tasks)))->get(
+            ScheduledTaskDispatcher::class,
+        );
         $future = new TaskTestGeneratePdf('future');
         $dispatcher->dispatch($future, notBefore: $clock->now()->modify('+1 microsecond'));
         $tasks->dispatch(new TaskTestGeneratePdf('past'), notBefore: $clock->now()->modify('-1 second'));
         $tasks->dispatch(new TaskTestGeneratePdf('now'), notBefore: $clock->now());
         $tasks->dispatch(new TaskTestGeneratePdf('immediate'));
-        $injector = new Injector(new Container([TaskTestPdfGenerator::class => $generator]));
+        $injector = new Injector(new Container(Definitions::create()->instance(TaskTestPdfGenerator::class, $generator)));
 
         $tasks->runAll($injector);
         $this->assertSame(['past', 'now', 'immediate'], $generator->generated);
@@ -171,7 +176,7 @@ class TaskTest extends TestCase
         $tasks->dispatch(new TaskTestGeneratePdf('doc-1'));
         $tasks->dispatch(static fn(TaskTestPdfGenerator $generator) => $generator->generate('doc-2'));
 
-        $tasks->runAll(new Injector(new Container([TaskTestPdfGenerator::class => $generator])));
+        $tasks->runAll(new Injector(new Container(Definitions::create()->instance(TaskTestPdfGenerator::class, $generator))));
 
         $this->assertSame(['doc-1', 'doc-2'], $generator->generated);
         $this->assertSame([], $tasks->tasks());
@@ -181,10 +186,11 @@ class TaskTest extends TestCase
     {
         $generator = new TaskTestPdfGenerator();
         $tasks = new RecordingTaskDispatcher();
-        $injector = new Injector(new Container([
-            TaskTestPdfGenerator::class => $generator,
-            TaskDispatcher::class => $tasks,
-        ]));
+        $injector = new Injector(
+            new Container(
+                Definitions::create()->instance(TaskTestPdfGenerator::class, $generator)->instance(TaskDispatcher::class, $tasks),
+            ),
+        );
         $tasks->dispatch(new TaskTestGenerateThenArchive('doc-1'));
         $tasks->dispatch(new TaskTestGeneratePdf('doc-2'));
 
@@ -203,7 +209,7 @@ class TaskTest extends TestCase
         $tasks->dispatch($following);
 
         try {
-            $tasks->runAll(new Injector(new Container([TaskTestPdfGenerator::class => $generator])));
+            $tasks->runAll(new Injector(new Container(Definitions::create()->instance(TaskTestPdfGenerator::class, $generator))));
             $this->fail('The failure should propagate');
         } catch (RuntimeException $e) {
             $this->assertSame('Generation failed', $e->getMessage());

@@ -22,12 +22,12 @@ return static function (ModuleConfig $module, Definitions $di): void {
     $policy = new DocumentPolicy();
 
     $di
-        ->set(InMemoryMembershipRepository::class, $memberships)
-        ->set(InMemoryDocumentRepository::class, $documents)
-        ->set(OrganizationAccess::class, $access)
-        ->set(DocumentPolicy::class, $policy)
-        ->set(DocumentCatalog::class, new DocumentCatalog($memberships, $documents))
-        ->set(RenameDocument::class, new RenameDocument($access, $policy, $documents));
+        ->instance(InMemoryMembershipRepository::class, $memberships)
+        ->instance(InMemoryDocumentRepository::class, $documents)
+        ->instance(OrganizationAccess::class, $access)
+        ->instance(DocumentPolicy::class, $policy)
+        ->instance(DocumentCatalog::class, new DocumentCatalog($memberships, $documents))
+        ->instance(RenameDocument::class, new RenameDocument($access, $policy, $documents));
 
     $module->routes(static function (Routes $routes): void {
         $routes->get('/documents', [OrganizationController::class, 'all'])->name('documents.all');

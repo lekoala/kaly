@@ -19,7 +19,9 @@ use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\RequiresSetting;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerInterface;
 use TestModule\Controller\AliasController;
+use TestModule\Controller\InputController;
 use TestModule\Controller\ShopController;
 use Throwable;
 
@@ -92,7 +94,7 @@ class DiagnosticsTest extends TestCase
             Fs::ensureDir("{$this->dir}/modules/{$name}");
             file_put_contents(
                 "{$this->dir}/modules/{$name}/config.php",
-                "<?php\nreturn static function (Kaly\\Core\\Module \$module, Kaly\\Di\\Definitions \$di): void {\n{$body}\n};\n",
+                "<?php\nreturn static function (Kaly\\Core\\ModuleConfig \$module, Kaly\\Di\\Definitions \$di): void {\n{$body}\n};\n",
             );
         }
         return App::create($this->dir);
@@ -101,6 +103,31 @@ class DiagnosticsTest extends TestCase
     // #endregion
 
     // #region Table compilation
+
+    /**
+     * @return iterable<string,array{string}>
+     */
+    public static function ambiguousObjectActions(): iterable
+    {
+        yield 'union of two inputs' => ['withAmbiguousInput'];
+        yield 'union of two objects' => ['withUnionObject'];
+        yield 'intersection' => ['withIntersection'];
+        yield 'dnf union' => ['withDnf'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('ambiguousObjectActions')]
+    public function testExplicitRoutesRejectAmbiguousObjectSignatures(string $action): void
+    {
+        $router = self::router(static function (Routes $routes) use ($action): void {
+            $routes->get('/x', [InputController::class, $action]);
+        });
+
+        $this->assertFailsWith(
+            static fn() => $router->match(new ServerRequest('GET', '/shop/x')),
+            "of action '{$action}'",
+            'must be a route scalar or a trailing Kaly\Http\Input\RequestInput',
+        );
+    }
 
     public function testAMissingMiddlewareFailsWhenTheTableCompiles(): void
     {
@@ -243,11 +270,55 @@ class DiagnosticsTest extends TestCase
     public function testAMergeConflictFailsAtBootNamingBothModules(): void
     {
         $app = $this->app([
-            'Billing' => '$di->set("mailer", stdClass::class);',
-            'Shop' => '$di->set("mailer", ArrayObject::class);',
+            'Billing' => '$di->instance("mailer", new stdClass());',
+            'Shop' => '$di->instance("mailer", new ArrayObject());',
         ]);
 
         $this->assertFailsWith($app->boot(...), "'mailer'", "'Billing'", "'Shop'", 'rebind()');
+    }
+
+    public function testAModuleLoggerSharesTheDebugLoggerIdentity(): void
+    {
+        $app = $this->app([
+            'Shop' => '$di->instance(\\Psr\\Log\\LoggerInterface::class, new \\Psr\\Log\\NullLogger());',
+        ])->boot();
+
+        $this->assertSame($app->container()->get(LoggerInterface::class), $app->container()->get(App::DEBUG_LOGGER));
+    }
+
+    public function testAnAliasedDebugLoggerIsReplacedAfterRemoval(): void
+    {
+        $replacement = new \Psr\Log\NullLogger();
+        $app = $this->app([
+            'Shop' => '$di->instance(\\Psr\\Log\\LoggerInterface::class, new \\Psr\\Log\\NullLogger());',
+        ]);
+        $app->configure(static function (\Kaly\Di\Definitions $di) use ($replacement): void {
+            $di->remove(App::DEBUG_LOGGER);
+            $di->instance(App::DEBUG_LOGGER, $replacement);
+        });
+        $app->boot();
+
+        $this->assertSame($replacement, $app->container()->get(App::DEBUG_LOGGER));
+    }
+
+    public function testAParameterMergeConflictNamesItsTargetAndBothModules(): void
+    {
+        $app = $this->app([
+            'Billing' => '$di->parameter("mailer", "dsn", "sqlite:billing");',
+            'Shop' => '$di->parameter("mailer", "dsn", "sqlite:shop");',
+        ]);
+
+        $this->assertFailsWith($app->boot(...), 'mailer::$dsn', "'Billing'", "'Shop'", 'Parameters already defined');
+    }
+
+    public function testANamedCallbackMergeConflictNamesItsTargetAndBothModules(): void
+    {
+        $app = $this->app([
+            'Billing' => '$di->callback("mailer", static function (): void {}, "boot");',
+            'Shop' => '$di->callback("mailer", static function (): void {}, "boot");',
+        ]);
+
+        $this->assertFailsWith($app->boot(...), 'mailer::boot', "'Billing'", "'Shop'", 'Callbacks already defined');
     }
 
     #[RequiresSetting('zend.assertions', '1')]

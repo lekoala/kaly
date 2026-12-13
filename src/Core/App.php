@@ -312,10 +312,10 @@ final class App implements RequestHandlerInterface
     /**
      * Adapt the complete composition once every module contributed and the
      * framework defaults are registered: this is the last explicit pass
-     * before the container locks. Anything set here wins over the modules
-     * and over the framework defaults.
+     * before the container snapshots them. Anything declared here composes
+     * with the modules and the framework defaults.
      *
-     * Primitives are uniform: set()/bind() declare something new,
+     * instance(), factory(), bind() and alias() declare something new;
      * rebind() intentionally replaces something that exists.
      *
      * @param Closure(Definitions): void $configure
@@ -617,7 +617,7 @@ final class App implements RequestHandlerInterface
         if ($this->assetContributions->all() === []) {
             return;
         }
-        if ($defaultAssetSources === null || $definitions->get(AssetSources::class) !== $defaultAssetSources) {
+        if ($defaultAssetSources === null || $definitions->definitionFor(AssetSources::class) !== $defaultAssetSources) {
             throw new Ex('App::addAssetSource cannot be combined with a custom AssetSources definition');
         }
     }
@@ -626,16 +626,12 @@ final class App implements RequestHandlerInterface
      * Modules first (by priority), then the framework registrations and
      * defaults, then the configure hooks as the last explicit pass. The
      * zero-configuration renderer fills any remaining renderer gap after
-     * those explicit choices. Locked once built.
+     * those explicit choices. The container snapshots the result when it is
+     * created.
      */
     private function buildDefinitions(): Definitions
     {
         $definitions = $this->loadModules();
-        $defaultParameter = static function (string $class, string $name, mixed $value) use ($definitions): void {
-            if (!array_key_exists($name, $definitions->parametersFor($class))) {
-                $definitions->parameter($class, $name, $value);
-            }
-        };
 
         // Whatever the app (modules, configure hooks) bound explicitly wins over
         // the framework defaults below. Capture this before they are applied:
@@ -643,16 +639,16 @@ final class App implements RequestHandlerInterface
         $explicitLogger = $definitions->has(LoggerInterface::class);
 
         // Register the application itself
-        $definitions->set(self::class, $this);
+        $definitions->instance(self::class, $this);
 
         // Infrastructure services (repositories reading resources/ or data/, ...) take
         // the Paths object by constructor instead of a hand-built file path.
         if (!$definitions->has(Paths::class)) {
-            $definitions->set(Paths::class, $this->paths);
+            $definitions->instance(Paths::class, $this->paths);
         }
 
         // Modules can register middlewares through the container
-        $definitions->set(Registry::class, $this->middleware);
+        $definitions->instance(Registry::class, $this->middleware);
 
         // PSR-17 factories of the installed PSR-7 implementation
         foreach (Psr17Discovery::find() as $interface => $class) {
@@ -668,15 +664,15 @@ final class App implements RequestHandlerInterface
             }
         }
 
-        $defaultParameter(Translator::class, 'defaultLocale', $this->locales[0] ?? 'en');
+        $definitions->defaults(Translator::class, defaultLocale: $this->locales[0] ?? 'en');
 
         // A timezone is configuration, not an autowired DateTimeZone service.
-        $defaultParameter(SystemClock::class, 'timezone', null);
+        $definitions->defaults(SystemClock::class, timezone: null);
 
         // The root secret is read when first resolved, so an application
         // without signatures needs no APP_SECRET. Never generated silently.
         if (!$definitions->has(Secret::class)) {
-            $definitions->set(Secret::class, static function (): Secret {
+            $definitions->factory(Secret::class, static function (): Secret {
                 $encoded = Env::getString(self::ENV_SECRET);
                 if ($encoded === '') {
                     throw new Ex(self::ENV_SECRET . ' is not configured');
@@ -692,11 +688,11 @@ final class App implements RequestHandlerInterface
         // One CookiePolicy per App: the historical baseline unless the
         // application bound its own. Never a mutable process-global.
         if (!$definitions->has(CookiePolicy::class)) {
-            $definitions->set(CookiePolicy::class, CookiePolicy::baseline());
+            $definitions->instance(CookiePolicy::class, CookiePolicy::baseline());
         }
 
         // The default exception handler explains failures in debug mode only
-        $defaultParameter(ExceptionHandler::class, 'debug', $this->debug);
+        $definitions->defaults(ExceptionHandler::class, debug: $this->debug);
 
         // Localized public error bodies out of the box: the handler stays the
         // historical one, translation composes around it. Rebind the
@@ -707,7 +703,7 @@ final class App implements RequestHandlerInterface
 
         // The public directory is a scalar, so FileServer::class resolves out
         // of the box while the PSR factories it needs stay autowired.
-        $defaultParameter(FileServer::class, 'publicDir', $this->paths->public());
+        $definitions->defaults(FileServer::class, publicDir: $this->paths->public());
 
         // Asset sources use one immutable registry shared by url generation,
         // development serving and publishing. A custom definition is the
@@ -715,22 +711,21 @@ final class App implements RequestHandlerInterface
         $defaultAssetSources = null;
         if (!$definitions->has(AssetSources::class)) {
             $defaultAssetSources = $this->buildAssetSources();
-            $definitions->set(AssetSources::class, $defaultAssetSources);
+            $definitions->instance(AssetSources::class, $defaultAssetSources);
         }
 
         // Assets resolves out of the box: dev mode follows debug (dev urls
         // on /_assets), the production version falls back to
         // APP_ASSETS_VERSION then public/assets/.version, lazily.
-        $defaultParameter(Assets::class, 'publicDir', $this->paths->public());
-        $defaultParameter(Assets::class, 'dev', $this->debug);
-        $defaultParameter(AssetPublisher::class, 'publicDir', $this->paths->public());
+        $definitions->defaults(Assets::class, publicDir: $this->paths->public(), dev: $this->debug);
+        $definitions->defaults(AssetPublisher::class, publicDir: $this->paths->public());
 
         // A debug logger (null logger if debug is disabled) if none is provided.
         // When the application configured its own PSR-3 logger, debug
         // messages follow it instead of staying in the debug.log fallback.
         if (!$definitions->has(self::DEBUG_LOGGER)) {
             if ($explicitLogger) {
-                $definitions->set(self::DEBUG_LOGGER, static fn(ContainerInterface $container) => $container->get(LoggerInterface::class));
+                $definitions->alias(self::DEBUG_LOGGER, LoggerInterface::class);
             } else {
                 if ($this->debug) {
                     // The debug artefact belongs to the disposable runtime
@@ -739,7 +734,7 @@ final class App implements RequestHandlerInterface
                     // retention is the application's own PSR-3 binding.
                     $logDir = $this->paths->logs();
                     Fs::ensureDir($logDir);
-                    $definitions->set(
+                    $definitions->factory(
                         self::DEBUG_LOGGER,
                         static fn(Container $container): FileLogger => new FileLogger(
                             Fs::join($logDir, 'debug.log'),
@@ -747,7 +742,7 @@ final class App implements RequestHandlerInterface
                         ),
                     );
                 } else {
-                    $definitions->set(self::DEBUG_LOGGER, NullLogger::class);
+                    $definitions->bind(self::DEBUG_LOGGER, NullLogger::class);
                 }
             }
         }
@@ -758,7 +753,7 @@ final class App implements RequestHandlerInterface
             $locales = $this->locales;
             $trailingSlash = $this->trailingSlash;
             $localePrefixes = $this->localePrefixes;
-            $definitions->set(
+            $definitions->factory(
                 RouterInterface::class,
                 static fn(ContainerInterface $container): Router => new Router(
                     $modules,
@@ -770,13 +765,13 @@ final class App implements RequestHandlerInterface
             );
         }
         if (!$definitions->has(LocaleResolver::class) && $this->locales !== []) {
-            $definitions->set(LocaleResolver::class, new LocaleResolver($this->locales[0], $this->locales));
+            $definitions->instance(LocaleResolver::class, new LocaleResolver($this->locales[0], $this->locales));
         }
 
         // Last explicit pass: the application adapts the complete
         // composition. Everything above exists by now, so rebind() replaces
         // intentionally (a module service or a framework default alike),
-        // while set()/bind() declare something new.
+        // while instance(), factory(), bind() and alias() declare something new.
         $this->hooks->configure($definitions);
 
         // kaly-tpl is the zero-configuration renderer once installed. The
@@ -786,9 +781,9 @@ final class App implements RequestHandlerInterface
             if (!$definitions->has(ViewEngine::class)) {
                 $viewsPath = $this->defaultViewsPath();
                 $debug = $this->isDebug();
-                $definitions->set(ViewEngine::class, static fn(): ViewEngine => (new ViewEngine($viewsPath))->debug($debug));
+                $definitions->factory(ViewEngine::class, static fn(): ViewEngine => (new ViewEngine($viewsPath))->debug($debug));
             }
-            $definitions->set(
+            $definitions->factory(
                 RendererInterface::class,
                 static fn(Container $container): KalyTplRenderer => new KalyTplRenderer($container->get(ViewEngine::class)),
             );
@@ -800,7 +795,7 @@ final class App implements RequestHandlerInterface
             $definitions->bind(ErrorPageInterface::class, ViewErrorPage::class);
         }
 
-        return $definitions->lock();
+        return $definitions;
     }
 
     /**
@@ -879,32 +874,29 @@ final class App implements RequestHandlerInterface
         usort($modules, static fn(Module $a, Module $b): int => $a->getPriority() <=> $b->getPriority());
         $this->modules = $modules;
 
-        // Track each service's owning module so a conflict names both modules.
+        // Strict module merging is atomic in kaly-di. Complete its service,
+        // parameter and callback causes with the module ownership that only
+        // the application composer knows.
         $definitions = new Definitions();
-        $owners = [];
+        $loadedModules = [];
         foreach ($modules as $module) {
             $incoming = $module->definitions();
-            $ids = [...array_keys($incoming->getValues()), ...array_keys($incoming->getAliases())];
             try {
                 $definitions->merge($incoming);
             } catch (DefinitionException $e) {
-                $conflicts = array_map(
-                    static fn(string $id): string => "'{$id}' (module '{$owners[$id]}' and module '{$module->name()}')",
-                    array_values(array_filter($ids, static fn(string $id): bool => isset($owners[$id]))),
-                );
-                if ($conflicts === []) {
-                    throw $e;
-                }
+                $conflicts = self::describeModuleMergeConflicts([...$loadedModules, $module], $e);
+                $message = $conflicts === []
+                    ? "Definitions of module '{$module->name()}' conflict with the earlier composition"
+                    : 'Conflicting DI definitions in modules: ' . implode(', ', $conflicts);
                 throw new Ex(
-                    'Services defined by two modules: '
-                    . implode(', ', $conflicts)
-                    . ': merge never overrides, use rebind() in whenAllLoaded() or App::configure() for an intentional replacement',
+                    $message
+                        . '; merge never overrides, use rebind() in whenAllLoaded() or App::configure() for an intentional replacement'
+                        . "\n"
+                        . $e->getMessage(),
                     previous: $e,
                 );
             }
-            foreach ($ids as $id) {
-                $owners[$id] = $module->name();
-            }
+            $loadedModules[] = $module;
         }
 
         // Second pass to allow conditional features across modules
@@ -921,6 +913,96 @@ final class App implements RequestHandlerInterface
         }
 
         return $definitions;
+    }
+
+    /**
+     * @param list<Module> $modules
+     * @return list<string>
+     */
+    private static function describeModuleMergeConflicts(array $modules, DefinitionException $e): array
+    {
+        $descriptions = [];
+        foreach (self::strictMergeEntries($e->getMessage()) as [$kind, $id, $key]) {
+            $owners = [];
+            foreach ($modules as $module) {
+                if (self::moduleOwnsMergeConflict($module, $kind, $id, $key)) {
+                    $owners[] = "'" . $module->name() . "'";
+                }
+            }
+            $owners = array_values(array_unique($owners));
+            if (count($owners) < 2) {
+                continue;
+            }
+
+            $label = match ($kind) {
+                'parameter' => $id . '::$' . $key,
+                'callback' => $id . '::' . $key,
+                default => $id,
+            };
+            $descriptions[] = "'{$label}' (modules " . implode(', ', $owners) . ')';
+        }
+
+        return $descriptions;
+    }
+
+    /**
+     * Parse the stable sections of the strict kaly-di merge diagnostic. The
+     * original exception stays the cause; this reading only adds ownership
+     * information that Definitions cannot know.
+     *
+     * @return list<array{0:string,1:string,2:string|null}>
+     */
+    private static function strictMergeEntries(string $message): array
+    {
+        $entries = [];
+        $section = null;
+        foreach (explode("\n", $message) as $line) {
+            if (in_array(
+                $line,
+                [
+                    'Service ids already defined:',
+                    'Parameters already defined:',
+                    'Callbacks already defined:',
+                    'Conventions already defined:',
+                ],
+                true,
+            )) {
+                $section = substr($line, 0, -1);
+                continue;
+            }
+            if ($section === null || !str_starts_with($line, '- ')) {
+                continue;
+            }
+
+            $entry = substr($line, 2);
+            if ($section === 'Service ids already defined') {
+                $entries[] = ['service', $entry, null];
+            } elseif ($section === 'Parameters already defined') {
+                $pos = strrpos($entry, '::$');
+                if ($pos !== false) {
+                    $entries[] = ['parameter', substr($entry, 0, $pos), substr($entry, $pos + 3)];
+                }
+            } elseif ($section === 'Callbacks already defined') {
+                $pos = strrpos($entry, '::');
+                if ($pos !== false) {
+                    $entries[] = ['callback', substr($entry, 0, $pos), substr($entry, $pos + 2)];
+                }
+            }
+        }
+
+        return $entries;
+    }
+
+    private static function moduleOwnsMergeConflict(Module $module, string $kind, string $id, ?string $key): bool
+    {
+        $definitions = $module->definitions();
+
+        return match ($kind) {
+            'service' => in_array($id, $definitions->serviceIds(), true),
+            'parameter' => $key !== null && array_key_exists($key, $definitions->parametersFor($id)),
+            'callback' => $key !== null && array_key_exists($key, $definitions->callbacksFor($id)),
+            default => false,
+        };
     }
 
     /**

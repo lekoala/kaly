@@ -26,7 +26,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * ```php
  * $app->middleware()->incoming(TrustedProxy::class);
- * $definitions->set(TrustedProxy::class, static fn(): TrustedProxy => new TrustedProxy(['10.0.0.0/8']));
+ * $definitions->factory(TrustedProxy::class, static fn(): TrustedProxy => new TrustedProxy(['10.0.0.0/8']));
  * ```
  */
 final readonly class TrustedProxy implements MiddlewareInterface

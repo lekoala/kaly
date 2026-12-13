@@ -47,7 +47,7 @@ final class ActionSignature
      */
     public static function inputClassOf(ReflectionParameter $param): ?string
     {
-        $name = Reflection::getParameterTypeName($param);
+        $name = Reflection::getParameterClassName($param);
         if ($name === null || !is_a($name, RequestInput::class, true)) {
             return null;
         }
@@ -90,7 +90,7 @@ final class ActionSignature
      */
     public static function hasClassType(ReflectionParameter $param): bool
     {
-        return Reflection::getParameterTypeName($param) !== null || self::mentionsObjectType($param->getType());
+        return Reflection::getParameterClassNames($param) !== [] || self::mentionsObjectType($param->getType());
     }
 
     /**
@@ -104,7 +104,7 @@ final class ActionSignature
         if (!self::hasClassType($param)) {
             return;
         }
-        $type = Reflection::getParameterTypeName($param);
+        $type = Reflection::getParameterClassName($param);
         if ($type === null) {
             throw new Ex(
                 "Parameter '{$param->getName()}' of action '{$action}' on '{$class}' must be a route scalar"

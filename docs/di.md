@@ -47,25 +47,29 @@ Any dependency of a resolved class is injected automatically from the container.
 
 `Definitions` is `final`. The main methods are:
 
-- `bind(string $abstract, string $concrete)` — map an abstract id to a concrete class
-  (note the **abstract → concrete** order). Versions of kaly-di after 0.5 also
-  accept an optional array of named constructor arguments;
-- `set(string $id, string|object $value)` — register an object, a class name, or a
-  factory closure;
-- `rebind(string $id, string|object $value)` — intentionally replace an existing
-  definition (`set()` on an already defined id throws a `DefinitionException`);
+- `instance(string $id, object $instance)` — register an already constructed object;
+- `factory(string $id, Closure $factory)` — construct the service lazily through a closure;
+- `bind(string $abstract, string $concrete)` — map an id to the concrete class
+  constructed for it (note the **abstract → concrete** order), with optional
+  named constructor arguments;
 - `alias(string $alias, string $target)` — make an id resolve to another entry
   (same shared instance, no second callback run);
+- `rebind(string $id, string|object $implementation)` — intentionally replace an
+  existing definition while keeping its parameters and callbacks;
+- `remove(string $id)` — remove a definition or alias before a clean re-registration;
 - `parameter(string $id, string $name, mixed $value)` — supply one constructor argument;
 - `parameters(string $id, mixed ...$params)` — supply constructor arguments by name;
+- `defaults(string $id, mixed ...$params)` — complete missing constructor arguments
+  without replacing existing values;
 - `callback(string $id, Closure $fn, ?string $name = null)` — run a closure once
   the service is instantiated, with an optional name;
-- `merge(Definitions $other)`, `has(string $id)`, `lock()`.
+- `merge(Definitions $other)`, `has(string $id)`, `serviceIds()`.
 
-Merging is additive: an id defined on both sides is a conflict, even with the
-same value. A failed merge leaves the object unchanged and reports every
-conflicting id. During application boot, Kaly also names the two modules that
-declared each conflicting service.
+Merging is strict and atomic: a duplicated service id, alias, parameter key,
+named callback or convention source is a conflict, even with the same value. A
+failed merge leaves the object unchanged and reports every conflict. During
+application boot, Kaly also names the modules responsible for conflicting
+services, parameters and callbacks.
 
 ```php
 $definitions
@@ -81,31 +85,32 @@ Use it to resolve object dependencies when construction needs a factory:
 ```php
 use Psr\Container\ContainerInterface;
 
-$definitions->set(ReportExporter::class, static function (ContainerInterface $container): ReportExporter {
+$definitions->factory(ReportExporter::class, static function (ContainerInterface $container): ReportExporter {
     return new ReportExporter($container->get(ReportRepository::class), format: 'csv');
 });
 ```
 
-Factories return an object or a class name. A closure that needs no dependencies
+A factory must return the service object. A closure that needs no dependencies
 may omit the container argument. Services resolved through the same id are shared;
 lazy construction does not mean a new instance on every request, nor does it delay
 the construction of a dependency once its consumer needs it.
 
-The definitions are locked once the application has loaded them: no service can be
-registered afterwards. Constructing a standalone `Container` also locks the supplied
-definitions.
+There is no definitions lock. A `Container` snapshots the supplied definitions
+when it is constructed, so later edits to the builder do not mutate the running
+container. Kaly creates that snapshot once during boot.
 
-By default, `rebind()` keeps the constructor parameters and callbacks registered
-under the service id. With kaly-di versions after 0.5, use
-`rebind($id, $replacement, resetConfiguration: true)` to clear them when the
-replacement succeeds.
+`rebind()` keeps the constructor parameters and callbacks registered under the
+service id. A class-string creates an independent construction, while an object
+is the replacement instance; a closure is therefore the service object itself,
+not a factory. Use `remove()` followed by `factory()` to replace a definition
+with a factory, or before a clean re-registration that must drop parameters and
+callbacks.
 
 ## Constructor values
 
-The container resolves objects, not scalar configuration entries. A string passed
-to `set()` denotes a class name: `set('appName', 'my-app')` is invalid. Supply
-scalars with `bind()`, `parameter()` or `parameters()`, or pass them directly
-in a factory.
+The container resolves objects, not scalar configuration entries. `instance()`
+requires an object and `bind()` requires a class name. Supply scalars with
+`bind()`, `parameter()` or `parameters()`, or pass them directly in a factory.
 
 For example, an application's `SearchClient` implements `SearchInterface` and takes
 `string $url` and `string $apiKey` constructor arguments:
@@ -119,14 +124,9 @@ $di->bind(SearchInterface::class, SearchClient::class, [
 ]);
 ```
 
-This example uses the third argument of `bind()`, introduced after kaly-di 0.5.
-With kaly-di 0.5, use `parameters(SearchInterface::class, ...)` after the
-two-argument binding.
-
 Object dependencies are still autowired. The array configures
 `SearchInterface::class`, so its values take precedence over any defaults
-configured for `SearchClient::class`. A later `parameters()` call for the
-interface can add or replace values. Use `parameters()` on a concrete class to
+configured for `SearchClient::class`. Use `parameters()` on a concrete class to
 configure it for autowiring. Parameter names must match the constructor.
 These parameters configure container construction;
 `Injector::make()` does not read them.
@@ -209,8 +209,8 @@ After a failed transaction, throw the resource away and open a clean one —
 even inside the same request. The owner opens, the owner closes: Kaly never
 flushes or closes resources automatically at the end of a response.
 
-Do not register a transient factory with `Definitions::set()` and expect a new
-instance per resolution: factories are shared, `set()` caches its result.
+Do not register a transient factory with `Definitions::factory()` and expect a new
+instance per resolution: factories are shared and their result is cached.
 There is deliberately no request-scope container: until a second real use case
 proves that one instance per HTTP cycle is needed, the per-operation factory
 above is the whole pattern.

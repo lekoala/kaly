@@ -182,7 +182,7 @@ final class ErrorViewTest extends TestCase
             ->routing(TrailingSlash::Add, true)
             ->debug($debug)
             ->configure(static function (Definitions $di) use ($view): void {
-                $di->set(ErrorViewInterface::class, $view);
+                $di->instance(ErrorViewInterface::class, $view);
                 $di->parameter(Assets::class, 'version', 'test');
                 $di->rebind(RendererInterface::class, new KalyTplRenderer(new ViewEngine(__DIR__ . '/adapters/kaly-tpl/errors')));
             });

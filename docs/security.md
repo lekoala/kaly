@@ -317,7 +317,7 @@ the peer (`REMOTE_ADDR`) is one of the configured proxies:
 ```php
 use Kaly\Http\Middleware\TrustedProxy;
 
-$definitions->set(TrustedProxy::class, static fn(): TrustedProxy => new TrustedProxy(['10.0.0.0/8', 'fd00::/8']));
+$definitions->factory(TrustedProxy::class, static fn(): TrustedProxy => new TrustedProxy(['10.0.0.0/8', 'fd00::/8']));
 $app->middleware()->incoming(TrustedProxy::class, priority: -100);
 ```
 

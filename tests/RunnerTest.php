@@ -317,7 +317,7 @@ class RunnerTest extends TestCase
     public function testAClassStringFinalHandlerIsResolvedFromTheContainer(): void
     {
         $definitions = new Definitions();
-        $definitions->set(PredefinedResponseHandler::class, new PredefinedResponseHandler(new Response(204, [], 'from container')));
+        $definitions->instance(PredefinedResponseHandler::class, new PredefinedResponseHandler(new Response(204, [], 'from container')));
         $runner = new Runner(PredefinedResponseHandler::class, new Container($definitions));
 
         $response = $runner->handle(new ServerRequest('GET', '/'));

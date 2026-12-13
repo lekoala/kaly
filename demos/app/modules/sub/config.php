@@ -10,5 +10,5 @@ return static function (ModuleConfig $module, Definitions $di): void {
     // Configured before app
     $module->priority(50)->withoutConventionRouting();
 
-    $di->set('some_demo_obj', DemoObj::class);
+    $di->bind('some_demo_obj', DemoObj::class);
 };

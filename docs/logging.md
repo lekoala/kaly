@@ -13,11 +13,12 @@ In debug mode, there is a file based logger that will output in the `temp/logs/`
 It is accessible under the `App::DEBUG_LOGGER` definition in the Di container. It is safe to keep code calling the Debug logger in prod
 because it will be converted to a simple `NullLogger`. No worries!
 
-When a module binds its own `LoggerInterface`, the debug logger follows it (same instance) instead of the file. When replacing the logger in `configure()`, also replace `App::DEBUG_LOGGER` to send debug messages to it. Use `rebind()`: `configure()` runs after the framework defaults are registered, so the id already exists:
+When a module binds its own `LoggerInterface`, the debug logger follows it (same instance) instead of the file through an alias. When replacing the logger in `configure()`, also replace `App::DEBUG_LOGGER` to send debug messages to it. Because the id may be an alias, use `remove()` before the replacement rather than `rebind()`:
 
 ```php
 $app->configure(static function (Definitions $di) use ($logger): void {
-    $di->rebind(App::DEBUG_LOGGER, $logger);
+    $di->remove(App::DEBUG_LOGGER);
+    $di->instance(App::DEBUG_LOGGER, $logger);
 });
 ```
 
