@@ -22,6 +22,11 @@ $client->get('/hello')
 
 `TestClient::for()` needs the container, so the app must be booted.
 
+The whole `Kaly\Test` namespace is test tooling. It is declared `TestOnly` for
+applications that enable kaly-mago architectural analysis; production services
+must not type against or instantiate it. See [Architecture that is actually
+enforced](architecture-enforcement.md).
+
 Booting installs a process-wide error handler that converts PHP errors to
 exceptions. Call `$app->shutdown()` in `tearDown()` to restore the previous
 handler and error settings: PHPUnit reports a test that leaves a handler

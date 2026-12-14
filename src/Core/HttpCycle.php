@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaly\Core;
 
 use Kaly\Http\Session\CookieSessionInterface;
+use Kaly\Mago\Attribute\RestrictedTo;
 use Kaly\Router\Route;
 use Kaly\Router\RouterInterface;
 use LogicException;
@@ -83,6 +84,7 @@ final class HttpCycle extends HttpContext
      * phase. Committing last keeps a session or a cookie set before an
      * outgoing failure from being lost.
      */
+    #[RestrictedTo(Kernel::class)]
     public function commit(ResponseInterface $response): ResponseInterface
     {
         if ($this->session !== null && $this->sessionProvider !== null) {
@@ -99,6 +101,7 @@ final class HttpCycle extends HttpContext
      * Release storage after the entire cycle, including terminate hooks and
      * exceptional exits.
      */
+    #[RestrictedTo(Kernel::class)]
     public function closeSession(): void
     {
         if ($this->session instanceof CookieSessionInterface) {

@@ -157,13 +157,11 @@ implementations, unknown constructor parameter names and clearly incompatible
 scalar values. It checks the arguments on each `bind()` call, even when a later
 `parameters()` call would replace a value at runtime.
 
-The extension uses Mago 1.60.2 and the kaly-di API with constructor arguments
-in the third position of `bind()`. To try the development version, install it
-from GitHub in your application:
+The extension follows Mago 1.66 and the kaly-di API with constructor arguments
+in the third position of `bind()`. Install it as a development dependency:
 
 ```bash
-composer config repositories.kaly-mago vcs https://github.com/lekoala/kaly-mago.git
-composer require --dev lekoala/kaly-mago:dev-main
+composer require --dev lekoala/kaly-mago:^0.4
 ```
 
 Create `.mago/worker.php` with the application's Composer autoloader.

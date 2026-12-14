@@ -38,10 +38,11 @@
         "lekoala/kaly-tpl": "<0.4"
     },
     "require-dev": {
-        "carthage-software/mago": "1.63.2",
+        "carthage-software/mago": "^1.66.3",
         "composer/ca-bundle": "^1.5",
         "infection/infection": "^0.35.8",
         "latte/latte": "^3.1",
+        "lekoala/kaly-mago": "^0.4",
         "lekoala/kaly-tpl": "^0.6",
         "nyholm/psr7": "^1.8",
         "nyholm/psr7-server": "^1.1",

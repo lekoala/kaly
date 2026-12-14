@@ -170,6 +170,26 @@ Read the [toolkit](references/toolkit.md) when signing or verifying anything,
 handling secrets, measuring performance, debugging, parsing values, or
 writing tests.
 
+## Architectural contracts
+
+Recent Kaly packages carry kaly-mago metadata for boundaries that PHP
+visibility cannot express. Treat it as part of the installed API:
+
+- do not extend `HttpContext`; `HttpCycle` is the only framework specialization;
+- do not call lifecycle plumbing such as `Registry::lock()`,
+  `HttpCycle::commit()` or `HttpCycle::closeSession()` from application code;
+- keep `Kaly\Test\*` out of production code, including type declarations and
+  constructor signatures;
+- implement `ResolverInterface` when dynamic routing is needed: it remains an
+  intentional extension point and is not closed.
+
+When the application uses kaly-mago, prefer its architectural analysis over
+duplicating these package-owned rules in local configuration. Reserve Mago
+Guard for application-owned namespace and module boundaries. The exact contract
+semantics and setup belong to the installed kaly-mago documentation; native PHP
+and Mago diagnostics remain the first mechanisms when they already express the
+rule.
+
 ## Before finalizing
 
 Check that the installed version supports the APIs used, code belongs to the

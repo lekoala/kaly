@@ -57,6 +57,15 @@ jobs:
         if: success() || failure()
         run: vendor/bin/mago guard --minimum-report-level error
 
+      - name: Architectural contracts
+        if: success() || failure()
+        run: |
+          vendor/bin/mago --config mago-architecture.toml analyze \
+            --retain-code kaly/restricted-access \
+            --retain-code kaly/test-only-access \
+            --retain-code kaly/sealed-violation \
+            --retain-code kaly/invalid-contract
+
       - name: PHPStan
         if: success() || failure()
         run: |

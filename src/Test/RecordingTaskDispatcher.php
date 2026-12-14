@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 use Kaly\Clock\SystemClock;
 use Kaly\Di\Injector;
+use Kaly\Mago\Attribute\TestOnly;
 use Kaly\Task\ScheduledTaskDispatcher;
 use Psr\Clock\ClockInterface;
 
@@ -20,6 +21,7 @@ use Psr\Clock\ClockInterface;
  *
  * Kaly\Test is provided by Kaly but is not part of the production runtime.
  */
+#[TestOnly]
 final class RecordingTaskDispatcher implements ScheduledTaskDispatcher
 {
     /**

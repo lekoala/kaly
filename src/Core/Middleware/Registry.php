@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Kaly\Core\Middleware;
 
 use Closure;
+use Kaly\Core\App;
 use Kaly\Ex;
+use Kaly\Mago\Attribute\RestrictedTo;
 use Psr\Http\Server\MiddlewareInterface;
 
 /**
@@ -65,6 +67,7 @@ final class Registry
     /**
      * @internal Locked by App when boot finishes
      */
+    #[RestrictedTo(App::class)]
     public function lock(): void
     {
         $this->locked = true;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kaly\Test;
 
+use Kaly\Mago\Attribute\TestOnly;
 use PHPUnit\Framework\Assert;
 use Psr\Http\Message\ResponseInterface;
 
@@ -15,6 +16,7 @@ use Psr\Http\Message\ResponseInterface;
  * part of the production runtime: PHPUnit stays a development dependency, and
  * no assertion machinery of ours ever mirrors it.
  */
+#[TestOnly]
 final class TestResponse
 {
     public function __construct(

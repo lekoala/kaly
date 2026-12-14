@@ -1,0 +1,5 @@
+#:schema vendor/carthage-software/mago/schema.json
+extends = "mago.toml"
+
+[extension-hosts.kaly]
+command = ["php", ".mago/worker.php", "--architecture"]

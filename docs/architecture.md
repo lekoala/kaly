@@ -81,6 +81,9 @@ and `Test` depend on them. `Auth`, `Validation`, `Debug` and `Task` are mutually
 independent; `Http` is the only link between `Auth` and `Validation`. No
 production layer depends on `Core` or `Test`.
 
+The exact use and inheritance contracts shipped with the library are documented in
+[Architecture that is actually enforced](architecture-enforcement.md).
+
 ## PHP attributes
 
 In Kaly, attributes may describe and enrich the application; explicit
