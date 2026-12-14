@@ -4,6 +4,7 @@
 
 # Development files not part of the distributed package
 /.github export-ignore
+/.mago export-ignore
 /benchmarks export-ignore
 /consumer-proof export-ignore
 /demos export-ignore
@@ -17,6 +18,7 @@
 /bunfig.toml export-ignore
 /infection.json5 export-ignore
 /mago.toml export-ignore
+/mago-architecture.toml export-ignore
 /package.json export-ignore
 /phpstan.neon export-ignore
 /phpstan-tests.neon export-ignore
