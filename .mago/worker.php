@@ -9,7 +9,7 @@ if (in_array('--architecture', $argv, true)) {
     $architecture = new Kaly\Mago\Architecture\ArchitecturePolicy(sourceCategories: [
         'test-support' => ['src/Test/'],
         'test' => ['tests/'],
-        'production' => ['src/', 'demos/', 'bin/', 'consumer-proof/', 'scaffold/', 'tools/'],
+        'production' => ['src/', 'demos/', 'bin/', 'tools/'],
     ], testSourceCategories: ['test-support', 'test']);
 }
 

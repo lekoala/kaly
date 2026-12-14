@@ -6,7 +6,7 @@ php-version = "8.3.0"
 
 [source]
 workspace = "."
-paths = ["src", "tests", "demos"]
+paths = ["src", "tests", "demos", "bin/kaly", "tools"]
 includes = []
 excludes = []
 
