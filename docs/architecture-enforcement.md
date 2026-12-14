@@ -50,6 +50,8 @@ The attributes answer a different distribution problem: they travel with the pac
 
 This is also why `Kaly\Test` is explicitly categorized as test-support in Kaly's own worker. `TestOnly` does not authorize a caller merely because that caller also carries the attribute: authorization is path-based. `TestClient` may reference `TestResponse` because both belong to the shipped test-support source, while a production service in an application may not reference either one.
 
+A consumer that exposes Kaly's vendor sources to Mago must apply the same explicit boundary, for example by classifying `vendor/lekoala/kaly/src/Test/` as test-support. Without that classification, references inside the shipped test toolkit are intentionally treated like any other foreign caller; `TestOnly` never guesses test support from a class name or attribute.
+
 `Sealed` is used rather than native `@inheritors` because the intended guarantee is stricter than “no unauthorized concrete class eventually appears”. There is exactly one direct framework specialization. Unauthorized intermediate branches are not part of the design either. Where a looser inheritance permission is enough, native `@inheritors` remains the simpler choice.
 
 ## Activation and validation loop
