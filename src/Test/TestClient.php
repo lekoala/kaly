@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Kaly\Test;
 
 use Kaly\Core\App;
+use Kaly\Mago\Attribute\TestOnly;
 use LogicException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestFactoryInterface;
@@ -30,6 +31,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * Kaly\Test is provided by Kaly but is not part of the production runtime.
  */
+#[TestOnly]
 final class TestClient
 {
     private const REDIRECT_STATUSES = [301, 302, 303, 307, 308];

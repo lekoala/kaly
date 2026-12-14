@@ -13,6 +13,7 @@ use Kaly\Http\Csp\Csp;
 use Kaly\Http\RequestUtils;
 use Kaly\Http\Session\SessionInterface;
 use Kaly\Http\Session\SessionProviderInterface;
+use Kaly\Mago\Attribute\Sealed;
 use Kaly\Router\Route;
 use Kaly\Router\RouterInterface;
 use LogicException;
@@ -41,6 +42,7 @@ use Throwable;
  * is extensible only for that framework specialization, not as an application
  * extension point.
  */
+#[Sealed(HttpCycle::class)]
 class HttpContext
 {
     /**

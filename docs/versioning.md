@@ -48,7 +48,8 @@ to promise the symbol. A witness may be an existing application; it does not hav
 to be a project built for Kaly. The 1.0 surface is extracted from these three
 sources, then reviewed. The snapshot records the current state; see the
 [public API boundary note](design/public-api-boundaries.md) for the review
-conclusions.
+principles and [architecture enforcement](architecture-enforcement.md) for the
+contracts now checked mechanically.
 
 ## Public API snapshot
 

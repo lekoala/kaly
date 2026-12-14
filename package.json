@@ -8,11 +8,12 @@
         "lint": "php vendor/bin/mago lint --minimum-report-level warning src tests demos bin/kaly",
         "guard": "php vendor/bin/mago guard --minimum-report-level error",
         "types": "php vendor/bin/mago analyze tests/TypeInference/Mago",
+        "types:architecture": "php vendor/bin/mago --config mago-architecture.toml analyze --retain-code kaly/restricted-access --retain-code kaly/test-only-access --retain-code kaly/sealed-violation --retain-code kaly/invalid-contract",
         "phpstan": "php vendor/bin/phpstan analyse src bin/kaly --memory-limit=-1 && php vendor/bin/phpstan analyse tests demos -c phpstan-tests.neon --memory-limit=-1",
         "format": "php vendor/bin/mago fmt src tests demos bin/kaly",
         "format:check": "php vendor/bin/mago fmt --check src tests demos bin/kaly",
         "api:check": "php tools/public-api.php",
-        "check": "bun run format:check && bun run lint && bun run guard && bun run types && bun run phpstan && bun run api:check",
+        "check": "bun run format:check && bun run lint && bun run guard && bun run types && bun run types:architecture && bun run phpstan && bun run api:check",
         "ci": "bun run check && bun run test && bun run test:consumer"
     }
 }

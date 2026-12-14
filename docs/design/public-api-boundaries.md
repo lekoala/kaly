@@ -70,6 +70,7 @@ Applications register middleware through the typed `Registry` facades:
 `incoming()`, `routed()` and `outgoing()`. `clear()` and `has()` remain public
 configuration/introspection operations. The shared `add()` implementation is
 private, while `band()`, `lock()` and `toArray()` are internal runner plumbing.
+`lock()` is additionally restricted to `App` because boot owns the freeze point.
 `OutgoingRunner` is internal pipeline machinery.
 
 ### HTTP context and cycle
@@ -86,8 +87,11 @@ The retained design uses an internal subtype rather than a copied state object
 or a facade. There is one source of truth, no systematic delegation and no
 additional object per request. The cost is that `HttpContext` is no longer
 `final`; the protected state needed by `HttpCycle` is internal framework
-plumbing, not an extension contract. `useLocale()` and `useSession()` remain
-application operations.
+plumbing, not an extension contract. The direct hierarchy is therefore declared
+`#[Sealed(HttpCycle::class)]`: native `@inheritors` would reject unauthorized
+concrete consumers, but this boundary is stricter because unauthorized
+intermediate branches are not part of the design either. `useLocale()` and
+`useSession()` remain application operations.
 
 ### Paths and filesystem effects
 

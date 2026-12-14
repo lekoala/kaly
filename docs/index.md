@@ -20,6 +20,7 @@ and [Modules](modules.md) to compose an application.
 
 - [Your first feature](first-feature.md)
 - [Architecture](architecture.md)
+- [Architecture that is actually enforced](architecture-enforcement.md)
 - [App](app.md)
 - [Modules](modules.md)
 - [Scaffolding](scaffolding.md)

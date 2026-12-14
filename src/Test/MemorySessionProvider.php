@@ -11,6 +11,7 @@ use Kaly\Http\Session\CookieSessionInterface;
 use Kaly\Http\Session\SessionCookie;
 use Kaly\Http\Session\SessionInterface;
 use Kaly\Http\Session\SessionProviderInterface;
+use Kaly\Mago\Attribute\TestOnly;
 use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -23,6 +24,7 @@ use Psr\Http\Message\ServerRequestInterface;
  * for isolated cycles and never persists silently. The memory belongs to the
  * provider: two clients driving one app stay isolated through their cookies.
  */
+#[TestOnly]
 final class MemorySessionProvider implements SessionProviderInterface
 {
     /**

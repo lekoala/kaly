@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Declare targeted architectural contracts with kaly-mago 0.4: `HttpContext`
+  is sealed to its internal `HttpCycle` specialization, kernel/boot lifecycle
+  mutations are restricted to their owning collaborators, and `Kaly\Test` is
+  marked as test-only tooling. Kaly's development analysis moves to Mago
+  `^1.66.3`; the new [architecture enforcement page](docs/architecture-enforcement.md)
+  documents the mechanism, mutation proofs and the continued role of Guard,
+  kaly-tests and the public API snapshot.
+
 ## 0.20.0 - 2026-12-13
 
 - **Breaking:** `lekoala/kaly-di` is updated to `^0.7`: registrations are

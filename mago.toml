@@ -1,5 +1,7 @@
+#:schema vendor/carthage-software/mago/schema.json
 # Welcome to Mago!
 # For full documentation, see https://mago.carthage.software/tools/overview
+version = "1.66"
 php-version = "8.3.0"
 
 [source]
@@ -53,6 +55,9 @@ strict-list-index-checks = false
 no-boolean-literal-comparison = false
 check-missing-type-hints = false
 register-super-globals = true
+
+[extension-hosts.kaly]
+command = ["php", ".mago/worker.php"]
 
 # The graph is locked by responsibilities, not by a full dependency matrix:
 # Core composes everything, Test is a consumer-facing toolkit, Scaffold is
