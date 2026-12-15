@@ -136,17 +136,11 @@ final readonly class ConditionalRequest
         $leapSecond = str_ends_with($timeOfDay, ':60');
         $calendarTime = $leapSecond ? substr($timeOfDay, 0, 6) . '59' : $timeOfDay;
         $date = self::calendarDate((int) $year, $monthName, (int) $day, $calendarTime);
-        if ($date === null) {
-            return null;
-        }
-        $instant = $leapSecond ? $date->modify('+1 second') : $date;
-        if ($cutoff !== null && $instant > $cutoff) {
+        $instant = $date !== null && $leapSecond ? $date->modify('+1 second') : $date;
+        if ($cutoff !== null && ($instant === null || $instant > $cutoff)) {
             $date = self::calendarDate((int) $year - 100, $monthName, (int) $day, $calendarTime);
-            if ($date === null) {
-                return null;
-            }
         }
-        if ($date->format(strlen($weekday) === 3 ? 'D' : 'l') !== $weekday) {
+        if ($date === null || $date->format(strlen($weekday) === 3 ? 'D' : 'l') !== $weekday) {
             return null;
         }
 

@@ -144,6 +144,7 @@ class ConditionalRequestTest extends TestCase
         yield 'next century within the window' => ['2075-01-01T00:00:00Z', 'Friday, 01-Jan-00 00:00:00 GMT', '2100-01-01T00:00:00Z'];
         yield 'next day crosses a century' => ['1999-12-31T00:00:00Z', 'Saturday, 01-Jan-00 00:00:00 GMT', '2000-01-01T00:00:00Z'];
         yield 'next century has a leap day' => ['1999-12-31T00:00:00Z', 'Tuesday, 29-Feb-00 00:00:00 GMT', '2000-02-29T00:00:00Z'];
+        yield 'earlier century has a leap day' => ['2050-01-01T00:00:00Z', 'Tuesday, 29-Feb-00 00:00:00 GMT', '2000-02-29T00:00:00Z'];
     }
 
     #[DataProvider('rfc850CenturyDates')]
