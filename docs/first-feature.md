@@ -435,6 +435,8 @@ contract from the presence of a template engine.
 ## Where to go next
 
 - [Routing](routing.md) for conventional and explicit URLs;
+- [Request lifecycle](http-context.md#the-pipeline) to follow a request through
+  routing, dispatch, and response finalization;
 - [Request input](input.md) for input conversion and validation;
 - [Views](views.md) for layouts, partials and renderer selection;
 - [Testing](testing.md) for cookies, redirects and application test clients;

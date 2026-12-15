@@ -484,11 +484,12 @@ edges in a shared file.
 
 `APP_DEBUG` toggles debug mode (error reporting, debug logger, directory setup).
 
-`APP_TIMEZONE` sets the global PHP timezone at boot. When it is absent, Kaly leaves the
-global timezone alone (`php.ini` or a prior `date_default_timezone_set()` survives) — no
-`UTC` is imposed. The injected `SystemClock` follows the PHP default timezone, so it
-sees `APP_TIMEZONE`; pass an explicit `'UTC'` (`new SystemClock('UTC')`) when the
-business clock must stay UTC.
+`APP_TIMEZONE` sets the global PHP timezone in `App::__construct()`, before boot.
+When it is absent, Kaly leaves the global timezone alone (`php.ini` or a prior
+`date_default_timezone_set()` survives); it does not impose UTC. The injected
+`SystemClock` follows the PHP default timezone, so it sees `APP_TIMEZONE`;
+pass an explicit `'UTC'` (`new SystemClock('UTC')`) when the business clock
+must stay UTC.
 
 ## Modules
 
@@ -551,4 +552,3 @@ A controller must return one of:
 Returning `null` (eg: a forgotten `return`) is a programming error and throws.
 To answer with no body, return an explicit empty response instead, eg: a 204
 from the PSR-17 response factory.
-

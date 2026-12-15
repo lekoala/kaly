@@ -63,6 +63,10 @@ keep the direct commands authoritative. See
 
 ## Style
 
+- Prefer a meaningful intermediate variable, an explicit `else` for alternatives
+  that converge, or grouped conditions when they read more clearly than a
+  shorter expression. Keep evaluation order and side effects visible. Treat
+  metrics as review triggers, not decomposition targets.
 - Declare class constants first, then properties, then methods, starting with
   the constructor. Keep constructor-promoted properties in the constructor.
 - Exception messages are a single sentence, with no trailing punctuation. This
