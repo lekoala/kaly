@@ -111,7 +111,7 @@ final readonly class ConditionalRequest
     private function parseDate(string $value): ?DateTimeImmutable
     {
         $value = trim($value, " \t");
-        $latest = null;
+        $cutoff = null;
 
         if (
             preg_match('/\A' . self::SHORT_DAY . ', ([0-9]{2}) ' . self::MONTH . ' ([0-9]{4}) ' . self::TIME . ' GMT\z/', $value, $m) === 1
@@ -121,8 +121,9 @@ final readonly class ConditionalRequest
             preg_match('/\A' . self::LONG_DAY . ', ([0-9]{2})-' . self::MONTH . '-([0-9]{2}) ' . self::TIME . ' GMT\z/', $value, $m) === 1
         ) {
             [, $weekday, $day, $monthName, $year, $timeOfDay] = $m;
-            $latest = $this->clock->now()->setTimezone(new DateTimeZone('UTC'))->modify('+50 years');
-            $year = (intdiv((int) $latest->format('Y'), 100) * 100) + (int) $year;
+            $reference = $this->clock->now()->setTimezone(new DateTimeZone('UTC'));
+            $cutoff = $reference->modify('+50 years');
+            $year = (string) ((intdiv((int) $cutoff->format('Y'), 100) * 100) + (int) $year);
         } elseif (
             preg_match('/\A' . self::SHORT_DAY . ' ' . self::MONTH . ' ([0-9]{2}| [1-9]) ' . self::TIME . ' ([0-9]{4})\z/', $value, $m)
             === 1
@@ -134,27 +135,32 @@ final readonly class ConditionalRequest
 
         $leapSecond = str_ends_with($timeOfDay, ':60');
         $calendarTime = $leapSecond ? substr($timeOfDay, 0, 6) . '59' : $timeOfDay;
-        $zone = new DateTimeZone('UTC');
-        for ($year = (int) $year; $year > 0; $year -= 100) {
-            $calendar = sprintf('%04d-%s-%02d %s', $year, $monthName, (int) $day, $calendarTime);
-            $date = DateTimeImmutable::createFromFormat('!Y-M-d H:i:s', $calendar, $zone);
-            if ($date === false) {
+        $date = self::calendarDate((int) $year, $monthName, (int) $day, $calendarTime);
+        if ($date === null) {
+            return null;
+        }
+        $instant = $leapSecond ? $date->modify('+1 second') : $date;
+        if ($cutoff !== null && $instant > $cutoff) {
+            $date = self::calendarDate((int) $year - 100, $monthName, (int) $day, $calendarTime);
+            if ($date === null) {
                 return null;
             }
-
-            // Pick the century before validating its calendar; a leap day may only exist in the earlier century.
-            $instant = $leapSecond ? $date->modify('+1 second') : $date;
-            if ($latest !== null && $instant > $latest) {
-                continue;
-            }
-
-            if ($date->format('Y-M-d H:i:s') !== $calendar || $date->format(strlen($weekday) === 3 ? 'D' : 'l') !== $weekday) {
-                return null;
-            }
-
-            return $instant;
+        }
+        if ($date->format(strlen($weekday) === 3 ? 'D' : 'l') !== $weekday) {
+            return null;
         }
 
-        return null;
+        return $leapSecond ? $date->modify('+1 second') : $date;
+    }
+
+    private static function calendarDate(int $year, string $month, int $day, string $time): ?DateTimeImmutable
+    {
+        if ($year < 1) {
+            return null;
+        }
+        $calendar = sprintf('%04d-%s-%02d %s', $year, $month, $day, $time);
+        $date = DateTimeImmutable::createFromFormat('!Y-M-d H:i:s', $calendar, new DateTimeZone('UTC'));
+
+        return $date !== false && $date->format('Y-M-d H:i:s') === $calendar ? $date : null;
     }
 }
