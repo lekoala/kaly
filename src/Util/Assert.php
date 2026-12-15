@@ -263,11 +263,7 @@ final class Assert
         if (!is_int($value) && !is_float($value)) {
             self::fail('int|float', $value, $message);
         }
-        // @mago-format-ignore-next
-        if (
-            (is_float($value) && is_nan($value))
-            || (is_float($bound) && is_nan($bound))
-        ) {
+        if ((is_float($value) && is_nan($value)) || (is_float($bound) && is_nan($bound))) {
             throw new Ex($message ?? 'Expected number greater than a valid bound, got NAN');
         }
         if ($value <= $bound) {
@@ -292,12 +288,7 @@ final class Assert
         if ($min > $max) {
             throw new Ex($message ?? 'The minimum must not be greater than the maximum');
         }
-        // @mago-format-ignore-next
-        if (
-            (is_float($value) && is_nan($value))
-            || (is_float($min) && is_nan($min))
-            || (is_float($max) && is_nan($max))
-        ) {
+        if ((is_float($value) && is_nan($value)) || (is_float($min) && is_nan($min)) || (is_float($max) && is_nan($max))) {
             throw new Ex($message ?? 'Expected number within valid bounds, got NAN');
         }
         if ($value < $min || $value > $max) {
