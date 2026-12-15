@@ -14,6 +14,7 @@ excludes = []
 print-width = 140
 tab-width = 4
 use-tabs = false
+preserve-redundant-logical-binary-expression-parentheses = true
 
 [linter]
 integrations = ["phpunit"]
@@ -34,6 +35,8 @@ no-ini-set = { enabled = false }
 no-shorthand-ternary = { enabled = false }
 # Disabled: low-value style (temporary variable aids phpstan @var)
 inline-variable-return = { enabled = false }
+# An else can express meaningful alternatives that converge on a shared operation.
+no-else-clause = { enabled = false }
 # Disabled: chained assignment is intentional here (cookies snapshot)
 no-multi-assignments = { enabled = false }
 cyclomatic-complexity = { threshold = 150 }
