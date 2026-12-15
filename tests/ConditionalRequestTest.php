@@ -138,6 +138,24 @@ class ConditionalRequestTest extends TestCase
         $this->assertTrue($this->conditional->isNotModified($request, lastModified: Dates::instant('1976-10-09T12:00:00Z')));
     }
 
+    /** @return iterable<string,array{string,string,string}> */
+    public static function rfc850CenturyDates(): iterable
+    {
+        yield 'next century within the window' => ['2075-01-01T00:00:00Z', 'Friday, 01-Jan-00 00:00:00 GMT', '2100-01-01T00:00:00Z'];
+        yield 'next day crosses a century' => ['1999-12-31T00:00:00Z', 'Saturday, 01-Jan-00 00:00:00 GMT', '2000-01-01T00:00:00Z'];
+        yield 'next century has a leap day' => ['1999-12-31T00:00:00Z', 'Tuesday, 29-Feb-00 00:00:00 GMT', '2000-02-29T00:00:00Z'];
+        yield 'earlier century has a leap day' => ['2050-01-01T00:00:00Z', 'Tuesday, 29-Feb-00 00:00:00 GMT', '2000-02-29T00:00:00Z'];
+    }
+
+    #[DataProvider('rfc850CenturyDates')]
+    public function testRfc850CanMatchDatesAcrossCenturyBoundaries(string $now, string $header, string $lastModified): void
+    {
+        $this->clock->setTo(Dates::instant($now));
+        $request = new Request('GET', '/', ['If-Modified-Since' => $header]);
+
+        $this->assertTrue($this->conditional->isNotModified($request, lastModified: Dates::instant($lastModified)));
+    }
+
     public function testLeapSecondIsAcceptedWithoutNormalizingInvalidCalendarDates(): void
     {
         $request = new Request('GET', '/', ['If-Modified-Since' => 'Sat, 31 Dec 2016 23:59:60 GMT']);

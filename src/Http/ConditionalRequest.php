@@ -111,7 +111,7 @@ final readonly class ConditionalRequest
     private function parseDate(string $value): ?DateTimeImmutable
     {
         $value = trim($value, " \t");
-        $reference = null;
+        $cutoff = null;
 
         if (
             preg_match('/\A' . self::SHORT_DAY . ', ([0-9]{2}) ' . self::MONTH . ' ([0-9]{4}) ' . self::TIME . ' GMT\z/', $value, $m) === 1
@@ -122,7 +122,8 @@ final readonly class ConditionalRequest
         ) {
             [, $weekday, $day, $monthName, $year, $timeOfDay] = $m;
             $reference = $this->clock->now()->setTimezone(new DateTimeZone('UTC'));
-            $year = (string) ((intdiv((int) $reference->format('Y'), 100) * 100) + (int) $year);
+            $cutoff = $reference->modify('+50 years');
+            $year = (string) ((intdiv((int) $cutoff->format('Y'), 100) * 100) + (int) $year);
         } elseif (
             preg_match('/\A' . self::SHORT_DAY . ' ' . self::MONTH . ' ([0-9]{2}| [1-9]) ' . self::TIME . ' ([0-9]{4})\z/', $value, $m)
             === 1
@@ -135,17 +136,11 @@ final readonly class ConditionalRequest
         $leapSecond = str_ends_with($timeOfDay, ':60');
         $calendarTime = $leapSecond ? substr($timeOfDay, 0, 6) . '59' : $timeOfDay;
         $date = self::calendarDate((int) $year, $monthName, (int) $day, $calendarTime);
-        if ($date === null) {
-            return null;
-        }
-        $instant = $leapSecond ? $date->modify('+1 second') : $date;
-        if ($reference !== null && $instant > $reference->modify('+50 years')) {
+        $instant = $date !== null && $leapSecond ? $date->modify('+1 second') : $date;
+        if ($cutoff !== null && ($instant === null || $instant > $cutoff)) {
             $date = self::calendarDate((int) $year - 100, $monthName, (int) $day, $calendarTime);
-            if ($date === null) {
-                return null;
-            }
         }
-        if ($date->format(strlen($weekday) === 3 ? 'D' : 'l') !== $weekday) {
+        if ($date === null || $date->format(strlen($weekday) === 3 ? 'D' : 'l') !== $weekday) {
             return null;
         }
 
