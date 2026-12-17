@@ -157,6 +157,14 @@ A resolver returning no route means "not mine"; the next resolver may run.
 A method mismatch for a known route is authoritative: preserve `405` rather
 than falling through and reinterpreting the URL elsewhere.
 
+For diagnostics, the concrete `Router` exposes `describe()` (a serializable
+snapshot of mounts, effective resolver order, table routes and claims) and
+`compile()` (explicit compilation of every declared table). They are not on
+`RouterInterface`; check `instanceof Router` in application tooling. Neither
+executes custom resolvers or instantiates controllers, and normal requests keep
+lazy per-entry-point compilation. Use `compile()` in CI when invalid tables
+must fail before the first request.
+
 ### Module routing files and middleware
 
 A module is discovered because it has `config.php`; it may also have an
