@@ -196,3 +196,34 @@ variant used 2,001 warm requests per process without Zendtop.
 These are workload-specific estimates. Check explicit routes, quoted
 headers and requests without language preferences before generalizing.
 No runtime changes are part of this benchmark.
+
+## Compare committed implementations
+
+Run from the root with a normal Composer development autoloader (no optimized
+class map). The optional Python 3 driver extracts each revision's `src/`
+into a temporary directory, using the current benchmark, demo and vendor
+tree for all variants. Choose revisions compatible with that dependency set.
+
+```sh
+python3 benchmarks/compare.py 29aed6c HEAD --output /tmp/http.json.gz
+php -d zend.assertions=-1 benchmarks/http.php mixed 501 handler
+php -d zend.assertions=-1 benchmarks/http.php form 501 sapi
+```
+
+Cold boot measures application construction and boot after Composer startup.
+Cold request adds the first call to `run()` including emission. Each process
+provides both cold measurements, then one warm series. Handler mode reuses
+a PSR-7 input. SAPI mode rebuilds from globals and captures emitted bytes.
+Both check status and body outside the timer. CLI cannot list emitted headers,
+so the driver compares the PSR-7 header set, status and body across revisions
+via a response fingerprint. Fixtures have no persistent session or cookies.
+The original six scenarios include browser language negotiation. The catalog
+fixture adds a constructor-injected controller, conventional routing alongside
+a localized table (`mixed`), its protected action (`owned`), the declared URL
+(`explicit`), a parsed POST (`form`) and 50 named URLs (`links`).
+
+The driver rotates revision order and prints median ± median absolute deviation
+in microseconds, using process medians for warm series. The compressed JSON
+retains every sample in nanoseconds, source revisions, dependency versions,
+benchmark tree and PHP configuration (version, SAPI, assertions, CLI OPcache,
+JIT and app debug flag). Keep profiler runs separate from these measurements.
