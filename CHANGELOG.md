@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.21.0 - 2026-12-17
 
 - Reduce HTTP request work for unquoted header fields, language negotiation
   and conventional actions in modules without explicit routes. Conventional
