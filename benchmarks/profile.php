@@ -7,7 +7,10 @@ use Kaly\Http\Middleware\FileServer;
 use Kaly\Http\Middleware\PreventSensitivePathAccess;
 use Nyholm\Psr7\ServerRequest;
 
+use function Kaly\Benchmarks\median;
+
 // Profile a whole request in this process so Zendtop observes the application.
+require __DIR__ . '/median.php';
 $root = dirname(__DIR__);
 $demo = $argv[1] ?? 'demos/app';
 $path = $argv[2] ?? '/';
@@ -53,7 +56,6 @@ for ($i = 0; $i < $count; $i++) {
     }
 }
 $first = array_shift($times);
-sort($times);
 echo
     json_encode([
         'path' => $path,
@@ -63,6 +65,6 @@ echo
         'boot_classes' => $loaded,
         'boot_bytes' => $retained,
         'first_ms' => $first,
-        'warm_median_ms' => $times[intdiv(count($times), 2)] ?? null,
+        'warm_median_ms' => median($times),
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
     "\n";

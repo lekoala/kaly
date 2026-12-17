@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use function Kaly\Benchmarks\median;
+
 /**
  * Reproducible boot and request benchmark.
  *
@@ -29,6 +31,7 @@ declare(strict_types=1);
  * timings.
  */
 
+require __DIR__ . '/median.php';
 $root = dirname(__DIR__);
 
 if (isset($argv[1]) && str_starts_with($argv[1], '--child=')) {
@@ -107,7 +110,7 @@ printf("fpm      median of %d processes\n", $runs);
 foreach (['autoload', 'boot', 'request'] as $key) {
     printf("  %-8s %6.2f ms\n", $key, median(array_column($samples, $key)));
 }
-printf("  classes  %d at boot\n", median(array_column($samples, 'classes')));
+printf("  classes  %g at boot\n", median(array_column($samples, 'classes')));
 printf("  memory   %.1f KiB retained at boot\n", median(array_column($samples, 'memory')));
 printf("  status   %d\n\n", $samples[0]['status']);
 
@@ -125,7 +128,9 @@ for ($i = 0; $i < $requests; $i++) {
 printf("worker   boot once, then %d requests\n", $requests);
 printf("  boot     %6.2f ms\n", $boot);
 printf("  first    %6.2f ms\n", $timings[0]);
-printf("  request  %6.3f ms (median)\n", median(array_slice($timings, 1)));
+if ($requests > 1) {
+    printf("  request  %6.3f ms (median)\n", median(array_slice($timings, 1)));
+}
 
 /**
  * @param list<string> $command
@@ -146,15 +151,6 @@ function runChild(array $command): array
     }
     /** @var array{autoload:float,boot:float,request:float,classes:int,memory:float,status:int} $data */
     return $data;
-}
-
-/**
- * @param list<float|int> $values
- */
-function median(array $values): float
-{
-    sort($values);
-    return $values[intdiv(count($values), 2)];
 }
 
 /**

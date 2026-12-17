@@ -17,6 +17,7 @@ function cycle(App $app): int
     return hrtime(true) - $start;
 }
 
+require __DIR__ . '/median.php';
 $root = dirname(__DIR__);
 $loader = require $root . '/vendor/autoload.php';
 if (isset($argv[4])) {
@@ -138,5 +139,4 @@ if (isset($argv[4])) {
     ], JSON_THROW_ON_ERROR);
     exit();
 }
-sort($times);
-printf("%s %s %d requests, %d bytes, median %.3f us\n", $case, $mode, $count, strlen($body), $times[intdiv($count, 2)] / 1000);
+printf("%s %s %d requests, %d bytes, median %.3f us\n", $case, $mode, $count, strlen($body), median($times) / 1000);
