@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Add `Router::describe()` for a serializable inspection snapshot of module
+  mounts, effective resolver order, explicit route tables and claims, without
+  resolving or executing custom resolvers. Add `Router::compile()` for explicit,
+  idempotent route-table compilation in diagnostics and CI. Compilation remains
+  lazy during normal request handling; see the
+  [routing inspection recipe](docs/recipes/routing-inspection.md).
+
 ## 0.21.0 - 2026-12-17
 
 - Reduce HTTP request work for unquoted header fields, language negotiation
