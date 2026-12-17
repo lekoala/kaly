@@ -18,6 +18,15 @@ def summary(samples):
     return [center, median(abs(x - center) for x in samples)]
 
 
+def harness_hashes():
+    files = [Path("benchmarks") / name for name in (
+        "compare.py", "http.php", "median.php", "PayloadController.php",
+    )]
+    for root in (Path("benchmarks/site"), Path("demos/app")):
+        files.extend(path for path in root.rglob("*") if path.is_file())
+    return {path.as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(files)}
+
+
 def compare(options, work):
     refs = [output("git", "rev-parse", "--verify", ref + "^{commit}") for ref in options.refs]
     for ref in refs:
@@ -28,7 +37,7 @@ def compare(options, work):
 
     packages = json.loads(Path("vendor/composer/installed.json").read_text())["packages"]
     report = {
-        "harness": output("git", "rev-parse", "HEAD:benchmarks"),
+        "harness": harness_hashes(),
         "packages": {p["name"]: p["version"] for p in packages},
         "autoload": hashlib.sha256(Path("vendor/composer/autoload_static.php").read_bytes()).hexdigest(),
         "revisions": refs, "units": "ns", "runs": [],
@@ -57,6 +66,8 @@ def compare(options, work):
             stats = {key: summary(v) for key, v in values.items()}
             report.setdefault("median_mad", {}).setdefault(case, {})[ref] = stats
             print(case, ref[:8], *(f"{k}={m/1000:.2f}±{d/1000:.2f}" for k, (m, d) in stats.items()), flush=True)
+    if report["harness"] != harness_hashes():
+        raise ValueError("Benchmark scripts or fixtures changed during the comparison")
     with gzip.open(options.output, "wt") as stream:
         json.dump(report, stream, separators=(",", ":"))
 

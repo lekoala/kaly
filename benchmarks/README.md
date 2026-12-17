@@ -228,6 +228,9 @@ a localized table (`mixed`), its protected action (`owned`), the declared URL
 
 The driver rotates revision order and prints median ± median absolute deviation
 in microseconds, using process medians for warm series. The compressed JSON
-retains every sample in nanoseconds, source revisions, dependency versions,
-benchmark tree and PHP configuration (version, SAPI, assertions, CLI OPcache,
-JIT and app debug flag). Keep profiler runs separate from these measurements.
+retains every sample in nanoseconds, source revisions, dependency versions
+and PHP configuration (version, SAPI, assertions, CLI OPcache, JIT and app
+debug flag). The `harness` field maps each script and fixture path to its
+working-tree SHA-256 digest, including untracked files under `demos/app`
+and `benchmarks/site`. The driver checks these digests again before saving
+and rejects a run if the inputs changed. Keep profiler runs separate.
