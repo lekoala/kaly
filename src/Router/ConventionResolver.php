@@ -103,7 +103,7 @@ final class ConventionResolver implements ResolverInterface
             $path .= '/' . Str::decamelize($controllerName);
         }
         if (!$invokable && ($baseAction !== self::DEFAULT_ACTION || $hasParams)) {
-            $path .= '/' . self::segmentOf($action);
+            $path .= '/' . Str::decamelize($baseAction);
         }
         foreach ($params as $index => $value) {
             if (is_scalar($value)) {
