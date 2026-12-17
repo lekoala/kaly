@@ -5,6 +5,8 @@
 - Require `lekoala/kaly-di` `^0.8` and add `App::eagerAssertions(false)` to
   skip optional DI registration checks across modules and application hooks.
   Checks remain enabled by default when PHP assertions are active.
+- Test against optional kaly-tpl 0.8 and document its changes to relative
+  template names and managed docblocks in the [upgrade guide](UPGRADE.md).
 - Declare targeted architectural contracts with kaly-mago 0.4: `HttpContext`
   is sealed to its internal `HttpCycle` specialization, kernel/boot lifecycle
   mutations are restricted to their owning collaborators, and `Kaly\Test` is

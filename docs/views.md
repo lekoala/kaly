@@ -201,27 +201,19 @@ features (extensions, filters, sandbox, blocks): configure those directly on the
 ### kaly-tpl (default)
 
 ```bash
-composer require lekoala/kaly-tpl:^0.6
+composer require lekoala/kaly-tpl:^0.8
 ```
 
 No `RendererInterface` binding is needed: Kaly registers `ViewEngine` as a lazy service,
 enables engine debugging with `App::isDebug()`, registers every module `templates/`
 directory on it, and creates a `KalyTplRenderer` around that same engine. Configure the
 engine through a container callback when the application needs custom escaping,
-formatting or managed template docblocks:
+formatting or managed template docblocks.
 
-```php
-use Kaly\Tpl\ViewEngine;
-
-$di->callback(
-    ViewEngine::class,
-    static fn(ViewEngine $view) => $view->autoDocblock(),
-);
-```
-
-`autoDocblock()` is explicitly opt-in, and managed docblocks are written only while
-engine debugging is active. The activation can also depend on application state; for
-example, make the local-development policy explicit:
+With kaly-tpl 0.8, calling `autoDocblock()` enables source rewrites even when
+engine debugging is off. To restrict generation to debug mode, pass the
+application's setting explicitly. Use `allowedRoots` to narrow the writable
+template directories further.
 
 ```php
 use Kaly\Core\App;
@@ -264,7 +256,7 @@ Use `$v->e()` for HTML text, `$v->attr()` for attributes, `$v->url()` for urls a
 Mago's PHP analyzer can also check kaly-tpl's `.phtml` files. Add `phtml` to
 `[source].extensions` alongside `php`, include your template directories in
 `[source].paths`, and supply `@var` annotations or let kaly-tpl generate them
-during a debug render. See the [kaly-mago kaly-tpl integration](https://github.com/lekoala/kaly-mago#kaly-tpl).
+during a render with managed docblocks enabled. See the [kaly-mago kaly-tpl integration](https://github.com/lekoala/kaly-mago#kaly-tpl).
 
 ### Latte
 
@@ -327,8 +319,11 @@ logical names, and do not confuse inline template source with a Kaly template na
 Names referenced inside a template are resolved by the engine, not by `ViewResponder`.
 The zero-configuration engine uses the templates directory of the module mounted on `/` as its
 unnamespaced root when one exists, so single-module applications can compose layouts and
-partials without repeating a path. In multi-module templates, explicit namespaces remain the
-clearest way to cross module boundaries:
+partials without repeating a path. With kaly-tpl 0.8, `layout()`, `inc()` and `each()`
+resolve unqualified names in the calling template's namespace. For example,
+`@shop/index` resolves `layout` as `@shop/layout`, even if a global layout
+exists. Missing local templates fail without a global fallback. Qualify
+references when crossing module boundaries:
 
 ```php
 $v->layout('@shop/layout');

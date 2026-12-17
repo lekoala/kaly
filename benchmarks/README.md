@@ -85,3 +85,56 @@ Zendtop 0.2.0 profiles over 301 requests showed the following.
   containment. Measure with static files served upstream before tuning routing.
 - The API and warm worker timings show little reason to cache DI composition.
   The main observed benefit is avoiding unused autoloads during boot.
+
+## Follow-up with released DI and TPL 0.8.0
+
+Kaly `d726530` and the explicit demo layout at `2b4203e` were exercised with
+the published DI and TPL packages. The demo's own lock still targets Kaly
+0.20 and DI 0.7. The profile script substitutes the framework checkout and
+its DI installation. With assertions enabled, the docs page again loaded
+104 classes during boot by default and 90 with the opt-out.
+
+### A longer guide list
+
+To isolate link volume, use a disposable demo checkout and temporarily
+replace the body of `Docs\Guide\GuideRepository::all()` with the following
+fixture, varying the bound between 2, 50 and 100. Only GET /docs is measured.
+The fixture creates distinct slugs for generation and leaves the route
+table, template, escaping, layout and middleware unchanged.
+
+```php
+$rows = [];
+for ($i = 0; $i < 50; $i++) {
+    $rows['guide-' . $i] = self::GUIDES['deploying'];
+}
+return $rows;
+```
+
+```sh
+php -d zend.assertions=-1 -d opcache.enable_cli=1 benchmarks/profile.php ../kaly-demo-app /docs on 101
+zendtop run --summary -o /tmp/links.ztp -- php -d zend.assertions=-1 -d opcache.enable_cli=1 benchmarks/profile.php ../kaly-demo-app /docs on 101
+```
+
+| Guides | Named URLs per request | Warm GET, median of seven runs | Router::url inclusive / App::handle inclusive |
+| ---: | ---: | ---: | ---: |
+| 2 | 6 | 0.048 ms | 13% |
+| 50 | 54 | 0.181 ms | 31% |
+| 100 | 104 | 0.311 ms | 37% |
+
+The ratios come from separate Zendtop runs including the first request.
+They describe instrumented execution and do not predict a speedup.
+At 50 guides, the 101 requests spent 11.19 ms in named URL generation,
+including 3.94 ms in `TableResolver::path()`. Locale selection and mount
+lookup together took under 1 ms. The route table and the module's claim
+produced 107 `byName()` calls per request for 54 links. The second lookup
+protects against ambiguous names. Before changing that logic, vary table
+size and claim count independently. Also test whether reusing placeholder
+names from route compilation helps on localized paths. Preserve collision
+detection, locale validation, query parameters and segment encoding.
+
+For sessions, the contact controller requests a CSRF token while building
+the form. Separate time waiting for the session lock from time holding it
+by comparing fresh cookies, returning cookies and overlapping requests for
+one session. The sequential profile cannot establish contention. For forms,
+look for redundant work using representative output comparisons before
+considering any change to escaping.

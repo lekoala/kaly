@@ -43,7 +43,7 @@
         "infection/infection": "^0.35.8",
         "latte/latte": "^3.1",
         "lekoala/kaly-mago": "^0.4",
-        "lekoala/kaly-tpl": "^0.6",
+        "lekoala/kaly-tpl": "^0.8",
         "nyholm/psr7": "^1.8",
         "nyholm/psr7-server": "^1.1",
         "phpstan/phpstan": "^2.3",

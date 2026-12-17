@@ -64,11 +64,13 @@ application data explicitly to partials and layouts when they need it. Output
 escaping is explicit: `<?= $value ?>` writes raw HTML, so use `$v->e()`,
 `$v->attr()`, `$v->url()` or `$v->json()` in the appropriate context.
 
-Names inside templates are engine-resolved. Use namespaced references such as
-`@booking/layout` when a multi-module template crosses a module boundary.
+In kaly-tpl 0.8, relative layout and partial names stay in the calling
+template's namespace. Use a registered namespace such as `@booking/layout`
+to cross a module boundary. Gate `autoDocblock()` explicitly when source
+rewrites should be limited to debug mode.
 
 The Kaly adapter uses kaly-tpl's per-render API (current integrations use
-kaly-tpl `^0.6`). It forwards the capabilities as `sharedData` for the current
+kaly-tpl `^0.8`). It forwards the capabilities as `sharedData` for the current
 render, reaching layouts, includes and `each()` templates. Do not pass them
 again in layout or partial data or register them as engine globals, since the
 engine rejects those collisions.
