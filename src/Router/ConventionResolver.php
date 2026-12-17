@@ -335,7 +335,8 @@ final class ConventionResolver implements ResolverInterface
     private function isOwnedAction(ReflectionClass $refl, string $action, array $owned): bool
     {
         return (
-            $action !== ''
+            $owned !== []
+            && $action !== ''
             && $refl->hasMethod($action)
             && ActionSignature::isAdmissible($refl->getMethod($action))
             && isset($owned[RouteCollection::canonicalTarget($refl->getName(), $action)])
