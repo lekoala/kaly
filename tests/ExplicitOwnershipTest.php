@@ -49,6 +49,7 @@ class ExplicitOwnershipTest extends TestCase
     {
         // buyPost is explicitly routed, buy is not: each follows its own rule
         $this->assertSame('mixed-buy', (string) $this->request('/test-module/mixed/buy/')->getBody());
+        $this->assertSame(200, $this->request('/test-module/mixed/buy/', 'HEAD')->getStatusCode());
     }
 
     public function testAnOwnedActionIsRefusedWithoutFallback(): void
@@ -58,6 +59,11 @@ class ExplicitOwnershipTest extends TestCase
         $this->assertSame(404, $this->request('/test-module/mixed/buy/', 'POST')->getStatusCode());
         $this->assertSame(404, $this->request('/test-module/mixed/buy-post/')->getStatusCode());
         $this->assertSame(404, $this->request('/test-module/mixed/buy-post/', 'POST')->getStatusCode());
+    }
+
+    public function testHeadCannotReachAnExplicitlyOwnedGetThroughTheConvention(): void
+    {
+        $this->assertSame(404, $this->request('/test-module/shop/health/', 'HEAD')->getStatusCode());
     }
 
     public function testAnOwnedInheritedActionHasNoConventionalUrl(): void

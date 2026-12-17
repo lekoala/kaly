@@ -4,6 +4,22 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## 0.21 dependency updates
+
+Update explicit `lekoala/kaly-di` requirements to `^0.8` alongside Kaly.
+Check other direct dependencies for constraints on DI before updating.
+Valid 0.7 registrations keep their behavior. Applications can opt out of
+[registration assertions](docs/di.md#registration-assertions) before boot.
+
+If also upgrading the optional kaly-tpl engine to 0.8, review `layout()`,
+`inc()` and `each()` inside namespaced templates. Unqualified names now
+resolve locally, including when a global template has the same name.
+For a shared layout, register the directory with
+`$engine->addPath('app', $directory)` and use `$v->layout('@app/layout')`.
+Check that the namespace is available and does not belong to another module.
+[Gate managed docblocks explicitly](docs/views.md#kaly-tpl-default) if
+template rewrites should only occur in development.
+
 ## 0.20: kaly-di 0.7 explicit registrations
 
 Kaly now requires `lekoala/kaly-di` `^0.7`. The container contract is smaller

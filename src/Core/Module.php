@@ -94,6 +94,7 @@ final class Module implements ModuleConfig, RouteScope
     public function __construct(
         string $dir,
         private readonly ?Paths $paths = null,
+        bool $eagerAssertions = true,
     ) {
         if (!is_dir($dir)) {
             throw new InvalidArgumentException("Module directory '{$dir}' does not exist");
@@ -103,12 +104,12 @@ final class Module implements ModuleConfig, RouteScope
         // Only ASCII lowercase folder names are camelized: every other spelling is already a fixed namespace
         $first = $this->name[0];
         $this->namespace = $first >= 'a' && $first <= 'z' ? Str::camelize($this->name) : $this->name;
-        $this->definitions = new Definitions();
+        $this->definitions = new Definitions(eagerAssertions: $eagerAssertions);
     }
 
-    public static function fromConfig(string $file, ?Paths $paths = null): self
+    public static function fromConfig(string $file, ?Paths $paths = null, bool $eagerAssertions = true): self
     {
-        return new self(dirname($file), $paths);
+        return new self(dirname($file), $paths, $eagerAssertions);
     }
 
     // #region Configuration, from config.php

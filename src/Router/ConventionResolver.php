@@ -103,7 +103,7 @@ final class ConventionResolver implements ResolverInterface
             $path .= '/' . Str::decamelize($controllerName);
         }
         if (!$invokable && ($baseAction !== self::DEFAULT_ACTION || $hasParams)) {
-            $path .= '/' . self::segmentOf($action);
+            $path .= '/' . Str::decamelize($baseAction);
         }
         foreach ($params as $index => $value) {
             if (is_scalar($value)) {
@@ -335,7 +335,8 @@ final class ConventionResolver implements ResolverInterface
     private function isOwnedAction(ReflectionClass $refl, string $action, array $owned): bool
     {
         return (
-            $action !== ''
+            $owned !== []
+            && $action !== ''
             && $refl->hasMethod($action)
             && ActionSignature::isAdmissible($refl->getMethod($action))
             && isset($owned[RouteCollection::canonicalTarget($refl->getName(), $action)])

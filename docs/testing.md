@@ -56,6 +56,12 @@ The `$options` vocabulary is closed: `headers`, `query`, `form`, `files`, `json`
 following — a single body kind per request. Anything else fails loudly instead
 of being silently ignored.
 
+For tests that repeatedly boot a subset of services, use
+`App::default(__DIR__)->eagerAssertions(false)->boot()` to avoid autoloading
+unused implementations during [DI checks](di.md#registration-assertions).
+PHP assertions in application code stay active with `zend.assertions=1`.
+Keep a boot test with the default checks enabled to catch broken bindings.
+
 ## Building a request before sending it
 
 `createRequest()` returns the initial PSR-7 request without sending it. This is

@@ -162,6 +162,15 @@ class RouterContractTest extends TestCase
     {
         yield 'string argument' => [[DemoController::class, 'index'], ['x y'], 'GET', DemoController::class, 'index', ['x y'], null];
         yield 'verb suffix' => [[DemoController::class, 'moveItemPost'], [5], 'POST', DemoController::class, 'moveItemPost', [5], null];
+        yield 'canonical suffix on a verb-ending base' => [
+            [DemoController::class, 'LASTPOSTGET'],
+            [],
+            'GET',
+            DemoController::class,
+            'lastPostGet',
+            [],
+            null,
+        ];
         yield 'typed int, dashed' => [[IndexController::class, 'typedInt'], [7], 'GET', IndexController::class, 'typedInt', [7], null];
         yield 'invokable' => [[SlugController::class], ['hello'], 'GET', SlugController::class, '__invoke', ['hello'], null];
         yield 'variadic' => [[DemoController::class, 'arr'], ['a', 'b'], 'GET', DemoController::class, 'arr', ['a', 'b'], null];

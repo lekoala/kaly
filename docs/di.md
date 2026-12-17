@@ -43,6 +43,23 @@ $container->get(UserRepositoryInterface::class);
 
 Any dependency of a resolved class is injected automatically from the container.
 
+## Registration assertions
+
+With `zend.assertions=1`, kaly-di checks service identifiers, concrete classes
+and binding compatibility during registration. These checks can autoload
+classes even when the request never uses the services.
+
+```php
+$app = App::create(__DIR__)->debug()->eagerAssertions(false)->boot();
+```
+
+Set this before boot. It applies to each module's definitions and the merged
+builder used by `whenAllLoaded()`, framework defaults and `App::configure()`.
+Duplicate registrations and merge conflicts still fail during composition.
+A missing implementation can now fail on first resolution, or go unnoticed
+if the service is never requested. The default is `true` and respects PHP's
+`zend.assertions` setting. Debug mode and profiling are independent.
+
 ## Definitions
 
 `Definitions` is `final`. The main methods are:
