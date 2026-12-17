@@ -68,12 +68,16 @@ final readonly class LocaleResolver
         if (!Locale::isValid($locale)) {
             return $this->defaultLocale;
         }
+        if ($this->allowedLocales === []) {
+            return $locale;
+        }
+        $normalized = Locale::normalize($locale);
         foreach ($this->allowedLocales as $allowed) {
-            if (Locale::normalize($locale) === Locale::normalize($allowed)) {
+            if ($normalized === Locale::normalize($allowed)) {
                 return $allowed;
             }
         }
-        return $this->allowedLocales === [] ? $locale : $this->defaultLocale;
+        return $this->defaultLocale;
     }
 
     public function getDefaultLocale(): string

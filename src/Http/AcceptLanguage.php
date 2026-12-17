@@ -32,6 +32,9 @@ final class AcceptLanguage
 
     public static function parse(string $header): self
     {
+        if ($header === '') {
+            return new self([]);
+        }
         $entries = [];
         $position = 0;
         foreach (MediaType::splitOn($header, ',') as $part) {
@@ -51,7 +54,7 @@ final class AcceptLanguage
         // them in decides
         usort(
             $entries,
-            static fn(AcceptLanguageEntry $a, AcceptLanguageEntry $b): int => [$b->quality, -$b->position] <=> [$a->quality, -$a->position],
+            static fn(AcceptLanguageEntry $a, AcceptLanguageEntry $b): int => $b->quality <=> $a->quality ?: $a->position <=> $b->position,
         );
 
         return new self($entries);

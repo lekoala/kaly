@@ -45,6 +45,15 @@ class LocaleResolverTest extends TestCase
         $this->assertSame('en', $resolver->resolve($this->request('en-US')));
     }
 
+    public function testNegotiationAndImposedLocalesKeepConfiguredSpelling(): void
+    {
+        $resolver = new LocaleResolver('en', ['en', 'fr_BE', 'nl']);
+        $request = $this->request('en;q=0, fr-BE;q=0.8, nl;q=0.8, *;q=0.2');
+        $this->assertSame('fr_BE', $resolver->resolve($request));
+        $this->assertSame('fr_BE', $resolver->resolve($request, 'FR-be'));
+        $this->assertSame('fr_BE', $resolver->resolve($request->withAttribute(LocaleResolver::ATTR_LOCALE_REQUEST, 'fr-be')));
+    }
+
     public function testRefusedLanguageFallsBackToDefault(): void
     {
         $resolver = new LocaleResolver('en', ['en', 'fr']);

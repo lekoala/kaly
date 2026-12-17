@@ -23,18 +23,19 @@ final class Locale
     public const COUNTRY = 'country';
     public const PRIVATE = 'private';
 
+    private const PATTERN =
+        '/^(?<language>[A-Za-z]{2,4})'
+            . '([_-](?<script>[A-Za-z]{4}))?'
+            . '([_-](?<country>[A-Za-z]{2}|[0-9]{3}))?'
+            . '([_-]x[_-](?<private>[A-Za-z0-9-_]+))?$/';
+
     /**
      * @return array<string, string>
      */
     public static function parse(string $locale): array
     {
-        $languagePart = '(?<language>[A-Za-z]{2,4})';
-        $scriptPart = '([_-](?<script>[A-Za-z]{4}))?';
-        $countryPart = '([_-](?<country>[A-Za-z]{2}|[0-9]{3}))?';
-        $privatePart = '([_-]x[_-](?<private>[A-Za-z0-9-_]+))';
-        $pattern = "/^{$languagePart}{$scriptPart}{$countryPart}{$privatePart}?$/";
         $matches = [];
-        $results = preg_match($pattern, $locale, $matches);
+        $results = preg_match(self::PATTERN, $locale, $matches);
         if (!$results) {
             throw new Ex("Failed to parse locale string '{$locale}'");
         }
@@ -58,11 +59,6 @@ final class Locale
 
     public static function isValid(string $locale): bool
     {
-        try {
-            self::parse($locale);
-        } catch (Ex) {
-            return false;
-        }
-        return true;
+        return preg_match(self::PATTERN, $locale) === 1;
     }
 }
