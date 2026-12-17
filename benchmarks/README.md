@@ -138,3 +138,61 @@ by comparing fresh cookies, returning cookies and overlapping requests for
 one session. The sequential profile cannot establish contention. For forms,
 look for redundant work using representative output comparisons before
 considering any change to escaping.
+
+## HTTP cycle including request creation and emission
+
+`http.php` runs the built-in demo through `App::run()` with fixed server
+globals and four request headers including `Accept-Language: en-US,en;q=0.9`.
+The JSON controller is loaded only by this script. Only the `files` case
+installs the demo's two development middlewares. Each process boots once,
+warms the route once, then checks the status and captures the body after
+each timed call. CLI output buffering exercises the emitter without measuring
+network transfers, a web server, or FPM startup.
+
+```sh
+for scenario in text json html head missing files; do
+    php -d zend.assertions=-1 -d opcache.enable_cli=1 benchmarks/http.php "$scenario" 1001
+    zendtop run --summary -o "/tmp/http-$scenario.ztp" -- php -d zend.assertions=-1 -d opcache.enable_cli=1 benchmarks/http.php "$scenario" 301
+done
+```
+
+PHP 8.6.0, DI and TPL 0.8.0, framework revision `0da59e8`. Wall times are
+medians of seven uninstrumented process medians. Shares use inclusive time
+in the Zendtop call tree below `Kaly\Benchmarks\cycle`, divided by the time
+in `App::run` there. The whole-process summary includes cold autoloading.
+The three stages exclude some work in `run()` itself.
+
+| Scenario | Warm µs | Request from globals | Handle | Emit |
+| --- | ---: | ---: | ---: | ---: |
+| String, 11 bytes | 26.2 | 25% | 67% | 6% |
+| JSON, 27 bytes | 21.8 | 27% | 65% | 7% |
+| HTML, 187 bytes | 39.2 | 18% | 76% | 5% |
+| HEAD on the HTML route | 40.9 | 19% | 74% | 6% |
+| Missing route, 404 | 26.0 | 24% | 69% | 6% |
+| String with both development middlewares | 33.9 | 21% | 73% | 6% |
+
+Within the string case, routing consumed 26.9% of the full cycle, language
+selection 10.8%, controller dispatch 8.1% and response preparation 6.0%.
+Outgoing processing and commit together took about 0.5% with no session or
+cookies. On the JSON case serialization alone took 1%. The two controllers
+have different signatures and routes, so the timings do not rank formats.
+HTML response preparation included rendering and took 35.3%. HEAD renders
+the same view before dropping the body to preserve GET metadata.
+
+### Exploratory comparison
+
+Two temporary variants used the same preload harness for baseline and
+candidates. One skipped `isOwnedAction()` in `isRoutableAction()` when the
+ownership map was empty. The other used `explode()` in `MediaType::splitOn()`
+only for a single-byte delimiter and a header containing no double quotes.
+The existing parser still handled quoted values. Nine randomized runs per
+variant used 2,001 warm requests per process without Zendtop.
+
+| Median µs | Baseline | Ownership check only | Header split only | Both |
+| --- | ---: | ---: | ---: | ---: |
+| String | 27.04 | 25.75 | 26.08 | 24.04 |
+| JSON | 22.63 | 21.67 | 21.50 | 20.75 |
+
+These are workload-specific estimates. Check explicit routes, quoted
+headers and requests without language preferences before generalizing.
+No runtime changes are part of this benchmark.
