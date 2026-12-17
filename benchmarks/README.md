@@ -1,5 +1,9 @@
 # Boot and HTTP profiling
 
+Start with the [0.21 comparison](http-0.21.md) for the current results,
+including raw measurements and commands. The earlier preview and prototype
+results below retain their original scope and workloads.
+
 Run from the framework checkout with development dependencies installed.
 The scripts and this report are excluded from release archives.
 
