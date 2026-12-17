@@ -133,6 +133,10 @@ final class MediaType
      */
     public static function splitOn(string $header, string $delimiter): array
     {
+        if (strlen($delimiter) === 1 && !str_contains($header, '"')) {
+            return explode($delimiter, $header);
+        }
+
         $parts = [];
         $current = '';
         $quoted = false;
