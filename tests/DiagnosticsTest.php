@@ -8,6 +8,7 @@ use Closure;
 use Kaly\Core\App;
 use Kaly\Core\ErrorHandler;
 use Kaly\Core\Module;
+use Kaly\Di\Definitions;
 use Kaly\Router\RouteDefinition;
 use Kaly\Router\Router;
 use Kaly\Router\Routes;
@@ -332,6 +333,25 @@ class DiagnosticsTest extends TestCase
     // #endregion
 
     // #region First resolution
+
+    #[RequiresSetting('zend.assertions', '1')]
+    public function testLocalOptOutDefersBothModuleAndApplicationBindingFailures(): void
+    {
+        $app = $this->app(['Shop' => '$di->bind(Psr\Log\LoggerAwareInterface::class, "App\Missing\Logger");']);
+        $app
+            ->debug()
+            ->eagerAssertions(false)
+            ->configure(static function (Definitions $di): void {
+                $di->bind('unused', 'App\Missing\Service');
+            })
+            ->boot();
+
+        $this->assertTrue($app->isDebug());
+        $this->assertSame('1', ini_get('zend.assertions'));
+        $this->assertFailsWith(static fn() => $app->container()->get(LoggerAwareInterface::class), 'App\Missing\Logger');
+        $this->assertFailsWith(static fn() => $app->container()->get('unused'), 'App\Missing\Service');
+        $this->assertFailsWith($app->eagerAssertions(...), 'booted app');
+    }
 
     #[RequiresSetting('zend.assertions', '1')]
     public function testABindingToAMissingClassFailsAtFirstResolutionWithoutAssertions(): void

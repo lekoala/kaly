@@ -533,6 +533,9 @@ $app->configure(static function (Definitions $di) use ($logger): void {
 });
 ```
 
+Use [`eagerAssertions(false)`](di.md#registration-assertions) before boot to
+skip optional DI checks for this application, including all its modules.
+
 The container is instantiated ONCE during boot. Subsequent requests on the same app
 instance reuse it.
 

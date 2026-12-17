@@ -4,6 +4,10 @@
 
 Use constructor injection for services.
 
+Keep DI registration assertions enabled for composition tests. When unused
+bindings make repeated test boots expensive, call `$app->eagerAssertions(false)`
+before boot. This leaves PHP assertions and debug mode unchanged.
+
 Kaly's container is application-scoped. A service resolved once may be reused
 across multiple sequential or concurrent requests.
 

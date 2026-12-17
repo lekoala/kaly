@@ -120,6 +120,7 @@ final class App implements RequestHandlerInterface
     private Hooks $hooks;
     private Registry $middleware;
     private bool $debug = false;
+    private bool $eagerAssertions = true;
     private bool $profiling = false;
     private bool $serverTiming = false;
     private bool $manageErrorHandling = true;
@@ -237,6 +238,16 @@ final class App implements RequestHandlerInterface
     {
         $this->assertNotBooted('PHP error handling');
         $this->manageErrorHandling = $enabled;
+        return $this;
+    }
+
+    /**
+     * Control optional DI registration assertions for modules and the application.
+     */
+    public function eagerAssertions(bool $enabled = true): self
+    {
+        $this->assertNotBooted('eager assertions');
+        $this->eagerAssertions = $enabled;
         return $this;
     }
 
@@ -849,7 +860,7 @@ final class App implements RequestHandlerInterface
         $modules = [];
         $order = 0;
         foreach (Module::findModulesInDir($this->paths->modules()) as $file) {
-            $module = Module::fromConfig($file, $this->paths);
+            $module = Module::fromConfig($file, $this->paths, eagerAssertions: $this->eagerAssertions);
 
             // If not configured in composer, autoload files in module
             $srcDir = $module->srcDir();
@@ -877,7 +888,7 @@ final class App implements RequestHandlerInterface
         // Strict module merging is atomic in kaly-di. Complete its service,
         // parameter and callback causes with the module ownership that only
         // the application composer knows.
-        $definitions = new Definitions();
+        $definitions = new Definitions(eagerAssertions: $this->eagerAssertions);
         $loadedModules = [];
         foreach ($modules as $module) {
             $incoming = $module->definitions();
