@@ -167,10 +167,13 @@ if ($router instanceof Router) {
 
 `describe()` returns a serializable snapshot of the routing declaration: the
 default module, locales, locale-prefix and trailing-slash policies, module mounts,
-the effective resolver order of each module, explicit table routes, and claimed
-prefixes. Paths stay local to their entry point; mounting and locales are separate
-data, so inspection never reimplements url generation. Custom resolvers are
-reported by class without being resolved from the container or executed.
+namespaces and module middlewares, the effective resolver order of each module,
+explicit table routes, and claimed prefixes. A localized claim lists only the
+routes actually accessible under its prefix: the entries of its locale plus the
+locale-independent ones. Paths stay local to their entry point; mounting and
+locales are separate data, so inspection never reimplements url generation.
+Custom resolvers are reported by class without being resolved from the container
+or executed.
 
 `compile()` eagerly compiles every declared table through the same lazy
 compilation path as matching and generation. It is idempotent after success,

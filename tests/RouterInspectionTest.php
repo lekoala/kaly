@@ -42,6 +42,7 @@ class RouterInspectionTest extends TestCase
         $late = new InspectionLateResolver();
         $module = $this
             ->module()
+            ->middleware(TestMiddleware::class)
             ->resolver(InspectionEarlyResolver::class, priority: -10)
             ->routes(static function (Routes $routes): void {
                 $routes->get('/first', [InspectionController::class, 'first'])->name('first')->middleware(TestMiddleware::class);
@@ -59,6 +60,8 @@ class RouterInspectionTest extends TestCase
         $this->assertFalse($description['localePrefixes']);
         $this->assertSame('preserve', $description['trailingSlash']);
         $this->assertSame(['*' => '/'], $description['modules']['test-module']['mount']);
+        $this->assertSame('Inspection', $description['modules']['test-module']['namespace']);
+        $this->assertSame([TestMiddleware::class], $description['modules']['test-module']['middlewares']);
 
         $resolvers = $description['modules']['test-module']['resolvers'];
         $this->assertSame(['custom', 'table', 'custom', 'convention'], array_column($resolvers, 'type'));
@@ -135,6 +138,37 @@ class RouterInspectionTest extends TestCase
         $this->assertNull($claims[0]['locale']);
         $this->assertSame('/', $claims[0]['routes'][0]['path']);
         $this->assertSame('deals', $claims[0]['routes'][0]['name']);
+    }
+
+    public function testDescribeFiltersLocalizedClaimRoutesByTheClaimLocale(): void
+    {
+        $module = $this
+            ->module()
+            ->localized()
+            ->claim(['fr' => '/actualites', 'en' => '/news'], static function (Routes $routes): void {
+                $routes->get(['fr' => '/article/{slug}', 'en' => '/article/{slug}'], [InspectionController::class, 'second'])->name(
+                    'article',
+                );
+                $routes->get('/', [InspectionController::class, 'first'])->name('index');
+            });
+        $router = new Router([$module], null, ['fr', 'en'], TrailingSlash::Preserve, true);
+
+        $claims = [];
+        foreach ($router->describe()['claims'] as $claim) {
+            $claims[$claim['prefix']] = $claim;
+        }
+
+        $frPaths = array_column($claims['/actualites']['routes'], 'path', 'locale');
+        $enPaths = array_column($claims['/news']['routes'], 'path', 'locale');
+
+        $this->assertCount(2, $claims['/actualites']['routes']);
+        $this->assertCount(2, $claims['/news']['routes']);
+        $this->assertSame('/article/{slug}', $frPaths['fr']);
+        $this->assertSame('/', $frPaths['']);
+        $this->assertArrayNotHasKey('en', $frPaths);
+        $this->assertSame('/article/{slug}', $enPaths['en']);
+        $this->assertSame('/', $enPaths['']);
+        $this->assertArrayNotHasKey('fr', $enPaths);
     }
 
     public function testAnAnonymousResolverHasAStableSerializableName(): void
@@ -272,9 +306,13 @@ class RouterInspectionTest extends TestCase
         $this->assertTrue($description['localePrefixes']);
         $this->assertSame('add', $description['trailingSlash']);
         $this->assertSame(['*' => '/'], $description['modules']['app']['mount']);
+        $this->assertSame('App', $description['modules']['app']['namespace']);
+        $this->assertSame([], $description['modules']['app']['middlewares']);
         $this->assertSame(['table', 'custom', 'convention'], array_column($description['modules']['app']['resolvers'], 'type'));
         $this->assertSame('App\\PageResolver', $description['modules']['app']['resolvers'][1]['class']);
         $this->assertSame('/actualites', $description['claims'][0]['prefix']);
+        $this->assertCount(1, $description['claims'][0]['routes']);
+        $this->assertNull($description['claims'][0]['routes'][0]['locale']);
     }
 }
 

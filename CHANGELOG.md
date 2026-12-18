@@ -3,8 +3,10 @@
 ## Unreleased
 
 - Add `Router::describe()` for a serializable inspection snapshot of module
-  mounts, effective resolver order, explicit route tables and claims, without
-  resolving or executing custom resolvers. Add `Router::compile()` for explicit,
+  mounts, namespaces, module middlewares, effective resolver order, explicit
+  route tables and claims — each localized claim filtered to the routes actually
+  accessible under its prefix — without resolving or executing custom resolvers.
+  Add `Router::compile()` for explicit,
   idempotent route-table compilation in diagnostics and CI. Compilation remains
   lazy during normal request handling. The default container also exposes
   `Router::class` as an alias of the configured `RouterInterface` instance. See the

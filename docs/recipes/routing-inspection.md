@@ -157,7 +157,9 @@ Claims
 The exact order is the effective one: claims are longest-prefix first, and
 module resolvers use the order established by their priorities and declaration
 order. Locale-specific routes are separate compiled entries, so one translated
-declaration can appear once per locale.
+declaration can appear once per locale. A localized claim only lists the routes
+accessible under its prefix — the entries of its locale plus the
+locale-independent ones — so the route count matches what requests can reach.
 
 ## JSON export
 
@@ -176,11 +178,13 @@ fragment is:
     "trailingSlash": "add",
     "modules": {
         "shop": {
+            "namespace": "Shop",
             "mount": {
                 "fr": "boutique",
                 "en": "shop"
             },
             "localized": true,
+            "middlewares": [],
             "resolvers": [
                 {
                     "type": "table",

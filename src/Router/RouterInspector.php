@@ -16,7 +16,7 @@ namespace Kaly\Router;
  * @phpstan-type DescribedTableResolver array{type:'table',class:string,routes:list<DescribedRoute>}
  * @phpstan-type DescribedPassiveResolver array{type:'convention'|'custom',class:string}
  * @phpstan-type DescribedResolver DescribedTableResolver|DescribedPassiveResolver
- * @phpstan-type DescribedModule array{mount:array<string,string>,localized:bool,resolvers:list<DescribedResolver>}
+ * @phpstan-type DescribedModule array{namespace:string,mount:array<string,string>,localized:bool,middlewares:list<class-string>,resolvers:list<DescribedResolver>}
  * @phpstan-type DescribedClaim array{module:string,prefix:string,locale:?string,routes:list<DescribedRoute>}
  * @phpstan-type RouterDescriptionData array{defaultModule:?string,locales:list<string>,localePrefixes:bool,trailingSlash:string,modules:array<string,DescribedModule>,claims:list<DescribedClaim>}
  */
@@ -45,19 +45,31 @@ final class RouterInspector
                 $describedResolvers[] = self::describeResolver($resolver);
             }
             $describedModules[$id] = [
+                'namespace' => $module->getNamespace(),
                 'mount' => $module->getMount(),
                 'localized' => $module->isLocalized(),
+                'middlewares' => $module->middlewares(),
                 'resolvers' => $describedResolvers,
             ];
         }
 
         $describedClaims = [];
         foreach ($claims as $claim) {
+            $routes = $claim['table']->collection()->toArray();
+            // Under a localized prefix, matching only reaches the entries of
+            // its locale (and the locale-independent ones): report the routes
+            // that are actually accessible there.
+            if ($localePrefixes && $claim['locale'] !== null) {
+                $routes = array_values(array_filter(
+                    $routes,
+                    static fn(array $route): bool => $route['locale'] === null || $route['locale'] === $claim['locale'],
+                ));
+            }
             $describedClaims[] = [
                 'module' => $claim['id'],
                 'prefix' => '/' . implode('/', $claim['segments']),
                 'locale' => $claim['locale'],
-                'routes' => $claim['table']->collection()->toArray(),
+                'routes' => $routes,
             ];
         }
 

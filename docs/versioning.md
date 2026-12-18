@@ -147,10 +147,11 @@ validates the whole table. A table that is never reached — an unvisited claim,
 table preceded by a resolver that answers first, a module no test visits — stays
 unvalidated. This is a choice, not a guarantee: test each table at least once.
 
-An explicit verification entry point (such as a `compileAll()`) will only be
-added on demonstrated application need, never on `RouterInterface`. If it ever
-exists, it must be reachable: the container exposes `RouterInterface` only, so
-`Router::class` would also be registered on the same instance.
+`Router::compile()` is this verification entry point: it lives on the concrete
+`Router`, never on `RouterInterface`, and the default container registers
+`Router::class` as an alias of the same instance so diagnostics can reach it.
+`Router::describe()` is the public inspection surface of the routing
+declaration; `RouterInspector` stays `@internal` plumbing that formats it.
 
 ## Detection
 
