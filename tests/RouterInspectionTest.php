@@ -7,6 +7,7 @@ namespace Kaly\Tests;
 use Kaly\Core\App;
 use Kaly\Core\ErrorHandler;
 use Kaly\Core\Module;
+use Kaly\Di\Definitions;
 use Kaly\Ex;
 use Kaly\Router\ConventionResolver;
 use Kaly\Router\ResolverInterface;
@@ -313,6 +314,39 @@ class RouterInspectionTest extends TestCase
         $this->assertSame('/actualites', $description['claims'][0]['prefix']);
         $this->assertCount(1, $description['claims'][0]['routes']);
         $this->assertNull($description['claims'][0]['routes'][0]['locale']);
+    }
+
+    public function testAConfigureHookCanRegisterItsOwnConcreteRouterService(): void
+    {
+        $own = new Router([]);
+        $app = App::create(__DIR__ . '/data/apps/routing', false)
+            ->locales(['fr', 'en'])
+            ->routing(TrailingSlash::Add, true)
+            ->configure(static function (Definitions $definitions) use ($own): void {
+                $definitions->instance(Router::class, $own);
+            })
+            ->boot();
+
+        // An application-owned Router::class service wins over the diagnostic
+        // alias, exactly as it did before the alias existed
+        $this->assertSame($own, $app->container()->get(Router::class));
+        $this->assertNotSame($own, $app->container()->get(RouterInterface::class));
+    }
+
+    public function testConcreteRouterConfigurationWithoutAServiceDoesNotBlockBoot(): void
+    {
+        $app = App::create(__DIR__ . '/data/apps/routing', false)
+            ->locales(['fr', 'en'])
+            ->routing(TrailingSlash::Add, true)
+            ->configure(static function (Definitions $definitions): void {
+                $definitions->parameter(Router::class, 'modules', []);
+                $definitions->callback(Router::class, static fn(Router $router): Router => $router);
+            })
+            ->boot();
+
+        // The id carries configuration, so no alias occupies it; the interface
+        // still resolves the default router
+        $this->assertInstanceOf(Router::class, $app->container()->get(RouterInterface::class));
     }
 }
 
