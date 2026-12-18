@@ -145,6 +145,9 @@ the module it reaches, and a worker pays once. Kaly never writes a route cache.
 
 The concrete `Router` exposes two diagnostic operations. They are deliberately
 outside `RouterInterface`: a replacement router never has to implement inspection.
+With the default router, `Router::class` is registered as an alias of the same
+container instance. Looking up `RouterInterface` remains the correct diagnostic
+pattern because it inspects the router the application actually configured.
 
 ```php
 use Kaly\Router\Router;

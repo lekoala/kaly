@@ -54,17 +54,17 @@ $args = Args::cli(
     description: 'Inspect the routing declarations',
 );
 
-/** @var \Kaly\Core\App $app */
-$app = require dirname(__DIR__) . '/bootstrap.php';
-$app->boot();
-
-$router = $app->container()->get(RouterInterface::class);
-if (!$router instanceof Router) {
-    fwrite(STDERR, "The application router does not support inspection\n");
-    exit(1);
-}
-
 try {
+    /** @var \Kaly\Core\App $app */
+    $app = require dirname(__DIR__) . '/bootstrap.php';
+    $app->boot();
+
+    $router = $app->container()->get(RouterInterface::class);
+    if (!$router instanceof Router) {
+        fwrite(STDERR, "The application router does not support inspection\n");
+        exit(1);
+    }
+
     if ($args->flag('check')) {
         $router->compile();
         fwrite(STDOUT, "All route tables compiled successfully.\n");

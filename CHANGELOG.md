@@ -6,7 +6,8 @@
   mounts, effective resolver order, explicit route tables and claims, without
   resolving or executing custom resolvers. Add `Router::compile()` for explicit,
   idempotent route-table compilation in diagnostics and CI. Compilation remains
-  lazy during normal request handling; see the
+  lazy during normal request handling. The default container also exposes
+  `Router::class` as an alias of the configured `RouterInterface` instance. See the
   [routing inspection recipe](docs/recipes/routing-inspection.md).
 
 ## 0.21.0 - 2026-12-17

@@ -264,6 +264,7 @@ class RouterInspectionTest extends TestCase
         $router = $app->container()->get(RouterInterface::class);
 
         $this->assertInstanceOf(Router::class, $router);
+        $this->assertSame($router, $app->container()->get(Router::class));
         $description = $router->describe();
 
         $this->assertSame('app', $description['defaultModule']);

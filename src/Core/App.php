@@ -774,6 +774,9 @@ final class App implements RequestHandlerInterface
                     $localePrefixes,
                 ),
             );
+            if (!$definitions->has(Router::class)) {
+                $definitions->alias(Router::class, RouterInterface::class);
+            }
         }
         if (!$definitions->has(LocaleResolver::class) && $this->locales !== []) {
             $definitions->instance(LocaleResolver::class, new LocaleResolver($this->locales[0], $this->locales));
