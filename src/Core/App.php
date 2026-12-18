@@ -759,6 +759,7 @@ final class App implements RequestHandlerInterface
         }
 
         // The router is made of the modules: each one resolves its own urls
+        $defaultRouter = false;
         if (!$definitions->has(RouterInterface::class)) {
             $modules = $this->modules;
             $locales = $this->locales;
@@ -774,6 +775,7 @@ final class App implements RequestHandlerInterface
                     $localePrefixes,
                 ),
             );
+            $defaultRouter = true;
         }
         if (!$definitions->has(LocaleResolver::class) && $this->locales !== []) {
             $definitions->instance(LocaleResolver::class, new LocaleResolver($this->locales[0], $this->locales));
@@ -784,6 +786,20 @@ final class App implements RequestHandlerInterface
         // intentionally (a module service or a framework default alike),
         // while instance(), factory(), bind() and alias() declare something new.
         $this->hooks->configure($definitions);
+
+        // Diagnostics reach the default router through its concrete class: the
+        // same shared instance as the interface. Registered after the configure
+        // hooks, and only when the id is entirely free: an application-owned
+        // Router::class service, parameter or callback always wins.
+        if (
+            $defaultRouter
+            && $definitions->has(RouterInterface::class)
+            && !$definitions->has(Router::class)
+            && $definitions->parametersFor(Router::class) === []
+            && $definitions->callbacksFor(Router::class) === []
+        ) {
+            $definitions->alias(Router::class, RouterInterface::class);
+        }
 
         // kaly-tpl is the zero-configuration renderer once installed. The
         // default comes after the explicit passes, so it only fills a gap and

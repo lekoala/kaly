@@ -141,6 +141,54 @@ generation time — only mount and claim conflicts fail at boot):
 The table is compiled on its first use and kept in memory: a request only pays for
 the module it reaches, and a worker pays once. Kaly never writes a route cache.
 
+### Inspecting and compiling routes
+
+The concrete `Router` exposes two diagnostic operations. They are deliberately
+outside `RouterInterface`: a replacement router never has to implement inspection.
+With the default router, `Router::class` is registered as an alias of the same
+container instance — an application-owned `Router::class` service or configuration
+always wins. Looking up `RouterInterface` remains the correct diagnostic
+pattern because it inspects the router the application actually configured.
+
+```php
+use Kaly\Router\Router;
+use Kaly\Router\RouterInterface;
+
+$router = $app->container()->get(RouterInterface::class);
+
+if ($router instanceof Router) {
+    $router->compile();
+
+    echo json_encode(
+        $router->describe(),
+        JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES,
+    );
+}
+```
+
+`describe()` returns a serializable snapshot of the routing declaration: the
+default module, locales, locale-prefix and trailing-slash policies, module mounts,
+namespaces and module middlewares, the effective resolver order of each module,
+explicit table routes, and claimed prefixes. A localized claim lists only the
+routes actually accessible under its prefix: the entries of its locale plus the
+locale-independent ones. Paths stay local to their entry point; mounting and
+locales are separate data, so inspection never reimplements url generation.
+Custom resolvers are reported by class without being resolved from the container
+or executed.
+
+`compile()` eagerly compiles every declared table through the same lazy
+compilation path as matching and generation. It is idempotent after success,
+stops at the first existing exception, and instantiates no controller. A
+successful compile validates table declarations, action signatures and middleware
+classes; it does not execute dynamic resolvers, enumerate conventional urls, or
+prove every url generation (some name ambiguities with claims are still detected
+only when generating).
+
+Neither operation changes normal production routing costs: tables remain lazy
+unless the diagnostic is called. See the [routing inspection recipe](recipes/routing-inspection.md)
+for an application-owned `bin/routes.php` supporting a readable list,
+`--json` export and `--check` CI verification.
+
 ### The convention
 
 The last resolver of every module maps `controller/action/params`:

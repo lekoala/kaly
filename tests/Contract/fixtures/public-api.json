@@ -1754,6 +1754,8 @@
             "Kaly\\Router\\RouterInterface"
         ],
         "methods": {
+            "compile": "public function compile(): void",
+            "describe": "public function describe(): array",
             "getDefaultModule": "public function getDefaultModule(): ?string",
             "getLocales": "public function getLocales(): array // @return list<string>",
             "getMounts": "public function getMounts(): array // @return array<string,array<string,string>>",

@@ -28,6 +28,8 @@ use Psr\Http\Message\ServerRequestInterface;
  *
  * The router is a shared service built at boot: route tables are compiled on
  * their first use and kept in memory, the per-request state lives in locals.
+ *
+ * @phpstan-import-type RouterDescriptionData from RouterInspector
  */
 final class Router implements RouterInterface
 {
@@ -433,6 +435,67 @@ final class Router implements RouterInterface
     // #endregion
 
     // #region Introspection
+
+    /**
+     * A serializable snapshot of the routing declaration, in effective
+     * resolution order.
+     *
+     * Paths stay local to their module entry point or claim: mounts, locales
+     * and claims are represented separately, so inspection never reimplements
+     * url generation. Custom resolvers are reported by class without being
+     * resolved from the container or executed. Describing table resolvers
+     * compiles their tables through the same lazy compilation path as matching
+     * and generation; no controller is instantiated.
+     *
+     * The result contains only scalars and arrays and can be encoded as JSON.
+     *
+     * @return RouterDescriptionData
+     */
+    public function describe(): array
+    {
+        return RouterInspector::describe(
+            $this->modules,
+            $this->resolvers,
+            $this->claims,
+            $this->default,
+            $this->locales,
+            $this->localePrefixes,
+            $this->trailingSlash,
+        );
+    }
+
+    /**
+     * Compile every declared route table once, without matching a request or
+     * instantiating controllers.
+     *
+     * Compilation stays lazy by default: call this explicitly in a diagnostic
+     * or CI script when declarations should be checked eagerly. The existing
+     * exceptions are not wrapped or aggregated, so the first invalid table
+     * interrupts compilation. Custom resolvers are never executed; resolvers
+     * declared by class name are not resolved from the container. A successful
+     * compilation is idempotent because every table reuses its compiled
+     * collection.
+     *
+     * This validates route table declarations only. Ambiguities detected at
+     * url generation time, such as a route name shared with a claim, remain
+     * generation-time failures.
+     */
+    public function compile(): void
+    {
+        foreach ($this->tables as $table) {
+            $table->collection();
+        }
+        foreach ($this->claims as $claim) {
+            $claim['table']->collection();
+        }
+        foreach ($this->resolvers as $resolvers) {
+            foreach ($resolvers as $resolver) {
+                if ($resolver instanceof TableResolver) {
+                    $resolver->collection();
+                }
+            }
+        }
+    }
 
     /**
      * Actions owned by the explicit routing of a module: every controller
