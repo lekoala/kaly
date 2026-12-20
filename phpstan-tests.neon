@@ -46,3 +46,14 @@ parameters:
       path: tests/data/modules/LegacyModule/config.php
     - identifier: variable.undefined
       path: tests/data/modules/LegacyModule/config.php
+    # Deliberately invalid public writes and availability probes on HttpContext.
+    - identifier: assign.propertyProtectedSet
+      path: tests/HttpContextTest.php
+    - identifier: assign.propertyReadOnly
+      path: tests/HttpContextTest.php
+    - identifier: property.assignByRef
+      path: tests/HttpContextTest.php
+    - identifier: isset.property
+      path: tests/HttpContextTest.php
+    - identifier: method.alreadyNarrowedType
+      path: tests/HttpContextTest.php

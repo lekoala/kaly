@@ -35,7 +35,7 @@ class FeedbackFlowFixture extends AbstractController
             return 'feedback:none';
         }
 
-        $i18n = new LocalizedTranslator($this->translator, $this->ctx()->locale());
+        $i18n = new LocalizedTranslator($this->translator, $this->ctx()->locale);
         return 'feedback:'
         . implode('|', array_map(
             static fn(Message $message): string => $message->type->value . ':' . $message->translate($i18n),

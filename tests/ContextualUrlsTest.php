@@ -26,7 +26,7 @@ class ContextualUrlsTest extends TestCase
 {
     private function router(): Router
     {
-        $module = (new \Kaly\Core\Module(__DIR__ . '/modules/MappedModule'))
+        $module = new \Kaly\Core\Module(__DIR__ . '/modules/MappedModule')
             ->mount(['fr' => 'boutique', 'en' => 'shop'])
             ->localized()
             ->withoutConventionRouting()
@@ -75,7 +75,7 @@ class ContextualUrlsTest extends TestCase
     {
         require_once __DIR__ . '/modules/TestModule/src/Controller/IndexController.php';
 
-        $module = (new \Kaly\Core\Module(__DIR__ . '/modules/LangModule'))
+        $module = new \Kaly\Core\Module(__DIR__ . '/modules/LangModule')
             ->namespace('TestModule')
             ->mount('lang-module')
             ->localized();

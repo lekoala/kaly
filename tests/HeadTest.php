@@ -238,7 +238,7 @@ class HeadTest extends TestCase
         $hooks = new Hooks();
         $seen = null;
         $hooks->terminate[] = static function (HttpContext $ctx) use (&$seen): void {
-            $seen = (string) $ctx->response()->getBody();
+            $seen = (string) $ctx->response->getBody();
         };
 
         $this->kernel(static fn(): ResponseInterface => new Response(200, [], 'content'), $hooks)->handle(new ServerRequest('HEAD', '/'));
@@ -270,7 +270,7 @@ class HeadTest extends TestCase
 
     public function testConventionalActions(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $request = HttpFactory::createRequestFromGlobals();
         $handle = static fn(string $path, string $method): ResponseInterface => $app->handle(
             $request->withUri(new Uri($path))->withMethod($method),
@@ -330,7 +330,7 @@ class HeadTest extends TestCase
      */
     private function router(Closure $declare): Router
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('head')
             ->routes($declare);
         return new Router([$module], null, [], TrailingSlash::Add);

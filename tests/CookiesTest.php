@@ -19,7 +19,7 @@ class CookiesTest extends TestCase
     private function cookies(array $cookieParams, ?CookiePolicy $policy = null): Cookies
     {
         return new Cookies(
-            (new BaseServerRequest('GET', '/'))->withCookieParams($cookieParams),
+            new BaseServerRequest('GET', '/')->withCookieParams($cookieParams),
             $policy ?? new CookiePolicy(lifetime: 0, httpOnly: true, sameSite: 'Lax'),
         );
     }

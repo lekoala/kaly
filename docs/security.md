@@ -81,7 +81,7 @@ $app->middleware()->outgoing(
     static fn(ResponseInterface $response, HttpContext $ctx): ResponseInterface =>
         $response->withHeader('Cache-Control', 'no-store'),
     when: static fn(ResponseInterface $response, HttpContext $ctx): bool =>
-        $ctx->auth()->isAuthenticated(),
+        $ctx->auth->isAuthenticated(),
 );
 ```
 
@@ -97,7 +97,7 @@ logout path, so key the outgoing middleware on it:
 
 ```php
 when: static fn(ResponseInterface $response, HttpContext $ctx): bool =>
-    str_ends_with($ctx->request()->getUri()->getPath(), '/logout'),
+    str_ends_with($ctx->request->getUri()->getPath(), '/logout'),
 ```
 
 Cookie sessions get no implicit protection here: unlike a request carrying
@@ -113,7 +113,7 @@ shared value — one lazily generated nonce per response, owned by the
 `HttpContext` so templates and the outgoing header cannot disagree:
 
 ```php
-$nonce = $ctx->csp()->nonce(); // stable for the whole cycle
+$nonce = $ctx->csp->nonce(); // stable for the whole cycle
 ```
 
 Nothing is generated until first use, and two cycles never share a nonce.
@@ -142,7 +142,7 @@ $app->middleware()->outgoing(
         ResponseInterface $response,
         HttpContext $ctx,
     ): ResponseInterface {
-        $nonce = $ctx->csp()->nonce();
+        $nonce = $ctx->csp->nonce();
 
         return $response->withHeader('Content-Security-Policy', implode('; ', [
             "default-src 'self'",
@@ -324,7 +324,7 @@ $app->middleware()->incoming(TrustedProxy::class, priority: -100);
 The proxy must overwrite these headers instead of appending to what the
 client sent: the first `X-Forwarded-Proto`/`Host`/`Port` value wins. The
 client ip is the nearest `X-Forwarded-For` hop that is not a trusted proxy,
-and `HttpContext::clientIp()` returns it. Redirects issued by the router are
+and `$ctx->clientIp` returns it. Redirects issued by the router are
 relative, they never reflect the Host. When https is the only way in, set
 `secure: true` on the `CookiePolicy` rather than relying on detection.
 

@@ -19,7 +19,7 @@ class TrailingSlashCanonicalTest extends TestCase
 {
     private function tableModule(): Module
     {
-        return (new Module(__DIR__ . '/modules/MappedModule'))
+        return new Module(__DIR__ . '/modules/MappedModule')
             ->mount('shop')
             ->withoutConventionRouting()
             ->routes(function (Routes $routes): void {
@@ -72,7 +72,7 @@ class TrailingSlashCanonicalTest extends TestCase
         require_once __DIR__ . '/modules/TestModule/src/Controller/AliasController.php';
 
         foreach ([TrailingSlash::Add, TrailingSlash::Remove, TrailingSlash::Preserve] as $policy) {
-            $module = (new Module(__DIR__ . '/modules/TestModule'))->mount('test-module');
+            $module = new Module(__DIR__ . '/modules/TestModule')->mount('test-module');
             $router = new Router([$module], null, [], $policy);
             $url = $router->urlFor([AliasController::class, 'hello']);
             $expected = match ($policy) {
@@ -89,7 +89,7 @@ class TrailingSlashCanonicalTest extends TestCase
         require_once __DIR__ . '/modules/TestModule/src/Controller/AliasController.php';
 
         foreach ([TrailingSlash::Add, TrailingSlash::Remove, TrailingSlash::Preserve] as $policy) {
-            $module = (new Module(__DIR__ . '/modules/TestModule'))
+            $module = new Module(__DIR__ . '/modules/TestModule')
                 ->mount('/')
                 ->routes(static function (Routes $routes): void {
                     $routes->get('/', [AliasController::class, 'hello'])->name('home');
@@ -112,7 +112,7 @@ class TrailingSlashCanonicalTest extends TestCase
         ];
 
         foreach ([TrailingSlash::Add, TrailingSlash::Remove, TrailingSlash::Preserve] as $policy) {
-            $module = (new Module(__DIR__ . '/modules/TestModule'))
+            $module = new Module(__DIR__ . '/modules/TestModule')
                 ->mount('/')
                 ->localized()
                 ->routes(static function (Routes $routes): void {

@@ -69,6 +69,14 @@ capture method bodies or private members. The opt-in global functions of
 collide with Symfony VarDumper, and a dedicated test guards their signatures
 instead.
 
+It also records public properties and hook details. Public properties are recorded
+with their effective access shape (read visibility, asymmetric set visibility,
+readonly and read-only virtual properties); where the property is stored, virtual
+or hooked is recorded separately under `propertyImplementation`. That implementation
+detail is visible for review because it can affect references, reflection or
+serialization, but changing it is not automatically a public contract break when
+the property signature stays compatible.
+
 The generator fails when a stable signature references an `@internal` or
 experimental symbol: that is a leak to resolve, not a reason to promise the
 internal symbol.
@@ -92,13 +100,17 @@ an interface listed in the inventory with this rule in mind.
 
 | Dependency | Promised |
 |---|---|
-| PHP | `^8.3` |
+| PHP | `^8.4` |
 | PSR-7 messages | `psr/http-message` 2 |
 | PSR-3 logger | `psr/log` 1, 2 and 3 |
 | Twig, through `TwigRenderer` | 3 |
 | Latte, through `LatteRenderer` | 3.1 |
 | Symfony Translation, through `SymfonyTranslator` | 7 |
 | `lekoala/kaly-contracts` (task and view interfaces) | 1 (view since 1.1) |
+
+PHP 8.4 is the minimum supported runtime. The reference runtime is the latest
+stable PHP release (PHP 8.6 at the time of writing), used for primary CI,
+tooling and benchmarks.
 
 Adding support for a new major of a dependency is a **minor** change, as long as
 the majors already promised stay supported. Raising the PHP minimum or dropping

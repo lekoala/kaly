@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Breaking:** require PHP `^8.4` and expose the `HttpContext` state through
+  native properties: stored `request`, `profile`, `middlewares` and
+  `callbackErrors`; strict `route`, `locale` and `response` hooks; lazy
+  `auth`, `cookies`, `csp` and `requestId` hooks; and derived `clientIp`.
+  `session()`, `url()`, `urlFor()`, `has*()` and `use*()` remain methods.
+  See the [upgrade guide](UPGRADE.md) and the
+  [property-oriented APIs note](docs/design/property-oriented-apis.md).
+  CI and development tooling now use PHP 8.6 as the reference runtime while
+  keeping PHP 8.4 as the compatibility floor; the public API snapshot records
+  property hooks separately from the public property contract.
 - Add `Router::describe()` for a serializable inspection snapshot of module
   mounts, namespaces, module middlewares, effective resolver order, explicit
   route tables and claims — each localized claim filtered to the routes actually

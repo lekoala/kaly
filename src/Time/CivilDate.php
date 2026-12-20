@@ -173,7 +173,7 @@ final readonly class CivilDate implements ParsableCivilDateInterface, Stringable
 
         $first = null;
         foreach (array_unique($candidates) as $timestamp) {
-            $instant = (new DateTimeImmutable('@' . $timestamp))->setTimezone($zone);
+            $instant = new DateTimeImmutable('@' . $timestamp)->setTimezone($zone);
             if ($instant->format('Y-m-d') !== $this->value) {
                 continue;
             }
@@ -186,7 +186,7 @@ final readonly class CivilDate implements ParsableCivilDateInterface, Stringable
             throw new Ex(sprintf('The civil date %s does not exist in %s', $this->value, $zone->getName()));
         }
 
-        return (new DateTimeImmutable('@' . $first))->setTimezone($zone);
+        return new DateTimeImmutable('@' . $first)->setTimezone($zone);
     }
 
     /**

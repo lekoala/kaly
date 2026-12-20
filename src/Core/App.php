@@ -203,7 +203,7 @@ final class App implements RequestHandlerInterface
      */
     public static function default(string $dir, bool $loadEnv = true): self
     {
-        return (new self($dir, $loadEnv))->routing(TrailingSlash::Remove, true);
+        return new self($dir, $loadEnv)->routing(TrailingSlash::Remove, true);
     }
 
     // #region Configuration
@@ -362,7 +362,7 @@ final class App implements RequestHandlerInterface
 
     /**
      * Runs once the cycle is over, with the final response available as
-     * `$ctx->response()`. Ideal to flush logs or metrics.
+     * `$ctx->response`. Ideal to flush logs or metrics.
      *
      * @param Closure(HttpContext): void $hook
      */
@@ -808,7 +808,7 @@ final class App implements RequestHandlerInterface
             if (!$definitions->has(ViewEngine::class)) {
                 $viewsPath = $this->defaultViewsPath();
                 $debug = $this->isDebug();
-                $definitions->factory(ViewEngine::class, static fn(): ViewEngine => (new ViewEngine($viewsPath))->debug($debug));
+                $definitions->factory(ViewEngine::class, static fn(): ViewEngine => new ViewEngine($viewsPath)->debug($debug));
             }
             $definitions->factory(
                 RendererInterface::class,
@@ -1069,12 +1069,12 @@ final class App implements RequestHandlerInterface
             throw new LogicException('No PSR-7 implementation found: run `composer require nyholm/psr7` (or bind the PSR-17 factories)');
         }
 
-        return (new ServerRequestFromGlobals(
+        return new ServerRequestFromGlobals(
             $container->get(ServerRequestFactoryInterface::class),
             $container->get(UriFactoryInterface::class),
             $container->get(UploadedFileFactoryInterface::class),
             $container->get(StreamFactoryInterface::class),
-        ))->create();
+        )->create();
     }
 
     /**

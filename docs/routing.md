@@ -459,7 +459,7 @@ $routes
   class that is not a PSR-15 middleware, throws when the table is compiled: on
   first use, at match or generation time, or at first match for the convention.
   An ignored auth middleware would be an open door.
-- The effective list is `$ctx->route()->middlewares`, and each one that entered is
+- The effective list is `$ctx->route->middlewares`, and each one that entered is
   traced on the context like any other middleware.
 
 HTTP policy belongs to routing: a route exposes a controller **and** declares

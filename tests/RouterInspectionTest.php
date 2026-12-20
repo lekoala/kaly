@@ -32,7 +32,7 @@ class RouterInspectionTest extends TestCase
 
     private function module(string $fixture = 'TestModule'): Module
     {
-        return (new Module(__DIR__ . '/modules/' . $fixture))
+        return new Module(__DIR__ . '/modules/' . $fixture)
             ->namespace('Inspection')
             ->mount('/');
     }
@@ -182,7 +182,7 @@ class RouterInspectionTest extends TestCase
         };
         $module = $this->module()->resolver($resolver);
 
-        $class = (new Router([$module]))->describe()['modules']['test-module']['resolvers'][0]['class'];
+        $class = new Router([$module])->describe()['modules']['test-module']['resolvers'][0]['class'];
 
         $this->assertStringStartsWith('anonymous class (', $class);
         $this->assertStringNotContainsString("\0", $class);
@@ -246,7 +246,7 @@ class RouterInspectionTest extends TestCase
     public function testCompileFailsOnAnInvalidTableOfAnUnusedModule(): void
     {
         $valid = $this->module();
-        $invalid = (new Module(__DIR__ . '/modules/MappedModule'))
+        $invalid = new Module(__DIR__ . '/modules/MappedModule')
             ->namespace('InspectionOther')
             ->routes(static function (Routes $routes): void {
                 $routes->get('/missing', [InspectionController::class, 'missing']);

@@ -11,12 +11,12 @@ class LocaleEchoFixture extends AbstractController
 {
     public function hello(string $locale): string
     {
-        return $this->ctx()->locale() . ':' . $locale;
+        return $this->ctx()->locale . ':' . $locale;
     }
 
     public function current(): string
     {
-        return $this->ctx()->locale();
+        return $this->ctx()->locale;
     }
 
     public function greet(string $locale): View

@@ -42,9 +42,9 @@ incoming -> routing -> routed -> [route middlewares] -> dispatcher
 ```
 
 - **incoming**: before routing, no route yet (`HttpContext::from()` works,
-  `route()`/`locale()` throw).
-- **routing**: structural, not configurable — one module owns the url.
-- **routed + dispatcher**: `route()` and `locale()` guaranteed; `$ctx->url()`
+  reading `$ctx->route` or `$ctx->locale` throws).
+- **routing**: structural, not configurable - one module owns the url.
+- **routed + dispatcher**: `$ctx->route` and `$ctx->locale` are guaranteed; `$ctx->url()`
   generates for the request locale.
 - **outgoing**: transforms the final response (`Response -> Response`);
   `always` middlewares also cover error responses.

@@ -13,7 +13,7 @@ class ValidatorTest extends TestCase
 {
     public function testAnEmptyValidatorProducesAValidResult(): void
     {
-        $result = (new Validator())->result();
+        $result = new Validator()->result();
 
         $this->assertTrue($result->isValid());
         $this->assertSame([], $result->violations());
@@ -176,26 +176,26 @@ class ValidatorTest extends TestCase
     public function testAnInvalidPatternIsAProgrammingError(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        (new Validator())->matches('x', 'value', 'not-a-pattern');
+        new Validator()->matches('x', 'value', 'not-a-pattern');
     }
 
     public function testMissingBoundsAreAProgrammingError(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        (new Validator())->length('x', 'value');
+        new Validator()->length('x', 'value');
     }
 
     public function testAnInvertedRangeIsAProgrammingError(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        (new Validator())->between('x', 1, 10, 5);
+        new Validator()->between('x', 1, 10, 5);
     }
 
     public function testAMisconfiguredRuleThrowsEvenWithoutAValue(): void
     {
         // Length with no bounds
         try {
-            (new Validator())->length('x', null);
+            new Validator()->length('x', null);
             $this->fail('length should have failed');
         } catch (InvalidArgumentException $exception) {
             $this->assertSame('At least one bound must be set', $exception->getMessage());
@@ -203,7 +203,7 @@ class ValidatorTest extends TestCase
 
         // Length with an inverted range
         try {
-            (new Validator())->length('x', null, 10, 5);
+            new Validator()->length('x', null, 10, 5);
             $this->fail('length should have failed');
         } catch (InvalidArgumentException $exception) {
             $this->assertSame('The minimum must not be greater than the maximum', $exception->getMessage());
@@ -211,7 +211,7 @@ class ValidatorTest extends TestCase
 
         // Between with no bounds
         try {
-            (new Validator())->between('x', null);
+            new Validator()->between('x', null);
             $this->fail('between should have failed');
         } catch (InvalidArgumentException $exception) {
             $this->assertSame('At least one bound must be set', $exception->getMessage());
@@ -219,7 +219,7 @@ class ValidatorTest extends TestCase
 
         // Between with an inverted range
         try {
-            (new Validator())->between('x', null, 10, 5);
+            new Validator()->between('x', null, 10, 5);
             $this->fail('between should have failed');
         } catch (InvalidArgumentException $exception) {
             $this->assertSame('The minimum must not be greater than the maximum', $exception->getMessage());
@@ -227,7 +227,7 @@ class ValidatorTest extends TestCase
 
         // Count with no bounds
         try {
-            (new Validator())->count('x', null);
+            new Validator()->count('x', null);
             $this->fail('count should have failed');
         } catch (InvalidArgumentException $exception) {
             $this->assertSame('At least one bound must be set', $exception->getMessage());
@@ -235,7 +235,7 @@ class ValidatorTest extends TestCase
 
         // Count with an inverted range
         try {
-            (new Validator())->count('x', null, 5, 2);
+            new Validator()->count('x', null, 5, 2);
             $this->fail('count should have failed');
         } catch (InvalidArgumentException $exception) {
             $this->assertSame('The minimum must not be greater than the maximum', $exception->getMessage());
@@ -243,7 +243,7 @@ class ValidatorTest extends TestCase
 
         // Invalid pattern
         try {
-            (new Validator())->matches('x', null, 'not-a-pattern');
+            new Validator()->matches('x', null, 'not-a-pattern');
             $this->fail('matches should have failed');
         } catch (InvalidArgumentException $exception) {
             $this->assertSame('Invalid regular expression', $exception->getMessage());
@@ -253,6 +253,6 @@ class ValidatorTest extends TestCase
     public function testAnInvertedCountRangeIsAProgrammingError(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        (new Validator())->count('x', ['a'], min: 5, max: 2);
+        new Validator()->count('x', ['a'], min: 5, max: 2);
     }
 }

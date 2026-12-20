@@ -45,7 +45,7 @@ class ProfileTest extends TestCase
     public function testMetricNamesCannotInjectHeaders(): void
     {
         $this->expectException(Ex::class);
-        (new Profile())->record("db\r\nInjected: yes", 1);
+        new Profile()->record("db\r\nInjected: yes", 1);
     }
 
     public function testMetricNameLengthIsBoundedWithoutThrowing(): void
@@ -81,7 +81,7 @@ class ProfileTest extends TestCase
     {
         $app = $this->app();
         $app->middleware()->outgoing(static function (ResponseInterface $response, HttpContext $ctx): ResponseInterface {
-            $profile = $ctx->profile();
+            $profile = $ctx->profile;
             for ($i = 0; $i < 1000; $i++) {
                 $profile?->record('metric_' . $i, 1_000_000);
             }
@@ -128,7 +128,7 @@ class ProfileTest extends TestCase
     {
         $app = $this->app(false);
         $app->onTerminate(function (HttpContext $ctx): void {
-            $this->assertNull($ctx->profile());
+            $this->assertNull($ctx->profile);
         });
         $response = $app->handle($this->request('/test-module/index/foo/'));
         $this->assertSame(200, $response->getStatusCode());
@@ -140,7 +140,7 @@ class ProfileTest extends TestCase
         $app = App::create(__DIR__)->routing(TrailingSlash::Add, true)->profiling();
         $seen = null;
         $app->onTerminate(static function (HttpContext $ctx) use (&$seen): void {
-            $seen = $ctx->profile();
+            $seen = $ctx->profile;
         });
         $response = $app->handle($this->request('/test-module/index/foo/'));
         $this->assertNotNull($seen);
@@ -155,10 +155,10 @@ class ProfileTest extends TestCase
         }, priority: -100);
         $seen = null;
         $app->onTerminate(static function (HttpContext $ctx) use (&$seen): void {
-            $seen = $ctx->profile()?->metrics();
+            $seen = $ctx->profile?->metrics();
         });
         $app->onTerminate(function (HttpContext $ctx) use (&$seen): void {
-            $this->assertSame($seen, $ctx->profile()?->metrics());
+            $this->assertSame($seen, $ctx->profile?->metrics());
             throw new RuntimeException('Terminate failed');
         });
         $ctxSeen = null;
@@ -170,7 +170,7 @@ class ProfileTest extends TestCase
         $this->assertStringContainsString('controller;dur=', $response->getHeaderLine('Server-Timing'));
         $this->assertNotNull($seen);
         $this->assertSame(['routing', 'controller', 'commit', 'request'], array_keys($seen));
-        $this->assertSame($seen, $ctxSeen?->profile()?->metrics());
+        $this->assertSame($seen, $ctxSeen?->profile?->metrics());
     }
 
     public function testHttpExportPreservesOtherServerTimings(): void
@@ -193,12 +193,12 @@ class ProfileTest extends TestCase
         $app->middleware()->outgoing(static function (ResponseInterface $response, HttpContext $ctx) use (
             &$duringOutgoing,
         ): ResponseInterface {
-            $duringOutgoing = $ctx->profile()?->metrics();
-            $ctx->profile()?->record('outgoing', 2_000_000);
+            $duringOutgoing = $ctx->profile?->metrics();
+            $ctx->profile?->record('outgoing', 2_000_000);
             return $response;
         });
         $app->onTerminate(static function (HttpContext $ctx) use (&$completed): void {
-            $completed = [$ctx->response(), $ctx->profile()?->metrics()];
+            $completed = [$ctx->response, $ctx->profile?->metrics()];
         });
         $response = $app->handle($this->request('/test-module/index/foo/'));
         $this->assertNotNull($duringOutgoing);
@@ -232,7 +232,7 @@ class ProfileTest extends TestCase
         $app = $this->app();
         $seen = null;
         $app->onTerminate(static function (HttpContext $ctx) use (&$seen): void {
-            $seen = $ctx->profile()?->metrics();
+            $seen = $ctx->profile?->metrics();
         });
         $request = $this->request('/test-module/index/' . $action . '/');
         if ($fail) {
@@ -274,7 +274,7 @@ class ProfileTest extends TestCase
         $app = $this->app();
         $seen = null;
         $app->onTerminate(static function (HttpContext $ctx) use (&$seen): void {
-            $seen = $ctx->profile()?->metrics();
+            $seen = $ctx->profile?->metrics();
         });
         $response = $app->handle($this->request($path));
         $this->assertSame($status, $response->getStatusCode());
@@ -302,7 +302,7 @@ class ProfileTest extends TestCase
         });
         $seen = null;
         $app->onTerminate(static function (HttpContext $ctx) use (&$seen): void {
-            $seen = $ctx->profile()?->metrics();
+            $seen = $ctx->profile?->metrics();
         });
         $response = $app->handle($this->request('/unused/'));
         $this->assertSame(204, $response->getStatusCode());
@@ -325,7 +325,7 @@ class ProfileTest extends TestCase
 
             public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
             {
-                $this->profile = HttpContext::from($request)->profile();
+                $this->profile = HttpContext::from($request)->profile;
                 $this->atRouting = $this->profile?->metrics() ?? [];
                 return $handler->handle($request);
             }
@@ -382,7 +382,7 @@ class ProfileTest extends TestCase
 
             public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
             {
-                $profile = HttpContext::from($request)->profile();
+                $profile = HttpContext::from($request)->profile;
                 if ($profile !== null) {
                     $this->profiles[] = $profile;
                     $profile->record($request->getHeaderLine('X-Probe'), 1_000_000);

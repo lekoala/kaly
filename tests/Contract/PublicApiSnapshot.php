@@ -227,6 +227,13 @@ final class PublicApiSnapshot
             $description['properties'] = $properties;
         }
 
+        $propertyImplementation = self::propertyImplementation($class);
+        if ($propertyImplementation !== []) {
+            // Informational: how the public property contract is implemented,
+            // not a promised shape of its own.
+            $description['propertyImplementation'] = $propertyImplementation;
+        }
+
         $methods = self::methods($class, $templates);
         if ($methods !== []) {
             $description['methods'] = $methods;
@@ -324,6 +331,36 @@ final class PublicApiSnapshot
     }
 
     /**
+     * Hook and storage details behind public properties. Changing these can
+     * affect reflection, references or serialization, but is not automatically
+     * a public contract break when the property signature is unchanged.
+     *
+     * @param ReflectionClass<object> $class
+     * @return array<string, string>
+     */
+    private static function propertyImplementation(ReflectionClass $class): array
+    {
+        $implementations = [];
+        foreach ($class->getProperties() as $property) {
+            if (!self::declares($class, $property) || !self::isRecorded($class, $property)) {
+                continue;
+            }
+            if ($class->isEnum() && $property->getName() === 'name') {
+                continue;
+            }
+            $hooks = $property->getHooks();
+            if ($hooks === []) {
+                continue;
+            }
+            $names = array_keys($hooks);
+            sort($names);
+            $implementations[$property->getName()] = ($property->isVirtual() ? 'virtual' : 'stored') . '; hooks: ' . implode(', ', $names);
+        }
+        ksort($implementations);
+        return $implementations;
+    }
+
+    /**
      * @param ReflectionClass<object> $class
      */
     private static function declares(ReflectionClass $class, ReflectionClassConstant|ReflectionProperty|ReflectionMethod $member): bool
@@ -389,6 +426,10 @@ final class PublicApiSnapshot
         }
         if ($property->isReadOnly()) {
             $parts[] = 'readonly';
+        } elseif ($property->isPrivateSet()) {
+            $parts[] = 'private(set)';
+        } elseif ($property->isProtectedSet()) {
+            $parts[] = 'protected(set)';
         }
         $signature = implode(' ', $parts) . ' ';
         $type = $property->getType();
@@ -398,6 +439,10 @@ final class PublicApiSnapshot
         $signature .= '$' . $property->getName();
         if ($property->hasDefaultValue()) {
             $signature .= ' = ' . self::value($property->getDefaultValue());
+        }
+        // A virtual property without a set hook is read-only from the outside.
+        if ($property->isVirtual() && !$property->hasHook(\PropertyHookType::Set)) {
+            $signature .= ' { get; }';
         }
         return $signature . PublicApiDoc::varContract($property->getDocComment(), $templates);
     }

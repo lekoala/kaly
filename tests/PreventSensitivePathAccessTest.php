@@ -17,7 +17,7 @@ class PreventSensitivePathAccessTest extends TestCase
     private function passes(string $uri): void
     {
         $handler = new PredefinedResponseHandler(new Response(200));
-        $response = (new PreventSensitivePathAccess())->process(new ServerRequest('GET', $uri), $handler);
+        $response = new PreventSensitivePathAccess()->process(new ServerRequest('GET', $uri), $handler);
         $this->assertSame(200, $response->getStatusCode());
     }
 
@@ -29,7 +29,7 @@ class PreventSensitivePathAccessTest extends TestCase
         $rejected = 0;
         foreach ($uris as $uri) {
             try {
-                (new PreventSensitivePathAccess())->process(new ServerRequest('GET', $uri), new NullHandler());
+                new PreventSensitivePathAccess()->process(new ServerRequest('GET', $uri), new NullHandler());
             } catch (NotFoundException) {
                 $rejected++;
                 continue;

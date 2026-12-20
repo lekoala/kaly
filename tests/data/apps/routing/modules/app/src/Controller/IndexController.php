@@ -10,6 +10,6 @@ final class IndexController extends AbstractController
 {
     public function index(): string
     {
-        return 'home:' . $this->ctx()->locale();
+        return 'home:' . $this->ctx()->locale;
     }
 }

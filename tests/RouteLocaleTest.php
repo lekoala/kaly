@@ -50,10 +50,10 @@ class RouteLocaleTest extends TestCase
         $middleware = new RouteLocale(new LocaleResolver('en', ['en', 'fr', 'nl']));
         $ctx = $this->ctxWithRoute(['nl']);
 
-        $response = $middleware->process($ctx->request(), new PredefinedResponseHandler(new Response(200)));
+        $response = $middleware->process($ctx->request, new PredefinedResponseHandler(new Response(200)));
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame('nl', $ctx->locale());
+        $this->assertSame('nl', $ctx->locale);
     }
 
     public function testUnsupportedParamIsA404WithoutFallback(): void
@@ -61,7 +61,7 @@ class RouteLocaleTest extends TestCase
         $middleware = new RouteLocale(new LocaleResolver('en', ['en', 'fr', 'nl']));
 
         $this->expectException(NotFoundException::class);
-        $middleware->process($this->ctxWithRoute(['de'])->request(), new NullHandler());
+        $middleware->process($this->ctxWithRoute(['de'])->request, new NullHandler());
     }
 
     public function testMissingParamIsADeveloperError(): void
@@ -69,7 +69,7 @@ class RouteLocaleTest extends TestCase
         $middleware = new RouteLocale(new LocaleResolver('en', ['en', 'fr', 'nl']));
 
         $this->expectException(Ex::class);
-        $middleware->process($this->ctxWithRoute([])->request(), new NullHandler());
+        $middleware->process($this->ctxWithRoute([])->request, new NullHandler());
     }
 
     public function testContradictoryRouteLocaleIsADeveloperError(): void
@@ -77,7 +77,7 @@ class RouteLocaleTest extends TestCase
         $middleware = new RouteLocale(new LocaleResolver('en', ['en', 'fr', 'nl']));
 
         $this->expectException(Ex::class);
-        $middleware->process($this->ctxWithRoute(['nl'], 'fr')->request(), new NullHandler());
+        $middleware->process($this->ctxWithRoute(['nl'], 'fr')->request, new NullHandler());
     }
 
     public function testLocaleIsVisibleInTheController(): void
@@ -119,12 +119,12 @@ class RouteLocaleTest extends TestCase
         $middleware = new RouteLocale(new LocaleResolver('en', ['en', 'fr', 'nl']));
 
         $first = $this->ctxWithRoute(['fr']);
-        $middleware->process($first->request(), new PredefinedResponseHandler(new Response(200)));
+        $middleware->process($first->request, new PredefinedResponseHandler(new Response(200)));
 
         $second = $this->ctxWithRoute(['nl']);
-        $middleware->process($second->request(), new PredefinedResponseHandler(new Response(200)));
+        $middleware->process($second->request, new PredefinedResponseHandler(new Response(200)));
 
-        $this->assertSame('fr', $first->locale());
-        $this->assertSame('nl', $second->locale());
+        $this->assertSame('fr', $first->locale);
+        $this->assertSame('nl', $second->locale);
     }
 }

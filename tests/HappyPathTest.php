@@ -33,7 +33,7 @@ class HappyPathTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $this->app = new App(__DIR__)->routing(TrailingSlash::Add, true);
 
         $this->app
             ->middleware()
@@ -54,7 +54,7 @@ class HappyPathTest extends TestCase
                         return $response->withHeader('X-Module', 'yes');
                     }
                 },
-                when: static fn(HttpContext $ctx): bool => $ctx->route()->module === 'TestModule',
+                when: static fn(HttpContext $ctx): bool => $ctx->route->module === 'TestModule',
             );
     }
 

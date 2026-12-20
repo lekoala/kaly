@@ -87,9 +87,7 @@ class AppHandler implements MiddlewareInterface
 
 echo '<h2>Test Case: Successful Run</h2>';
 
-$runner = (new Runner(new AppHandler()))->add(new AddTimestampMiddleware())->add(new SimplePsr15Logger())->add(
-    new StandardAuthMiddleware(),
-);
+$runner = new Runner(new AppHandler())->add(new AddTimestampMiddleware())->add(new SimplePsr15Logger())->add(new StandardAuthMiddleware());
 
 $request = new ServerRequest('GET', '/welcome?name=Final', ['X-Api-Key' => '12345']);
 $response = $runner->handle($request);

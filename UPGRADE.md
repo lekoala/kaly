@@ -4,6 +4,43 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## Unreleased: PHP 8.4 minimum and property-based `HttpContext`
+
+Kaly now requires PHP `^8.4` and uses property hooks and asymmetric visibility for
+its request-scoped context. PHP 8.6 is the reference runtime for development,
+tooling and CI; PHP 8.4 remains the compatibility floor.
+
+`HttpContext` no longer exposes trivial accessor methods. It exposes properties:
+stored state (`request`, `profile`, `middlewares`, `callbackErrors`), strict
+invariants (`route`, `locale`, `response`), lazy per-cycle resources (`auth`,
+`cookies`, `csp`, `requestId`) and derived `clientIp`. Application code reads them
+directly and cannot write them; `useLocale()` and `useSession()` remain explicit
+methods.
+
+| Before | After |
+|---|---|
+| `$ctx->request()` | `$ctx->request` |
+| `$ctx->response()` | `$ctx->response` |
+| `$ctx->route()` | `$ctx->route` |
+| `$ctx->locale()` | `$ctx->locale` |
+| `$ctx->cookies()` | `$ctx->cookies` |
+| `$ctx->auth()` | `$ctx->auth` |
+| `$ctx->csp()` | `$ctx->csp` |
+| `$ctx->requestId()` | `$ctx->requestId` |
+| `$ctx->middlewares()` | `$ctx->middlewares` |
+| `$ctx->profile()` | `$ctx->profile` |
+| `$ctx->clientIp()` | `$ctx->clientIp` |
+| `$ctx->callbackErrors()` | `$ctx->callbackErrors` |
+
+`session()`, `url()`, `urlFor()`, `hasRoute()`, `hasLocale()`, `hasResponse()`,
+`hasMiddleware()`, `useLocale()` and `useSession()` are unchanged. `has*()` methods
+remain the availability probes: `isset($ctx->route)` executes the strict hook and
+may throw. There are no compatibility aliases.
+
+The public API snapshot now records property hooks separately as implementation
+detail under `propertyImplementation`; see the
+[property-oriented APIs note](docs/design/property-oriented-apis.md).
+
 ## 0.21 dependency updates
 
 Update explicit `lekoala/kaly-di` requirements to `^0.8` alongside Kaly.

@@ -28,7 +28,7 @@ final readonly class ContextualAuthenticationMiddleware implements MiddlewareInt
         $id = $request->getHeaderLine('X-User');
         if (isset(self::USERS[$id])) {
             $user = new User(new UserId($id), self::USERS[$id], new PermissionSet());
-            HttpContext::from($request)->auth()->authenticate($user, $user->globalPermissions);
+            HttpContext::from($request)->auth->authenticate($user, $user->globalPermissions);
         }
 
         return $handler->handle($request);

@@ -99,7 +99,7 @@ class AppTest extends TestCase
 
     public function testHandleBootsTheAppWhenNeeded(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $this->assertFalse($app->isBooted());
 
         $response = $app->handle(HttpFactory::createRequestFromGlobals()->withUri(new Uri('/test-module/index/foo/')));
@@ -284,7 +284,7 @@ class AppTest extends TestCase
 
     public function testLocaleDetection(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
 
         $router = $app->container()->get(RouterInterface::class);
@@ -314,7 +314,7 @@ class AppTest extends TestCase
         $request = HttpFactory::createRequestFromGlobals();
         $request = $request->withUri(new Uri('/test-module/'));
 
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $this->assertInstanceOf(App::class, $app);
         $app->boot();
         $this->assertTrue($app->isDebug(), 'debug flag is not set');
@@ -333,7 +333,7 @@ class AppTest extends TestCase
     {
         $request = HttpFactory::createRequestFromGlobals();
         $request = $request->withUri(new Uri('/test-module/index/redirect/'));
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
         $response = $app->handle($request);
         $this->assertEquals(307, $response->getStatusCode());
@@ -363,7 +363,7 @@ class AppTest extends TestCase
     public function testInvalidHandler(): void
     {
         $request = HttpFactory::createRequestFromGlobals();
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
 
         // Action must exists and public
@@ -380,7 +380,7 @@ class AppTest extends TestCase
     public function testArrayParams(): void
     {
         $request = HttpFactory::createRequestFromGlobals();
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
         $request = $request->withUri(new Uri('/test-module/index/arr/here,is,my/'));
         $response = $app->handle($request);
@@ -394,7 +394,7 @@ class AppTest extends TestCase
     {
         $request = HttpFactory::createRequestFromGlobals();
         $request = $request->withUri(new Uri('/test-module/json/'));
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
         $response = $app->handle($request);
         // $body = (string)$response->getBody();
@@ -405,7 +405,7 @@ class AppTest extends TestCase
     {
         $request = HttpFactory::createRequestFromGlobals();
         $request = $request->withUri(new Uri('/test-module/index/view/'));
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
         $response = $app->handle($request);
         $this->assertEquals(200, $response->getStatusCode());
@@ -415,7 +415,7 @@ class AppTest extends TestCase
 
     public function testControllerResultContract(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
         $base = HttpFactory::createRequestFromGlobals();
 
@@ -443,7 +443,7 @@ class AppTest extends TestCase
 
     public function testMultipleRequestsOnSameApp(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
         $base = HttpFactory::createRequestFromGlobals();
 
@@ -463,7 +463,7 @@ class AppTest extends TestCase
 
     public function testRequestCallbacks(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
 
         $after = 0;
@@ -496,7 +496,7 @@ class AppTest extends TestCase
 
     public function testFailingIncomingMiddlewareReturnsResponse(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $errors = 0;
         $app->middleware()->incoming(new class implements \Psr\Http\Server\MiddlewareInterface {
             public function process(
@@ -519,7 +519,7 @@ class AppTest extends TestCase
 
     public function testFailingAfterRequestCallbackDoesNotMaskResponse(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
         $app->onTerminate(function (): void {
             throw new \RuntimeException('after failed');
@@ -538,7 +538,7 @@ class AppTest extends TestCase
 
         $request = HttpFactory::createRequestFromGlobals();
         $request = $request->withUri(new Uri('/test-module/index/middleware/'));
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->middleware()->incoming($middlewareInst);
         $response = $app->handle($request);
         $body = (string) $response->getBody();
@@ -553,7 +553,7 @@ class AppTest extends TestCase
 
     public function testRoutedBandKnowsTheRouteWhileIncomingDoesNot(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
 
         $incomingRouted = null;
         $routedRoute = null;
@@ -564,7 +564,7 @@ class AppTest extends TestCase
                 $incomingRouted = $ctx->hasRoute();
             }))
             ->routed(new ContextProbeMiddleware(function (HttpContext $ctx) use (&$routedRoute): void {
-                $routedRoute = $ctx->route();
+                $routedRoute = $ctx->route;
             }));
 
         $request = HttpFactory::createRequestFromGlobals()->withUri(new Uri('/test-module/index/foo/'));
@@ -579,7 +579,7 @@ class AppTest extends TestCase
 
     public function testExecutedMiddlewaresAreTrackedInPipelineOrder(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
 
         $executed = [];
         $app
@@ -591,7 +591,7 @@ class AppTest extends TestCase
             ->incoming(FileServer::class, when: static fn(): bool => false);
 
         $app->onTerminate(function (HttpContext $ctx) use (&$executed): void {
-            $executed = $ctx->middlewares();
+            $executed = $ctx->middlewares;
         });
 
         $request = HttpFactory::createRequestFromGlobals()->withUri(new Uri('/test-module/index/middleware/'));
@@ -608,7 +608,7 @@ class AppTest extends TestCase
         $flag = true;
         $request = HttpFactory::createRequestFromGlobals();
         $request = $request->withUri(new Uri('/test-module/index/middleware/'));
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->debug(true);
 
         // if condition returns true, it means execute
@@ -633,14 +633,14 @@ class AppTest extends TestCase
     {
         $request = HttpFactory::createRequestFromGlobals();
         $request = $request->withUri(new Uri('/test-module/index/getip/'));
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
         $response = $app->handle($request);
         $body = (string) $response->getBody();
         $this->assertNotEmpty($body);
 
         $request = $request->withUri(new Uri('/test-module/index/getipstate/'));
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
         $response = $app->handle($request);
         $body = (string) $response->getBody();
@@ -651,7 +651,7 @@ class AppTest extends TestCase
     {
         $request = HttpFactory::createRequestFromGlobals();
         $request = $request->withUri(new Uri('/test-module/index/validation/'));
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
         $response = $app->handle($request);
         $this->assertEquals(422, $response->getStatusCode(), 'Error with : ' . (string) $response->getBody());
@@ -661,7 +661,7 @@ class AppTest extends TestCase
     {
         // (string) always read from the start of the stream while
         // getBody()->getContents() can return an empty response
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->debug(true);
         $app->boot();
         $request = HttpFactory::createRequestFromGlobals();
@@ -714,7 +714,7 @@ class AppTest extends TestCase
 
     public function testGenerate(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
         $router = $app->container()->get(RouterInterface::class);
 
@@ -744,7 +744,7 @@ class AppTest extends TestCase
 
     public function testTrailingSlash(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->debug(true);
         $app->boot();
         $request = HttpFactory::createRequestFromGlobals();

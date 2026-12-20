@@ -93,7 +93,7 @@ final class ConventionResolver implements ResolverInterface
 
         // Rest style actions are reached without their verb suffix, and
         // spelled after their declaration whatever the case given here
-        $action = (new ReflectionMethod($controller, $action))->getName();
+        $action = new ReflectionMethod($controller, $action)->getName();
         $baseAction = RestActionNaming::stripVerbSuffix($action);
         $invokable = $action === RouterInterface::FALLBACK_ACTION;
 

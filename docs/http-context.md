@@ -20,16 +20,36 @@ one request -> one context -> the whole cycle -> one response
 ## What it holds
 
 ```php
-$ctx->request();    // the current PSR-7 request
-$ctx->route();      // the matched route
-$ctx->locale();     // the locale of the request
+$ctx->request;    // the current PSR-7 request
+$ctx->route;      // the matched route
+$ctx->locale;     // the locale of the request
 $ctx->url('shop:product', ['slug' => 'velo']); // an url for the request locale
-$ctx->session();    // the session of this request
-$ctx->cookies();    // the cookies of this request
-$ctx->response();   // the final response, once the cycle is over
-$ctx->requestId();  // a random id of this cycle, for logs and support
-$ctx->profile();    // optional native timings, enabled with App::profiling()
+$ctx->session();  // the session of this request
+$ctx->cookies;    // the cookies of this request
+$ctx->response;   // the final response, once the cycle is over
+$ctx->requestId;  // a random id of this cycle, for logs and support
+$ctx->profile;    // optional native timings, enabled with App::profiling()
 ```
+
+The context follows one simple split: **properties expose observable state, methods
+express operations**. Each kind of state has a clear form:
+
+| Kind | Members | Shape |
+|---|---|---|
+| Stored state | `request`, `profile`, `middlewares`, `callbackErrors` | Native properties; application code cannot write them |
+| Strict invariants | `route`, `locale`, `response` | Read-only virtual `get` hooks that throw until established |
+| Lazy cycle resources | `auth`, `cookies`, `csp`, `requestId` | Read-only `get` hooks, materialized and memoized on first read |
+| Derived state | `clientIp` | Virtual `get` hook projected from the current request |
+| Operations | `session()`, `url()`, `urlFor()`, `has*()`, `useLocale()`, `useSession()` | Methods |
+
+`session()` remains a method because creating it may start an external lifecycle
+(open storage, acquire a lock, prepare the session cookie). Lazy properties only
+build or memoize in-memory per-cycle objects. Properties are never written by
+application code: stored state is exposed with asymmetric visibility
+(`protected(set)`) and every hooked property is virtual and has no `set` hook,
+with its value kept in a dedicated internal field. Mutations remain explicit
+through `useLocale()`, `useSession()` and the framework's internal `HttpCycle`
+type.
 
 Profiles belong to this cycle and are absent when profiling is disabled.
 The response-production duration is complete before terminate hooks; boot is
@@ -47,21 +67,21 @@ if ($router !== null) { ... }
 you read established state directly:
 
 ```php
-$ctx->route()->module;
-$ctx->locale();
+$ctx->route->module;
+$ctx->locale;
 ```
 
-## Strict accessors, not nullables
+## Strict properties, not nullables
 
-The accessors are strict on purpose. Behind the routing step — that is, in the routed
-band, in the dispatcher and in every controller — `route()` and `locale()` are
-**guaranteed**. Calling them earlier is a programming error and throws a
+The properties are strict on purpose. Behind the routing step — that is, in the routed
+band, in the dispatcher and in every controller — `$ctx->route` and `$ctx->locale` are
+**guaranteed**. Reading them earlier is a programming error and throws a
 `LogicException` instead of returning a null that then contaminates every caller
 downstream.
 
 The outgoing phase is the exception to that guarantee: it also receives responses
 produced before routing completed — an incoming short-circuit or a routing 404 —
-so `route()` and `locale()` are **not guaranteed** there. Guard with `hasRoute()` /
+so `$ctx->route` and `$ctx->locale` are **not guaranteed** there. Guard with `hasRoute()` /
 `hasLocale()` before reading them.
 
 That is exactly what removes the need for capability checks everywhere: you never ask
@@ -73,10 +93,14 @@ toolbar — there is a matching `has*()`:
 ```php
 $app->onError(function (Throwable $e, HttpContext $ctx): void {
     myTracker()->report($e, [
-        'route' => $ctx->hasRoute() ? $ctx->route()->controller : null,
+        'route' => $ctx->hasRoute() ? $ctx->route->controller : null,
     ]);
 });
 ```
+
+`has*()` methods are the availability probes. Do not use `isset($ctx->route)`:
+PHP evaluates the `get` hook for `isset()` on a virtual property, so it throws the
+same `LogicException` instead of answering `false`.
 
 An incoming middleware can still impose a locale before anything is routed, and a
 locale carried by the route still wins over it:
@@ -131,7 +155,7 @@ In a controller extending `Kaly\Core\AbstractController`, use the `ctx()` helper
 ```php
 public function index(): string
 {
-    return $this->ctx()->locale();
+    return $this->ctx()->locale;
 }
 ```
 
@@ -143,7 +167,7 @@ public function index(): string
 ## Request and response
 
 The PSR messages stay immutable, and there is exactly one way to change the request:
-hand a new one to the next handler. The pipeline tracks it, so `$ctx->request()` is
+hand a new one to the next handler. The pipeline tracks it, so `$ctx->request` is
 always the current one.
 
 ```php
@@ -151,7 +175,11 @@ return $handler->handle($request->withAttribute('foo', 'bar'));
 ```
 
 Every step rebinds the context, so a middleware handing over a brand new request
-object never loses the cycle.
+object never loses the cycle. `clientIp` is derived from the current request and
+follows that replacement; memoized resources (`auth`, `cookies`, `csp`,
+`requestId`) stay tied to the cycle. `cookies` snapshots the request at its first
+read, so read it after a rebind when the incoming cookies should reflect that
+request.
 
 The response is **not** mirrored during the unwind: a middleware already owns the one
 returned by its own handler.
@@ -161,7 +189,7 @@ $response = $handler->handle($request);
 return $response->withHeader('X-Foo', 'bar');
 ```
 
-`$ctx->response()` has a narrower and sharper meaning: the **final** response of the
+`$ctx->response` has a narrower and sharper meaning: the **final** response of the
 request, available from finalization onwards, which in practice means in an
 `onTerminate()` hook. Before that, it throws (`hasResponse()` tells you).
 
@@ -171,7 +199,7 @@ The context owns them, so the same instance is shared for the whole cycle:
 
 ```php
 $ctx->session()->set('user', $id);
-$ctx->cookies()->set('theme', 'dark');
+$ctx->cookies->set('theme', 'dark');
 ```
 
 This matters more than it looks. Both objects snapshot what the request arrived with
@@ -187,7 +215,9 @@ ran, the kernel commits the context: the session is saved and its cookie added
 when needed, cookie changes become `Set-Cookie` headers. A login that writes
 the session and then throws a `RedirectException` keeps its session, and a
 session written by an outgoing middleware is committed like any other. A
-session or cookie jar that was never touched costs nothing.
+session or cookie jar that was never touched costs nothing: reading `$ctx->cookies`
+materializes the cookie jar, while commit inspects the underlying state without
+triggering that read.
 
 ```text
 ... -> dispatcher -> outgoing -> [commit session + cookies] -> terminate
@@ -239,7 +269,7 @@ The pipeline marks every middleware that really entered, so nothing has to regis
 itself:
 
 ```php
-$ctx->middlewares();
+$ctx->middlewares;
 // [
 //     RequestIdMiddleware::class, // example name — provide your own PSR-15 middleware
 //     SessionMiddleware::class,
@@ -254,12 +284,29 @@ registered: a middleware whose condition returned `false` is absent.
 
 It is extremely useful for a debug toolbar, diagnostics, exceptions, tests and
 understanding why a context holds a given piece of data. It is **not** a dependency
-API though: to get the current user, read the accessor, never
+API though: to get the current user, read `$ctx->auth`, never
 
 ```php
 // don't
 if ($ctx->hasMiddleware(AuthMiddleware::class)) { // example class name
 ```
+
+## Reading and introspection
+
+A property read may run a short hook: strict invariants can throw, and lazy
+resources may be created and memoized. Diagnostic code should use `has*()`
+before reading an invariant and only read lazy resources it actually needs.
+Kaly's own error and debug pages follow that rule, so observing a failed cycle
+does not establish state or materialize resources it never used.
+
+`var_dump($ctx)` does not execute property hooks on PHP 8.4+ and does not
+materialize lazy resources. Generic introspection is not a supported contract:
+`get_object_vars($ctx)` and `json_encode($ctx)` enumerate public properties and
+therefore invoke their hooks, and may throw on unestablished invariants or
+materialize lazy resources. `HttpContext` is a cycle-scoped view, not a
+serialization DTO. See the
+[property-oriented API note](design/property-oriented-apis.md) for the
+convention behind these shapes.
 
 ## The pipeline
 
@@ -304,4 +351,3 @@ behavior, tests exercise the dispatcher through the routing step or through the
 application test client instead of seeding routing state manually.
 
 See [middlewares](app.md#using-middlewares) for how to register into the three phases.
-

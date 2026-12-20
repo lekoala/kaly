@@ -36,7 +36,7 @@ class TrustedProxyTest extends TestCase
             }
         };
         $request = new ServerRequest('GET', $url, $headers, null, '1.1', ['REMOTE_ADDR' => $remote]);
-        (new TrustedProxy($proxies))->process($request, $handler);
+        new TrustedProxy($proxies)->process($request, $handler);
         $this->assertNotNull($handler->request);
         return $handler->request;
     }

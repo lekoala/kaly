@@ -111,12 +111,12 @@ records the failed attempt against the account and challenge.
 
 ```php
 // POST /login, password already verified, 2FA required.
-if ($ctx->auth()->isAuthenticated() || $sessionAuth->identifier($session) !== null) {
+if ($ctx->auth->isAuthenticated() || $sessionAuth->identifier($session) !== null) {
     return restartLogin('Log out before starting a new login');
 }
 
 $session->remove('_2fa');
-$sessionAuth->logout($session, $ctx->auth()); // Clears identity and CSRF, rotates id.
+$sessionAuth->logout($session, $ctx->auth); // Clears identity and CSRF, rotates id.
 $session->set('_2fa', [
     'identifier' => (string) $user->id,
     'expires_at' => $clock->now()->getTimestamp() + 300,
@@ -152,7 +152,7 @@ if (!$factors->verifyAndConsume($identity->principal, $code, $clock)) {
 }
 
 $session->remove('_2fa');
-$sessionAuth->login($session, $ctx->auth(), $pending['identifier'], $identity->principal, $identity->permissions);
+$sessionAuth->login($session, $ctx->auth, $pending['identifier'], $identity->principal, $identity->permissions);
 ```
 
 `$users->authenticationIdentity()` is the application repository method
@@ -220,7 +220,7 @@ the pending challenge explicitly in every terminal path:
 // Cancel action, and likewise inside the logout action.
 $session->remove('_2fa');
 
-$sessionAuth->logout($session, $ctx->auth());
+$sessionAuth->logout($session, $ctx->auth);
 ```
 
 An expired or consumed challenge restarts at the password, never at the

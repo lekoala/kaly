@@ -170,9 +170,9 @@ class AuthTest extends TestCase
         $auth = new Authentication();
         $user = new \stdClass();
 
-        (new SessionAuthentication())->login($session, $auth, '42', $user, ['a.read']);
+        new SessionAuthentication()->login($session, $auth, '42', $user, ['a.read']);
 
-        $this->assertSame('42', (new SessionAuthentication())->identifier($session));
+        $this->assertSame('42', new SessionAuthentication()->identifier($session));
         $this->assertSame($user, $auth->principal());
         $this->assertTrue($auth->allows('a.read'));
     }
@@ -187,7 +187,7 @@ class AuthTest extends TestCase
             yield 'a.write';
         })();
 
-        (new SessionAuthentication())->login($session, $auth, '42', new \stdClass(), $permissions);
+        new SessionAuthentication()->login($session, $auth, '42', new \stdClass(), $permissions);
 
         $this->assertTrue($auth->allows('a.read'));
         $this->assertTrue($auth->allows('a.write'));
@@ -199,7 +199,7 @@ class AuthTest extends TestCase
         $auth = new Authentication();
 
         try {
-            (new SessionAuthentication())->login($session, $auth, '', new \stdClass());
+            new SessionAuthentication()->login($session, $auth, '', new \stdClass());
             $this->fail('login() should have thrown');
         } catch (InvalidArgumentException $e) {
             $this->assertSame('Authentication identifier must not be empty', $e->getMessage());
@@ -222,7 +222,7 @@ class AuthTest extends TestCase
         })();
 
         try {
-            (new SessionAuthentication())->login($session, $auth, '42', new \stdClass(), $failing);
+            new SessionAuthentication()->login($session, $auth, '42', new \stdClass(), $failing);
             $this->fail('login() should have thrown');
         } catch (RuntimeException $e) {
             $this->assertSame('provider down', $e->getMessage());
@@ -238,7 +238,7 @@ class AuthTest extends TestCase
         $auth = new Authentication();
 
         try {
-            (new SessionAuthentication())->login($session, $auth, '42', new \stdClass());
+            new SessionAuthentication()->login($session, $auth, '42', new \stdClass());
             $this->fail('login() should have thrown');
         } catch (RuntimeException $e) {
             $this->assertSame('rotation failed', $e->getMessage());
@@ -314,7 +314,7 @@ class AuthTest extends TestCase
             $auth = new Authentication();
             $csrf = new Csrf();
             $csp = new Csp();
-            (new SessionAuthentication())->login($session, $auth, $name, new \stdClass(), [$permission]);
+            new SessionAuthentication()->login($session, $auth, $name, new \stdClass(), [$permission]);
             $token = $csrf->token($session);
             $nonce = $csp->nonce();
             Fiber::suspend();

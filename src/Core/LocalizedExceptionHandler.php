@@ -43,7 +43,7 @@ final class LocalizedExceptionHandler implements ExceptionHandlerInterface
         $validation = null;
         if ($exception instanceof HttpExceptionInterface && $request !== null) {
             $ctx = HttpContext::tryFrom($request);
-            $locale = $ctx !== null && $ctx->hasLocale() ? $ctx->locale() : $this->localeResolver->resolve($request);
+            $locale = $ctx !== null && $ctx->hasLocale() ? $ctx->locale : $this->localeResolver->resolve($request);
             $i18n = new LocalizedTranslator($this->translator, $locale);
             if ($exception instanceof InputException || $exception instanceof ValidationException) {
                 $validation = $this->translated($exception, $i18n);

@@ -155,7 +155,7 @@ middleware cannot see, and they are typed methods, not string ids:
 | `configure()` | `Definitions` | once, after the modules and the framework defaults, before the container snapshot |
 | `onBoot()` | `App` | once, when the app is booted |
 | `onError()` | `Throwable`, `HttpContext` | on generic errors (HTTP exceptions are expected and skipped) |
-| `onTerminate()` | `HttpContext` | at the end of every cycle, `$ctx->response()` is available |
+| `onTerminate()` | `HttpContext` | at the end of every cycle, `$ctx->response` is available |
 
 ```php
 $app = App::create(dirname(__DIR__))
@@ -163,20 +163,20 @@ $app = App::create(dirname(__DIR__))
     ->onError(function (Throwable $e, HttpContext $ctx): void {
         // report to your error tracker
         myTracker()->report($e, [
-            'route' => $ctx->hasRoute() ? $ctx->route()->controller : null,
-            'middlewares' => $ctx->middlewares(),
+            'route' => $ctx->hasRoute() ? $ctx->route->controller : null,
+            'middlewares' => $ctx->middlewares,
         ]);
     });
 ```
 
 A failing hook never masks the cycle: a broken error hook is recorded on the context
-(`$ctx->callbackErrors()`), a broken terminate hook is reported as an error.
+(`$ctx->callbackErrors`), a broken terminate hook is reported as an error.
 
 ## Using middlewares
 
 Native request-stage measurements are opt-in with `$app->profiling()`,
 independently of debug mode. Each cycle owns its profile on
-`HttpContext::profile()`. Enable final HTTP export with
+`$ctx->profile`. Enable final HTTP export with
 `$app->profiling(serverTiming: true)`. See the
 [Server-Timing recipe](recipes/server-timing.md) for boundaries, HTTP export
 and logging from terminate hooks.
@@ -244,7 +244,7 @@ can read state that has already been established:
 ```php
 $app->middleware()->routed(
     AdminAuth::class,
-    when: static fn(HttpContext $ctx): bool => $ctx->route()->module === 'Admin',
+    when: static fn(HttpContext $ctx): bool => $ctx->route->module === 'Admin',
 );
 ```
 
@@ -352,7 +352,8 @@ final class WebpResponse implements OutgoingInterface
 ```
 
 An outgoing middleware also runs on responses with no route at all (an incoming
-short-circuit, a routing 404) — guard `route()` and `locale()`:
+short-circuit, a routing 404) - guard `route` and `locale` with `hasRoute()` and
+`hasLocale()`:
 
 ```php
 final class RouteHeader implements OutgoingInterface
@@ -360,7 +361,7 @@ final class RouteHeader implements OutgoingInterface
     public function process(ResponseInterface $response, HttpContext $ctx): ResponseInterface
     {
         return $ctx->hasRoute()
-            ? $response->withHeader('X-Route', $ctx->route()->controller)
+            ? $response->withHeader('X-Route', $ctx->route->controller)
             : $response;
     }
 }
@@ -375,7 +376,7 @@ be a plain closure:
 ```php
 $app->middleware()->outgoing(
     static fn(ResponseInterface $response, HttpContext $ctx): ResponseInterface
-        => $response->withHeader('X-Request-Id', $ctx->request()->getHeaderLine('X-Request-Id')),
+        => $response->withHeader('X-Request-Id', $ctx->request->getHeaderLine('X-Request-Id')),
     always: true,
 );
 ```

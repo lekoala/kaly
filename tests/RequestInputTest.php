@@ -43,12 +43,12 @@ class RequestInputTest extends TestCase
 
     private function match(string $path): Route
     {
-        return $this->router()->match((new Psr17Factory())->createServerRequest('GET', $path));
+        return $this->router()->match(new Psr17Factory()->createServerRequest('GET', $path));
     }
 
     private function request(string $path, string $method = 'GET'): ResponseInterface
     {
-        $app = (new App(__DIR__))
+        $app = new App(__DIR__)
             ->routing(TrailingSlash::Add, true)
             ->debug(false);
         $app->boot();
@@ -209,7 +209,7 @@ class RequestInputTest extends TestCase
         $this->assertSame(500, $response->getStatusCode());
         $this->assertStringNotContainsString('Move Kaly\\Core\\HttpContext $ctx', (string) $response->getBody());
 
-        $app = (new App(__DIR__))
+        $app = new App(__DIR__)
             ->routing(TrailingSlash::Add, true)
             ->debug(true);
         $app->boot();

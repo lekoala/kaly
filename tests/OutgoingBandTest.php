@@ -30,7 +30,7 @@ class OutgoingBandTest extends TestCase
 
     private function app(): App
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         return $app;
     }
 
@@ -200,7 +200,7 @@ class OutgoingBandTest extends TestCase
             }
         };
 
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->debug(true);
         $app->configure(static function (Definitions $definitions) use ($logger): void {
             $definitions->rebind(App::DEBUG_LOGGER, $logger);
@@ -220,8 +220,8 @@ class OutgoingBandTest extends TestCase
 
         $app->onTerminate(static function (HttpContext $ctx) use ($logger): void {
             $logger->debug('pipeline status={status} executed={executed}', [
-                'status' => $ctx->response()->getStatusCode(),
-                'executed' => $ctx->middlewares(),
+                'status' => $ctx->response->getStatusCode(),
+                'executed' => $ctx->middlewares,
             ]);
         });
         $app->handle($request);

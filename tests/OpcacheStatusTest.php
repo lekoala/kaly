@@ -46,16 +46,13 @@ class OpcacheStatusTest extends TestCase
 
     public function testUnavailableCacheIsTheOnlyProblem(): void
     {
-        $this->assertSame(['Opcache is not loaded, enable the Zend OPcache extension'], (new OpcacheStatus(false, null, null))->problems());
-        $this->assertSame(
-            ['Opcache status is not readable, check opcache.restrict_api'],
-            (new OpcacheStatus(true, null, null))->problems(),
-        );
+        $this->assertSame(['Opcache is not loaded, enable the Zend OPcache extension'], new OpcacheStatus(false, null, null)->problems());
+        $this->assertSame(['Opcache status is not readable, check opcache.restrict_api'], new OpcacheStatus(true, null, null)->problems());
         $this->assertSame(
             ['Opcache is disabled for this SAPI, set opcache.enable=1 (opcache.enable_cli=1 for the CLI)'],
-            (new OpcacheStatus(true, null, self::configuration()))->problems(),
+            new OpcacheStatus(true, null, self::configuration())->problems(),
         );
-        $this->assertFalse((new OpcacheStatus(true, null, self::configuration()))->metrics()['enabled']);
+        $this->assertFalse(new OpcacheStatus(true, null, self::configuration())->metrics()['enabled']);
     }
 
     public function testTimestampValidationIsADeploymentChoiceNotAProblem(): void
@@ -84,7 +81,7 @@ class OpcacheStatusTest extends TestCase
                 'Opcache keys are nearly exhausted, raise opcache.max_accelerated_files',
                 'Opcache was restarted 3 time(s) for lack of memory or keys, raise its limits',
             ],
-            (new OpcacheStatus(true, $status, self::configuration()))->problems(),
+            new OpcacheStatus(true, $status, self::configuration())->problems(),
         );
     }
 
@@ -99,14 +96,14 @@ class OpcacheStatusTest extends TestCase
                 'Opcache is restarting, scripts are compiled again until it completes',
                 'Opcache is full, raise opcache.memory_consumption or opcache.max_accelerated_files',
             ],
-            (new OpcacheStatus(true, $status, self::configuration()))->problems(),
+            new OpcacheStatus(true, $status, self::configuration())->problems(),
         );
 
         $status = self::opcacheStatus();
         $status['restart_in_progress'] = true;
         $this->assertSame(
             ['Opcache is restarting, scripts are compiled again until it completes'],
-            (new OpcacheStatus(true, $status, self::configuration()))->problems(),
+            new OpcacheStatus(true, $status, self::configuration())->problems(),
         );
     }
 
@@ -115,13 +112,13 @@ class OpcacheStatusTest extends TestCase
         $status = self::opcacheStatus();
         $status['opcache_statistics']['hits'] = 10;
         $status['opcache_statistics']['misses'] = 90;
-        $this->assertSame([], (new OpcacheStatus(true, $status, self::configuration()))->problems());
+        $this->assertSame([], new OpcacheStatus(true, $status, self::configuration())->problems());
 
         $status['opcache_statistics']['hits'] = 800;
         $status['opcache_statistics']['misses'] = 200;
         $this->assertSame(
             ['Opcache hit rate is 80.0%, check its limits and restarts'],
-            (new OpcacheStatus(true, $status, self::configuration()))->problems(),
+            new OpcacheStatus(true, $status, self::configuration())->problems(),
         );
     }
 
@@ -130,7 +127,7 @@ class OpcacheStatusTest extends TestCase
         $status = self::opcacheStatus();
         $status['preload_statistics'] = ['memory_consumption' => 2048, 'classes' => ['A', 'B'], 'scripts' => ['a.php']];
 
-        $metrics = (new OpcacheStatus(true, $status, self::configuration()))->metrics();
+        $metrics = new OpcacheStatus(true, $status, self::configuration())->metrics();
         $this->assertSame(2, $metrics['preloadedClasses']);
         $this->assertSame(2048, $metrics['preloadedMemoryBytes']);
     }

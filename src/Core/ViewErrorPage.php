@@ -25,7 +25,7 @@ final class ViewErrorPage implements ErrorPageInterface
             return null;
         }
         if (!$ctx->hasLocale()) {
-            $ctx->useLocale($this->localeResolver->resolve($ctx->request()));
+            $ctx->useLocale($this->localeResolver->resolve($ctx->request));
         }
         $view = $this->errorView->view($exception, $ctx, $status);
         return $view === null ? null : (string) $this->views->respond($view->withStatus($status), $ctx, moduleFirst: false)->getBody();

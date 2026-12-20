@@ -98,6 +98,26 @@ class PublicApiSnapshotTest extends TestCase
         $this->assertSame('protected function hook(): void', self::section($extensible, 'methods')['hook']);
     }
 
+    public function testPropertyHooksAndAsymmetryAreSeparatedFromTheContract(): void
+    {
+        $symbols = PublicApiSnapshot::collect(self::FIXTURES . '/Source');
+        $surface = self::symbol($symbols, 'Kaly\Tests\Contract\GeneratorFixtures\Source\PropertySurface');
+        $properties = self::section($surface, 'properties');
+
+        $this->assertSame("public string \$stored = 'x'", $properties['stored']);
+        $this->assertSame("public private(set) string \$controlled = 'y'", $properties['controlled']);
+        $this->assertSame("public protected(set) string \$inherited = 'z'", $properties['inherited']);
+        $this->assertSame('public string $derived { get; }', $properties['derived']);
+        $this->assertSame('public private(set) string $lazy', $properties['lazy']);
+        $this->assertSame('public string $projected { get; }', $properties['projected']);
+
+        $implementation = self::section($surface, 'propertyImplementation');
+        $this->assertSame('virtual; hooks: get', $implementation['derived']);
+        $this->assertSame('stored; hooks: get', $implementation['lazy']);
+        $this->assertSame('virtual; hooks: get', $implementation['projected']);
+        $this->assertArrayNotHasKey('stored', $implementation);
+    }
+
     public function testInternalAndExperimentalClassesAreExcluded(): void
     {
         $symbols = PublicApiSnapshot::collect(self::FIXTURES . '/Source');

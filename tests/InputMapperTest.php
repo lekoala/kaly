@@ -51,11 +51,11 @@ class InputMapperTest extends TestCase
      */
     private function mapResult(array $query, ?array $body = null, string $class = FullInput::class): InputResult
     {
-        $request = (new ServerRequest('GET', '/'))->withQueryParams($query);
+        $request = new ServerRequest('GET', '/')->withQueryParams($query);
         if ($body !== null) {
             $request = $request->withParsedBody($body);
         }
-        return (new InputMapper())->mapResult($request, $class);
+        return new InputMapper()->mapResult($request, $class);
     }
 
     public function testEveryScalarIsCoercedFromStrings(): void
@@ -332,10 +332,10 @@ class InputMapperTest extends TestCase
         $validator = new Validator();
         $validator->notBlank('name', '');
 
-        $this->assertSame('This value must not be blank', (new ValidationException($validator->result()))->getResponseBody());
-        $this->assertSame('This value must not be blank', (new InputException($validator->result()))->getResponseBody());
-        $this->assertSame(422, (new ValidationException($validator->result()))->status());
-        $this->assertSame(400, (new InputException($validator->result()))->status());
+        $this->assertSame('This value must not be blank', new ValidationException($validator->result())->getResponseBody());
+        $this->assertSame('This value must not be blank', new InputException($validator->result())->getResponseBody());
+        $this->assertSame(422, new ValidationException($validator->result())->status());
+        $this->assertSame(400, new InputException($validator->result())->status());
     }
 
     public function testAnEmptyResultCannotBecomeAnException(): void
@@ -513,7 +513,7 @@ class InputMapperTest extends TestCase
 
     public function testEmptyCivilDateJsonValuesAreInvalid(): void
     {
-        $request = (new ServerRequest('POST', '/'))
+        $request = new ServerRequest('POST', '/')
             ->withHeader('Content-Type', 'application/json')
             ->withParsedBody([
                 'date' => '',
@@ -521,7 +521,7 @@ class InputMapperTest extends TestCase
                 'dateTime' => '2026-11-28T14:30',
             ]);
 
-        $result = (new InputMapper())->mapResult($request, CivilDateInput::class);
+        $result = new InputMapper()->mapResult($request, CivilDateInput::class);
 
         $this->assertSame('type_date', $result->validation()->violations()[0]->code);
     }
@@ -552,7 +552,7 @@ class InputMapperTest extends TestCase
 
     public function testCivilJsonNullIsAcceptedForNullableFields(): void
     {
-        $request = (new ServerRequest('POST', '/'))
+        $request = new ServerRequest('POST', '/')
             ->withHeader('Content-Type', 'application/json')
             ->withParsedBody([
                 'date' => '2026-11-28',
@@ -561,14 +561,14 @@ class InputMapperTest extends TestCase
                 'optional' => null,
             ]);
 
-        $input = (new InputMapper())->map($request, CivilDateInput::class);
+        $input = new InputMapper()->map($request, CivilDateInput::class);
 
         $this->assertNull($input->optional);
     }
 
     public function testCivilJsonNullIsRejectedForRequiredFields(): void
     {
-        $request = (new ServerRequest('POST', '/'))
+        $request = new ServerRequest('POST', '/')
             ->withHeader('Content-Type', 'application/json')
             ->withParsedBody([
                 'date' => null,
@@ -576,7 +576,7 @@ class InputMapperTest extends TestCase
                 'dateTime' => '2026-11-28T14:30',
             ]);
 
-        $result = (new InputMapper())->mapResult($request, CivilDateInput::class);
+        $result = new InputMapper()->mapResult($request, CivilDateInput::class);
 
         $this->assertSame('null_not_allowed', $result->validation()->violations()[0]->code);
     }

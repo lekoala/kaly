@@ -208,7 +208,7 @@ final class CivilDateTest extends TestCase
 
         $this->assertSame($zone, $start->getTimezone()->getName());
         $this->assertSame($value, $start->format('Y-m-d'));
-        $previous = (new DateTimeImmutable('@' . ($start->getTimestamp() - 1)))->setTimezone($timezone);
+        $previous = new DateTimeImmutable('@' . ($start->getTimestamp() - 1))->setTimezone($timezone);
         $this->assertNotSame($value, $previous->format('Y-m-d'));
     }
 

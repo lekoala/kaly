@@ -119,7 +119,7 @@ final class DebugPage implements DebugPageInterface
         $ctx = HttpContext::tryFrom($request);
         if ($ctx !== null) {
             if ($ctx->hasRoute()) {
-                $route = $ctx->route();
+                $route = $ctx->route;
                 $rows['Route'] = $route->controller . '::' . $route->action;
                 $rows['Module'] = $route->module ?? '';
                 if ($route->name !== null) {
@@ -132,9 +132,9 @@ final class DebugPage implements DebugPageInterface
                 $rows['Route'] = '(not routed)';
             }
             if ($ctx->hasLocale()) {
-                $rows['Locale'] = $ctx->locale();
+                $rows['Locale'] = $ctx->locale;
             }
-            $rows['Middlewares that ran'] = $ctx->middlewares() === [] ? '(none)' : implode(', ', $ctx->middlewares());
+            $rows['Middlewares that ran'] = $ctx->middlewares === [] ? '(none)' : implode(', ', $ctx->middlewares);
         }
         foreach (['Accept', 'Content-Type', 'User-Agent'] as $header) {
             if ($request->hasHeader($header)) {

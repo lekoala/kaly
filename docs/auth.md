@@ -80,11 +80,11 @@ uses the same dependency with a cheaper policy; see [Testing](testing.md#passwor
 
 ## Current identity
 
-`HttpContext::auth()` is the single access point. It is request-scoped and
+`$ctx->auth` is the single access point. It is request-scoped and
 worker-safe, like the route, the locale and the session:
 
 ```php
-$auth = $ctx->auth();
+$auth = $ctx->auth;
 
 $auth->isAuthenticated();
 $auth->principal();            // object, throws when anonymous
@@ -95,7 +95,7 @@ $auth->allows(Permission::AdminAccess);
 The principal is any application object — `User`, `Admin`, `ApiClient` — never
 a framework `UserInterface`. A public page reads it optionally, a guard
 requires it explicitly. There is deliberately no `User $user` injection in
-controllers: whether a page has a user is answered by `$ctx->auth()`, not by
+controllers: whether a page has a user is answered by `$ctx->auth`, not by
 the container. See [Http context](http-context.md).
 
 ## Permissions
@@ -137,7 +137,7 @@ the whole context:
 ```php
 $sessionAuth->login(
     $ctx->session(),
-    $ctx->auth(),
+    $ctx->auth,
     (string) $user->id,
     $user,
     $permissions,
@@ -145,7 +145,7 @@ $sessionAuth->login(
 
 $id = $sessionAuth->identifier($ctx->session()); // ?string
 
-$sessionAuth->logout($ctx->session(), $ctx->auth());
+$sessionAuth->logout($ctx->session(), $ctx->auth);
 ```
 
 Login regenerates the session id before writing (fixation protection).
@@ -177,7 +177,7 @@ final class ResolveUser implements MiddlewareInterface
             $identity = $this->users->authenticationIdentity($id);
 
             if ($identity !== null) {
-                $ctx->auth()->authenticate($identity->principal, $identity->permissions);
+                $ctx->auth->authenticate($identity->principal, $identity->permissions);
             }
         }
 
@@ -195,11 +195,11 @@ step — and its failure mode is the application's choice (HTML redirects to
 the login, an API answers 401):
 
 ```php
-if (!$ctx->auth()->isAuthenticated()) {
+if (!$ctx->auth->isAuthenticated()) {
     throw new RedirectException($ctx->url('admin:login'));
 }
 
-if (!$ctx->auth()->allows(Permission::AdminAccess)) {
+if (!$ctx->auth->allows(Permission::AdminAccess)) {
     throw new ForbiddenException();
 }
 ```
@@ -227,7 +227,7 @@ final class AdminGuard
 {
     public function check(HttpContext $ctx): void
     {
-        $auth = $ctx->auth();
+        $auth = $ctx->auth;
 
         if (!$auth->isAuthenticated()) {
             throw new RedirectException(
@@ -295,7 +295,7 @@ final class LoginController extends AbstractController
         $ctx = $this->ctx();
         $this->sessionAuth->login(
             $ctx->session(),
-            $ctx->auth(),
+            $ctx->auth,
             (string) $user->id,
             $identity->principal,
             $identity->permissions,
@@ -674,7 +674,7 @@ the security story. See [Modules](modules.md) and [Routing](routing.md).
 does it by hand: lowercase scheme, strict Base64 Basic split on the first
 colon, opaque Bearer token. Validating the credential stays applicative —
 a Bearer middleware loads its principal and calls
-`$ctx->auth()->authenticate($apiClient)` on every request, with no session.
+`$ctx->auth->authenticate($apiClient)` on every request, with no session.
 
 A missing or invalid credential is a `401` with a mandatory challenge:
 

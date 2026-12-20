@@ -63,7 +63,7 @@ class RequestDispatcherTest extends TestCase
         $injector = new Injector($container);
         $factory = new Psr17Factory();
 
-        $translator = (new Translator('en'))->addPath(__DIR__ . '/data/lang');
+        $translator = new Translator('en')->addPath(__DIR__ . '/data/lang');
 
         $dispatcher = new RequestDispatcher(
             $injector,

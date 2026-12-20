@@ -45,25 +45,25 @@ final class RoutingHandler implements RequestHandlerInterface
         $ctx = HttpCycle::forRequest($request);
         $ctx->bind($request);
 
-        $start = $ctx->profile() !== null ? hrtime(true) : null;
+        $start = $ctx->profile !== null ? hrtime(true) : null;
         try {
             $ctx->useRouter($this->router);
-            $route = $this->router->match($ctx->request());
+            $route = $this->router->match($ctx->request);
             $ctx->useRoute($route);
 
             // An explicit route locale wins over a locale imposed by an
             // incoming middleware, which in turn wins over content
             // negotiation. The router always carries a locale (the default
             // one), so only an explicit route locale may be imposed here.
-            $imposed = $ctx->hasLocale() ? $ctx->locale() : null;
+            $imposed = $ctx->hasLocale() ? $ctx->locale : null;
             $routeLocale = $route->localeExplicit ? $route->locale : null;
-            $ctx->useLocale($this->localeResolver->resolve($ctx->request(), $routeLocale ?? $imposed));
+            $ctx->useLocale($this->localeResolver->resolve($ctx->request, $routeLocale ?? $imposed));
         } finally {
             if ($start !== null) {
-                $ctx->profile()?->record('routing', hrtime(true) - $start);
+                $ctx->profile?->record('routing', hrtime(true) - $start);
             }
         }
 
-        return $this->next->handle($ctx->request());
+        return $this->next->handle($ctx->request);
     }
 }

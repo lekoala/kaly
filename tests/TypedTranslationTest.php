@@ -243,8 +243,8 @@ class TypedTranslationTest extends TestCase
     public function testMissingKeysKeepEngineBehaviour(): void
     {
         $native = $this->translator();
-        $this->assertSame('typed.missing', (new LocalizedTranslator($native, 'en'))->resolve('typed.missing'));
-        $this->assertSame('typed.missing', (new LocalizedTranslator($native, 'en'))->resolve(TypedTranslationKey::Missing));
+        $this->assertSame('typed.missing', new LocalizedTranslator($native, 'en')->resolve('typed.missing'));
+        $this->assertSame('typed.missing', new LocalizedTranslator($native, 'en')->resolve(TypedTranslationKey::Missing));
 
         $engine = new SymfonyEngine('en');
         $engine->addLoader('php', new PhpFileLoader());

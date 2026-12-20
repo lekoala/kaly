@@ -79,7 +79,7 @@ HttpClient is usually the simpler choice.
 composer require "symfony/http-client:^7.4" psr/http-client
 ```
 
-Symfony 7.4 supports PHP 8.3, like Kaly; Symfony 8 requires PHP 8.4.
+Symfony 7.4 and Symfony 8 both run on PHP 8.4; this recipe pins 7.4.
 `psr/http-client` is required separately: the component only needs it for its
 PSR-18 adapter.
 

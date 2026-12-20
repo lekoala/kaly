@@ -52,7 +52,7 @@ class DiagnosticsTest extends TestCase
      */
     private static function router(Closure $routes, array $locales = [], bool $localePrefixes = false, bool $localized = false): Router
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('shop')
             ->routes($routes);
         if ($localized) {

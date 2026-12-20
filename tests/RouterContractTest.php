@@ -52,7 +52,7 @@ class RouterContractTest extends TestCase
      */
     private function shopModule(): Module
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('shop')
             ->routes(static function (Routes $routes): void {
                 $routes->get('/produit/{slug}', [ShopController::class, 'show'])->name('product');
@@ -217,7 +217,7 @@ class RouterContractTest extends TestCase
     public function testConventionalBoolArgumentsRoundTrip(): void
     {
         foreach ([true, false] as $value) {
-            $module = (new Module(__DIR__ . '/modules/TestModule'))->mount('shop');
+            $module = new Module(__DIR__ . '/modules/TestModule')->mount('shop');
             $module->autoloadFiles();
             $router = new Router([$module], null, [], TrailingSlash::Add);
 
@@ -305,7 +305,7 @@ class RouterContractTest extends TestCase
 
     public function testResolversRunByPriorityThenDeclarationOrder(): void
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('shop')
             ->resolver(self::resolverFor('/before', 'declared-before'))
             ->resolver(self::resolverFor('/both', 'declared-before'))
@@ -330,7 +330,7 @@ class RouterContractTest extends TestCase
 
     public function testATableRouteRunsBeforeTheConvention(): void
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('shop')
             ->routes(static function (Routes $routes): void {
                 $routes->get('/demo/func', [ShopController::class, 'health']);
@@ -345,7 +345,7 @@ class RouterContractTest extends TestCase
     public function testTheLongestClaimWinsOverTheMount(): void
     {
         $shop = $this->shopModule();
-        $other = (new Module(__DIR__ . '/modules/MappedModule'))->claim('/aide/contact', static function (Routes $routes): void {
+        $other = new Module(__DIR__ . '/modules/MappedModule')->claim('/aide/contact', static function (Routes $routes): void {
             $routes->get('/', [SlugController::class, '__invoke'])->default('slug', 'contact');
         });
         $router = new Router([$shop, $other], null, [], TrailingSlash::Remove);
@@ -366,7 +366,7 @@ class RouterContractTest extends TestCase
                 return $request->route(ShopController::class, 'health');
             }
         };
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('shop')
             ->routes(static function (Routes $routes): void {
                 // methodGet stays conventional on the same path
@@ -397,7 +397,7 @@ class RouterContractTest extends TestCase
                 return $request->route(ShopController::class, 'health');
             }
         };
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('shop')
             ->resolver($catchAll, priority: 2000);
         $module->autoloadFiles();
@@ -413,7 +413,7 @@ class RouterContractTest extends TestCase
 
     public function testAnUnknownUrlIsANotFoundCarryingTheReasons(): void
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('shop')
             ->withoutConventionRouting();
         $module->resolver(new class implements ResolverInterface {
@@ -444,7 +444,7 @@ class RouterContractTest extends TestCase
 
     public function testUrlForInAModuleWithoutConventionNamesTheChoice(): void
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('shop')
             ->withoutConventionRouting();
         $router = new Router([$module], null, [], TrailingSlash::Remove);
@@ -469,7 +469,7 @@ class RouterContractTest extends TestCase
 
     private function localizedRouter(): Router
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount(['fr' => 'boutique', 'en' => 'shop'])
             ->localized()
             ->routes(static function (Routes $routes): void {
@@ -499,7 +499,7 @@ class RouterContractTest extends TestCase
 
     public function testAMissingMountForALocaleFailsGeneration(): void
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))->mount(['fr' => 'boutique'])->localized();
+        $module = new Module(__DIR__ . '/modules/TestModule')->mount(['fr' => 'boutique'])->localized();
         $router = new Router([$module], null, ['fr', 'en'], TrailingSlash::Remove, localePrefixes: true);
 
         $this->assertSame('/fr/boutique/demo', $router->urlFor([DemoController::class, 'index'], [], 'fr'));
@@ -607,7 +607,7 @@ class RouterContractTest extends TestCase
         // Links come from an application service, not from the router
         $links = static fn(string $path): string => '/pages/' . $path;
 
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('pages')
             ->resolver($cms)
             ->routes(static function (Routes $routes): void {
@@ -634,7 +634,7 @@ class RouterContractTest extends TestCase
                 return $request->route(ShopController::class, 'health');
             }
         };
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('shop')
             ->resolver($catchAll)
             ->claim('/aide', static function (Routes $routes): void {

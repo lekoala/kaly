@@ -19,7 +19,7 @@ class TrailingSlashTest extends TestCase
 {
     private function tableModule(): Module
     {
-        return (new Module(__DIR__ . '/modules/MappedModule'))
+        return new Module(__DIR__ . '/modules/MappedModule')
             ->mount('shop')
             ->withoutConventionRouting()
             ->routes(function (Routes $routes): void {
@@ -63,7 +63,7 @@ class TrailingSlashTest extends TestCase
     public function testPreserveGeneratesConventionsWithoutSlashExceptRoot(): void
     {
         require_once __DIR__ . '/modules/TestModule/src/Controller/AliasController.php';
-        $module = (new Module(__DIR__ . '/modules/TestModule'))->mount('test-module');
+        $module = new Module(__DIR__ . '/modules/TestModule')->mount('test-module');
         $router = new Router([$module]);
 
         $this->assertSame('/test-module/alias/hello', $router->urlFor([AliasController::class, 'hello']));
@@ -98,7 +98,7 @@ class TrailingSlashTest extends TestCase
 
     public function testRootIsNeverARedirect(): void
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('/')
             ->routes(static function (Routes $routes): void {
                 $routes->get('/', [AliasController::class, 'hello'])->name('home');

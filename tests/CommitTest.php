@@ -19,6 +19,7 @@ use Nyholm\Psr7\Uri;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use ReflectionProperty;
 
 /**
  * What a cycle writes to its context reaches the response without any
@@ -30,7 +31,7 @@ class CommitTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $this->app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         // A request-scoped session keeps this test away from $_SESSION
         $this->app->configure(static function (Definitions $di): void {
             $di->rebind(SessionProviderInterface::class, new ArraySessionProvider());
@@ -71,6 +72,24 @@ class CommitTest extends TestCase
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertFalse($response->hasHeader('Set-Cookie'));
+    }
+
+    public function testAnUntouchedCycleDoesNotMaterializeCookies(): void
+    {
+        $seen = null;
+        $this->app
+            ->middleware()
+            ->outgoing(static function (ResponseInterface $response, HttpContext $ctx) use (&$seen): ResponseInterface {
+                $seen = $ctx;
+                return $response;
+            });
+
+        $response = $this->get('/test-module/state/untouched/');
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertFalse($response->hasHeader('Set-Cookie'));
+        $this->assertInstanceOf(HttpContext::class, $seen);
+        $this->assertNull(new ReflectionProperty(HttpContext::class, 'resolvedCookies')->getValue($seen));
     }
 
     /**
@@ -141,7 +160,7 @@ class CommitTest extends TestCase
             }
         };
 
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->configure(static function (Definitions $di) use ($provider): void {
             $di->rebind(SessionProviderInterface::class, $provider);
         });
@@ -167,7 +186,7 @@ class CommitTest extends TestCase
 
     public function testAFailingCommitStillRunsAlwaysOutgoingWithoutReplayingThePhase(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->configure(static function (Definitions $di): void {
             $di->rebind(SessionProviderInterface::class, new class implements SessionProviderInterface {
                 public function create(ServerRequestInterface $request): SessionInterface

@@ -356,7 +356,7 @@ middleware band, where the route — and therefore the module — is already kno
 ```php
 $app->middleware()->routed(
     AdminAuthorization::class,
-    when: static fn(HttpContext $ctx): bool => $ctx->route()->module === 'Admin',
+    when: static fn(HttpContext $ctx): bool => $ctx->route->module === 'Admin',
 );
 ```
 

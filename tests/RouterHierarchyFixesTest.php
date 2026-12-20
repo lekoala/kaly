@@ -35,7 +35,7 @@ class RouterHierarchyFixesTest extends TestCase
 {
     private function module(): Module
     {
-        return (new Module(__DIR__ . '/modules/MappedModule'))
+        return new Module(__DIR__ . '/modules/MappedModule')
             ->mount('shop')
             ->withoutConventionRouting();
     }
@@ -140,7 +140,7 @@ class RouterHierarchyFixesTest extends TestCase
 
     public function testMissingLocaleVariantFailsAtGeneration(): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount(['fr' => 'boutique', 'en' => 'shop'])
             ->localized()
             ->withoutConventionRouting()
@@ -158,7 +158,7 @@ class RouterHierarchyFixesTest extends TestCase
 
     public function testMissingMountLocaleFailsAtGeneration(): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount(['fr' => 'boutique'])
             ->localized()
             ->withoutConventionRouting()
@@ -211,7 +211,7 @@ class RouterHierarchyFixesTest extends TestCase
 
     public function testLocalizedModuleRequiresItsLocaleWithASingleLocale(): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount('boutique')
             ->localized()
             ->withoutConventionRouting()
@@ -235,7 +235,7 @@ class RouterHierarchyFixesTest extends TestCase
 
     public function testLocalePrefixIsLowercaseCanonical(): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount('shop')
             ->withoutConventionRouting()
             ->routes(function (Routes $routes): void {
@@ -347,7 +347,7 @@ class RouterHierarchyFixesTest extends TestCase
 
     public function testMountPerLocaleWithoutLocalizedFailsAtBoot(): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))->mount(['fr' => 'boutique']);
+        $module = new Module(__DIR__ . '/modules/MappedModule')->mount(['fr' => 'boutique']);
 
         $this->expectException(Ex::class);
         $this->expectExceptionMessage('is not localized');
@@ -356,7 +356,7 @@ class RouterHierarchyFixesTest extends TestCase
 
     public function testClaimPerLocaleWithoutLocalizedFailsAtBoot(): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))->claim([
+        $module = new Module(__DIR__ . '/modules/MappedModule')->claim([
             'fr' => '/a-propos',
             'en' => '/about',
         ], function (Routes $routes): void {
@@ -370,7 +370,7 @@ class RouterHierarchyFixesTest extends TestCase
 
     public function testLocalizedWithoutAppLocalesFailsAtBoot(): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount('shop')
             ->localized();
 
@@ -381,7 +381,7 @@ class RouterHierarchyFixesTest extends TestCase
 
     public function testPathsPerLocaleWithoutLocalizedFailAtCompileTime(): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount('shop')
             ->withoutConventionRouting()
             ->routes(function (Routes $routes): void {

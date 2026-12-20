@@ -183,7 +183,7 @@ $database = new PdoUnitOfWork(
 );
 ```
 
-In a controller, `$ctx->profile()?->record()` around the use case call measures
+In a controller, `$ctx->profile?->record()` around the use case call measures
 the use case, not the transaction. Kaly provides no automatic transaction
 metric: deciding how a profile travels to infrastructure without ambient state
 is an open design question, not something to solve per application with a global.

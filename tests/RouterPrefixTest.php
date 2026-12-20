@@ -36,7 +36,7 @@ class RouterPrefixTest extends TestCase
     #[DataProvider('slashPolicies')]
     public function testMountedAndNestedClaimUrlsRoundTripToTheirOwnTables(TrailingSlash $policy, string $slash): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount('shop')
             ->withoutConventionRouting()
             ->routes(static function (Routes $routes): void {
@@ -81,7 +81,7 @@ class RouterPrefixTest extends TestCase
         $declare = static function (Routes $routes) use ($name): void {
             $routes->get(['fr' => '/produit/{id}', 'en' => '/item/{id}'], [RouteHandlerFixture::class, 'show'])->name($name);
         };
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount(['fr' => 'boutique', 'en' => 'shop'])
             ->localized()
             ->withoutConventionRouting();
@@ -115,7 +115,7 @@ class RouterPrefixTest extends TestCase
     #[DataProvider('resolverPrefixes')]
     public function testCustomResolverRedirectsKeepTheirConsumedPrefix(bool $localized, string $mount, string $prefix): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount($mount)
             ->localized($localized)
             ->withoutConventionRouting()
@@ -149,7 +149,7 @@ class RouterPrefixTest extends TestCase
 
     public function testDisabledLocalePrefixesPreserveALiteralLocaleMountAndClaim(): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount('fr')
             ->withoutConventionRouting()
             ->routes(static function (Routes $routes): void {
@@ -173,7 +173,7 @@ class RouterPrefixTest extends TestCase
 
     public function testUnknownGenerationLocaleIsRejected(): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount('shop')
             ->withoutConventionRouting()
             ->routes(static function (Routes $routes): void {
@@ -188,7 +188,7 @@ class RouterPrefixTest extends TestCase
 
     public function testConventionalRedirectsPreserveTheLocaleMountAndQuery(): void
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('shop')
             ->localized();
         $module->autoloadFiles();
@@ -210,7 +210,7 @@ class RouterPrefixTest extends TestCase
 
     public function testAClaimOwnedActionSuggestsItsSingleRouteNameAcrossLocales(): void
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('shop')
             ->localized()
             ->claim(['fr' => '/catalogue/v2', 'en' => '/catalog/v2'], static function (Routes $routes): void {

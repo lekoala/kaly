@@ -66,7 +66,7 @@ class TaskTest extends TestCase
     {
         $generator = new TaskTestPdfGenerator();
 
-        (new TaskTestGeneratePdf('doc-1'))($generator);
+        new TaskTestGeneratePdf('doc-1')($generator);
 
         $this->assertSame(['doc-1'], $generator->generated);
     }
@@ -128,7 +128,7 @@ class TaskTest extends TestCase
         $clock = new FrozenClock(new DateTimeImmutable('2026-10-26T10:00:00.123456Z'));
         $generator = new TaskTestPdfGenerator();
         $tasks = new RecordingTaskDispatcher($clock);
-        $dispatcher = (new Container(Definitions::create()->instance(ScheduledTaskDispatcher::class, $tasks)))->get(
+        $dispatcher = new Container(Definitions::create()->instance(ScheduledTaskDispatcher::class, $tasks))->get(
             ScheduledTaskDispatcher::class,
         );
         $future = new TaskTestGeneratePdf('future');

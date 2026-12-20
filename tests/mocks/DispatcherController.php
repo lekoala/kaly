@@ -42,7 +42,7 @@ class DispatcherController extends AbstractController
      */
     public function routeResult(): array
     {
-        $route = $this->ctx()->route();
+        $route = $this->ctx()->route;
         return ['route' => [
             'controller' => $route->controller,
             'action' => $route->action,
@@ -59,7 +59,7 @@ class DispatcherController extends AbstractController
      */
     public function localeResult(): array
     {
-        return ['locale' => $this->ctx()->locale()];
+        return ['locale' => $this->ctx()->locale];
     }
 
     public function tplScopeResult(): View

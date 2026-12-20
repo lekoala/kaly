@@ -284,7 +284,7 @@ final class DefaultRendererTest extends TestCase
             $di->instance(ErrorViewInterface::class, $errorView);
         });
 
-        $response = $app->handle((new ServerRequest('GET', '/missing'))->withHeader('Accept', 'text/html'));
+        $response = $app->handle(new ServerRequest('GET', '/missing')->withHeader('Accept', 'text/html'));
 
         $this->assertSame(404, $response->getStatusCode());
         $this->assertSame('error page', (string) $response->getBody());
@@ -304,7 +304,7 @@ final class DefaultRendererTest extends TestCase
             $di->instance(ErrorViewInterface::class, $errorView);
         });
 
-        $response = $app->handle((new ServerRequest('GET', '/other/fail'))->withHeader('Accept', 'text/html'));
+        $response = $app->handle(new ServerRequest('GET', '/other/fail')->withHeader('Accept', 'text/html'));
 
         $this->assertSame(500, $response->getStatusCode());
         $this->assertSame('root error', (string) $response->getBody());

@@ -47,7 +47,7 @@ final readonly class RouteLocale implements MiddlewareInterface
             throw new Ex('RouteLocale must run after routing, in the routed band or on a route');
         }
 
-        $route = $ctx->route();
+        $route = $ctx->route;
         $value = $this->paramValue($route, $this->param);
 
         if (!is_string($value) || $value === '') {

@@ -86,7 +86,7 @@ class LocaleExplicitTest extends TestCase
         $middleware = new RouteLocale(new LocaleResolver('en', ['en', 'fr', 'nl']));
 
         $this->expectException(Ex::class);
-        $middleware->process($this->ctxWithRoute(['nl'], 'en', true)->request(), new NullHandler());
+        $middleware->process($this->ctxWithRoute(['nl'], 'en', true)->request, new NullHandler());
     }
 
     public function testImplicitDefaultLocaleLetsThePlaceholderWin(): void
@@ -94,10 +94,10 @@ class LocaleExplicitTest extends TestCase
         $middleware = new RouteLocale(new LocaleResolver('en', ['en', 'fr', 'nl']));
         $ctx = $this->ctxWithRoute(['nl'], 'en', false);
 
-        $response = $middleware->process($ctx->request(), new PredefinedResponseHandler(new Response(200)));
+        $response = $middleware->process($ctx->request, new PredefinedResponseHandler(new Response(200)));
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame('nl', $ctx->locale());
+        $this->assertSame('nl', $ctx->locale);
     }
 
     public function testADeclaredLocaleIsEnforcedThroughTheRouteTable(): void

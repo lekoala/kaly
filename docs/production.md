@@ -63,7 +63,7 @@ with `OpcacheStatus` below. JIT brings little to an HTTP application that
 mostly waits on I/O.
 
 With `validate_timestamps=0`, opcache never sees a deployed file: reset it on
-each deploy by reloading PHP-FPM (`systemctl reload php8.3-fpm`). The CLI has
+each deploy by reloading PHP-FPM (`systemctl reload php8.6-fpm`). The CLI has
 its own opcache, so `opcache_reset()` from a console command resets nothing
 served by FPM. For atomic symlink deploys, also pass the resolved path to PHP
 (nginx `$realpath_root`), or the old release stays cached under the symlink.
@@ -114,7 +114,7 @@ A release, in the tree that is served:
 composer install --no-dev --classmap-authoritative
 php bin/preload.php                 # dedicated process, production environment
 php -l preload.php
-systemctl reload php8.3-fpm         # or restart: preload runs at pool start
+systemctl reload php8.6-fpm         # or restart: preload runs at pool start
 ```
 
 - Record in a dedicated CLI process: the script lists every file that process
