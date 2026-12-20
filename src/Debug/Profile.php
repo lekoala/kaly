@@ -13,9 +13,11 @@ final class Profile
     private const MAX_METRICS = 64;
 
     /**
+     * Accumulated durations in milliseconds, with invocation counts.
+     *
      * @var array<string,array{duration: float, count: int}>
      */
-    private array $metrics = [];
+    public private(set) array $metrics = [];
 
     /**
      * Record elapsed nanoseconds, accumulating the metric's duration and invocation count.
@@ -36,15 +38,5 @@ final class Profile
         $metric['duration'] += $nanoseconds / 1_000_000;
         $metric['count']++;
         $this->metrics[$name] = $metric;
-    }
-
-    /**
-     * Accumulated durations in milliseconds, with invocation counts.
-     *
-     * @return array<string,array{duration: float, count: int}>
-     */
-    public function metrics(): array
-    {
-        return $this->metrics;
     }
 }

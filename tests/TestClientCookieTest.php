@@ -25,7 +25,7 @@ class TestClientCookieTest extends TestCase
     {
         $this->probe = new CookieProbeMiddleware();
         $app = App::create(__DIR__)->routing(TrailingSlash::Preserve, true);
-        $app->middleware()->incoming($this->probe);
+        $app->middleware->incoming($this->probe);
         $this->client = TestClient::for($app->boot());
     }
 
@@ -41,7 +41,7 @@ class TestClientCookieTest extends TestCase
 
         $this->assertFalse($request->hasHeader('Cookie'));
         $this->assertSame([], $request->getCookieParams());
-        $this->assertSame([], $this->client->cookies());
+        $this->assertSame([], $this->client->cookies);
     }
 
     public function testStoredCookiesReachBothRequestRepresentations(): void
@@ -54,7 +54,7 @@ class TestClientCookieTest extends TestCase
 
         $this->assertSame(['theme' => 'dark', 'language' => 'fr'], $request->getCookieParams());
         $this->assertSame('theme=dark; language=fr', $request->getHeaderLine('Cookie'));
-        $this->assertSame(['theme' => 'dark', 'language' => 'fr'], $this->client->cookies());
+        $this->assertSame(['theme' => 'dark', 'language' => 'fr'], $this->client->cookies);
     }
 
     public function testExplicitCookiesOverrideStoredValuesForOneRequest(): void
@@ -67,7 +67,7 @@ class TestClientCookieTest extends TestCase
 
         $this->assertSame(['theme' => 'light', 'language' => 'fr', 'preview' => '1'], $request->getCookieParams());
         $this->assertSame('theme=light; language=fr; preview=1', $request->getHeaderLine('Cookie'));
-        $this->assertSame(['theme' => 'dark', 'language' => 'fr'], $this->client->cookies());
+        $this->assertSame(['theme' => 'dark', 'language' => 'fr'], $this->client->cookies);
 
         $this->client->get('/inspect');
         $next = $this->probe->requests[2];
@@ -99,7 +99,7 @@ class TestClientCookieTest extends TestCase
         $this->client->get('/inspect');
         $request = $this->probe->requests[1];
 
-        $this->assertSame([], $this->client->cookies());
+        $this->assertSame([], $this->client->cookies);
         $this->assertSame([], $request->getCookieParams());
         $this->assertFalse($request->hasHeader('Cookie'));
     }
@@ -124,7 +124,7 @@ class TestClientCookieTest extends TestCase
 
         $this->assertSame(['manual=raw%3Bvalue'], $request->getHeader('Cookie'));
         $this->assertSame(['theme' => 'dark', 'preview' => '1'], $request->getCookieParams());
-        $this->assertSame(['theme' => 'dark'], $this->client->cookies());
+        $this->assertSame(['theme' => 'dark'], $this->client->cookies);
     }
 
     public function testExplicitCookieValuesAreEncodedOnlyInTheHeader(): void
@@ -134,7 +134,7 @@ class TestClientCookieTest extends TestCase
 
         $this->assertSame(['note' => 'a b+c;=/%é', 'empty' => '', 'zero' => '0'], $request->getCookieParams());
         $this->assertSame('note=a+b%2Bc%3B%3D%2F%25%C3%A9; empty=; zero=0', $request->getHeaderLine('Cookie'));
-        $this->assertSame([], $this->client->cookies());
+        $this->assertSame([], $this->client->cookies);
     }
 
     public function testResponseCookieValuesRoundTripWithoutLosingTheirEncoding(): void
@@ -143,7 +143,7 @@ class TestClientCookieTest extends TestCase
             'Set-Cookie' => ['note=a+b%2Bc%3B%3D%2F%25%C3%A9; Path=/', 'pair=abc=def; HttpOnly', 'zero=0'],
         ]);
         $this->client->get('/seed');
-        $this->assertSame(['note' => 'a b+c;=/%é', 'pair' => 'abc=def', 'zero' => '0'], $this->client->cookies());
+        $this->assertSame(['note' => 'a b+c;=/%é', 'pair' => 'abc=def', 'zero' => '0'], $this->client->cookies);
         $this->probe->response = new Response();
         $this->client->get('/inspect');
         $request = $this->probe->requests[1];
@@ -158,7 +158,7 @@ class TestClientCookieTest extends TestCase
         $this->client->get('/seed');
         $this->probe->response = new Response(200, ['Set-Cookie' => ['theme=; Max-Age=0', 'language=nl', 'preview=1']]);
         $this->client->get('/update');
-        $this->assertSame(['language' => 'nl', 'preview' => '1'], $this->client->cookies());
+        $this->assertSame(['language' => 'nl', 'preview' => '1'], $this->client->cookies);
         $this->probe->response = new Response();
         $this->client->get('/inspect');
         $request = $this->probe->requests[2];
@@ -186,7 +186,7 @@ class TestClientCookieTest extends TestCase
     {
         $this->probe->response = new Response(200, ['Set-Cookie' => ['malformed', '=invalid', ' theme = dark ; Path=/']]);
         $this->client->get('/seed');
-        $this->assertSame(['theme' => 'dark'], $this->client->cookies());
+        $this->assertSame(['theme' => 'dark'], $this->client->cookies);
         $this->probe->response = new Response();
         $this->client->get('/inspect');
         $request = $this->probe->requests[1];

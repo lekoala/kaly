@@ -30,7 +30,7 @@ final class Routes
     /**
      * @var list<RouteDefinition>
      */
-    private array $definitions = [];
+    public private(set) array $definitions = [];
 
     /**
      * The scope this one was derived from by prefix() or middleware(), so a
@@ -164,14 +164,6 @@ final class Routes
         $child = new self($this->prefix, array_merge($this->middlewares, array_values($middlewares)));
         $child->parent = $this;
         return $child;
-    }
-
-    /**
-     * @return list<RouteDefinition>
-     */
-    public function definitions(): array
-    {
-        return $this->definitions;
     }
 
     /**

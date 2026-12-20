@@ -10,6 +10,6 @@ use Kaly\Http\Middleware\PreventSensitivePathAccess;
 require dirname(__DIR__, 3) . '/vendor/autoload.php';
 
 $app = App::default(dirname(__DIR__));
-$app->middleware()->incoming(FileServer::class, priority: -100)->incoming(PreventSensitivePathAccess::class);
+$app->middleware->incoming(FileServer::class, priority: -100)->incoming(PreventSensitivePathAccess::class);
 
 $app->run();

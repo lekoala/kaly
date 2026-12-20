@@ -87,7 +87,7 @@ worker-safe, like the route, the locale and the session:
 $auth = $ctx->auth;
 
 $auth->isAuthenticated();
-$auth->principal();            // object, throws when anonymous
+$auth->principal;             // object, throws when anonymous
 $auth->principalAs(User::class);
 $auth->allows(Permission::AdminAccess);
 ```
@@ -729,7 +729,7 @@ submission to `PUT`, `PATCH` or `DELETE` before routing, so resolvers, guards
 and CSRF all see the effective method. It is opt-in and disabled by default:
 
 ```php
-$app->middleware()->incoming(MethodOverrideMiddleware::class);
+$app->middleware->incoming(MethodOverrideMiddleware::class);
 ```
 
 {% raw %}

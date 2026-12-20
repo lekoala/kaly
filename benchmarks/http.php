@@ -67,7 +67,7 @@ if ($catalog) {
     $app->locales(['en', 'fr']);
 }
 if ($case === 'files') {
-    $app->middleware()->incoming(FileServer::class, priority: -100)->incoming(PreventSensitivePathAccess::class);
+    $app->middleware->incoming(FileServer::class, priority: -100)->incoming(PreventSensitivePathAccess::class);
 }
 $app->boot();
 $boot = hrtime(true) - $start;

@@ -35,7 +35,7 @@ class AuthTest extends TestCase
         $auth->authenticate($user, ['admin.access', OrderStatus::Active]);
 
         $this->assertTrue($auth->isAuthenticated());
-        $this->assertSame($user, $auth->principal());
+        $this->assertSame($user, $auth->principal);
         $this->assertTrue($auth->allows('admin.access'));
         $this->assertTrue($auth->allows(OrderStatus::Active));
         $this->assertFalse($auth->allows('other'));
@@ -49,7 +49,7 @@ class AuthTest extends TestCase
 
         $auth->authenticate($next);
 
-        $this->assertSame($next, $auth->principal());
+        $this->assertSame($next, $auth->principal);
         $this->assertFalse($auth->allows('admin.access'));
     }
 
@@ -72,7 +72,7 @@ class AuthTest extends TestCase
             $this->assertSame('provider down', $e->getMessage());
         }
 
-        $this->assertSame($before, $auth->principal());
+        $this->assertSame($before, $auth->principal);
         $this->assertTrue($auth->allows('admin.access'));
     }
 
@@ -81,7 +81,8 @@ class AuthTest extends TestCase
         $auth = new Authentication();
 
         $this->expectException(LogicException::class);
-        $auth->principal();
+        $unexpected = $auth->principal;
+        unset($unexpected);
     }
 
     public function testPrincipalAsRejectsAnotherClass(): void
@@ -173,7 +174,7 @@ class AuthTest extends TestCase
         new SessionAuthentication()->login($session, $auth, '42', $user, ['a.read']);
 
         $this->assertSame('42', new SessionAuthentication()->identifier($session));
-        $this->assertSame($user, $auth->principal());
+        $this->assertSame($user, $auth->principal);
         $this->assertTrue($auth->allows('a.read'));
     }
 
@@ -302,8 +303,22 @@ class AuthTest extends TestCase
         $view = new AuthView(new Authentication());
 
         $this->assertFalse($view->isAuthenticated());
-        $this->assertNull($view->principal());
+        $this->assertNull($view->principal);
         $this->assertFalse($view->allows('admin.access'));
+    }
+
+    public function testAuthViewFollowsAuthenticationAndPermissions(): void
+    {
+        $auth = new Authentication();
+        $view = new AuthView($auth);
+        $user = new \stdClass();
+
+        $auth->authenticate($user, ['admin.access']);
+
+        $this->assertTrue($view->isAuthenticated());
+        $this->assertSame($user, $view->principal);
+        $this->assertTrue($view->allows('admin.access'));
+        $this->assertTrue($auth->permissions->allows('admin.access'));
     }
 
     public function testRequestStateIsIsolatedAcrossFibers(): void
@@ -316,13 +331,13 @@ class AuthTest extends TestCase
             $csp = new Csp();
             new SessionAuthentication()->login($session, $auth, $name, new \stdClass(), [$permission]);
             $token = $csrf->token($session);
-            $nonce = $csp->nonce();
+            $nonce = $csp->nonce;
             Fiber::suspend();
             $results[$name] = [
                 $auth->allows($permission),
                 $session->get('_auth'),
                 $csrf->validate($session, $token),
-                $csp->nonce() === $nonce,
+                $csp->nonce === $nonce,
             ];
         };
 

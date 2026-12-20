@@ -131,7 +131,7 @@ class FeedbackTest extends TestCase
         $translatable = new class() implements Translatable {
             public function translate(LocalizedTranslator $i18n): string
             {
-                return 'custom:' . $i18n->locale();
+                return 'custom:' . $i18n->locale;
             }
         };
         $message = Message::info($translatable);
@@ -148,7 +148,7 @@ class FeedbackTest extends TestCase
         $translatable = new class() implements Translatable {
             public function translate(LocalizedTranslator $i18n): string
             {
-                return 'custom:' . $i18n->locale();
+                return 'custom:' . $i18n->locale;
             }
         };
         $session = new ArraySession();

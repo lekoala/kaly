@@ -27,7 +27,7 @@ installed version already has it, and read its page in the package's `docs/`.
 - `$app->profiling(enabled: ..., serverTiming: ...)` measures routing,
   controller, serialization, view and commit without instrumenting code.
   Export `Server-Timing` in development only; in production, read
-  `$ctx->profile?->metrics()` in an `onTerminate()` hook for internal logs.
+  `$ctx->profile?->metrics` in an `onTerminate()` hook for internal logs.
 - Record an application operation with
   `$ctx->profile?->record('db', $elapsedNanoseconds)`, measured with
   `hrtime(true)`, not the clock.

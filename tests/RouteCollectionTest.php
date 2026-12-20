@@ -136,7 +136,7 @@ class RouteCollectionTest extends TestCase
         $routes = new Routes();
         $routes->get('/users/{id}', [RouteHandlerFixture::class, 'show']);
         $routes->post('/users/{id}', [RouteHandlerFixture::class, 'show']);
-        $this->assertSame(2, new RouteCollection($routes->definitions())->count());
+        $this->assertSame(2, new RouteCollection($routes->definitions)->count());
     }
 
     public function testDifferentPrioritiesResolveTheCollision(): void
@@ -201,7 +201,7 @@ class RouteCollectionTest extends TestCase
         $routes->map([], '/users/{id}', [RouteHandlerFixture::class, 'show']);
         $routes->get('/users/{slug}', [RouteHandlerFixture::class, 'slug']);
         $this->expectException(Ex::class);
-        new RouteCollection($routes->definitions());
+        new RouteCollection($routes->definitions);
     }
 
     public function testAMissingActionIsADeclarationError(): void

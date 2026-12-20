@@ -30,7 +30,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  *
  * ```php
  * if ($app->isDebug()) {
- *     $app->middleware()->incoming(AssetServer::class);
+ *     $app->middleware->incoming(AssetServer::class);
  * }
  * ```
  */

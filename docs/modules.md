@@ -354,7 +354,7 @@ Behaviour that belongs to a module rather than to a service goes in the routed
 middleware band, where the route — and therefore the module — is already known:
 
 ```php
-$app->middleware()->routed(
+$app->middleware->routed(
     AdminAuthorization::class,
     when: static fn(HttpContext $ctx): bool => $ctx->route->module === 'Admin',
 );
@@ -368,7 +368,7 @@ What applies to the *response* — regardless of the module or the origin of the
 response — goes in the outgoing band instead:
 
 ```php
-$app->middleware()->outgoing(
+$app->middleware->outgoing(
     ApiSerializer::class,
     when: static fn(ResponseInterface $response): bool => $response->getHeaderLine('Content-Type') === 'application/json',
 );

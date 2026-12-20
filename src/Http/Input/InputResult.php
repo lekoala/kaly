@@ -20,34 +20,26 @@ use Kaly\Validation\ValidationResult;
 final readonly class InputResult
 {
     /**
+     * @var array<string,mixed>
+     */
+    public array $values;
+
+    /**
+     * @var T|null
+     */
+    public ?RequestInput $input;
+
+    public ValidationResult $validation;
+
+    /**
      * @param array<string,mixed> $values
      * @param T|null $input
      */
-    public function __construct(
-        private array $values,
-        private ?RequestInput $input,
-        private ValidationResult $validation,
-    ) {}
-
-    /**
-     * @return array<string,mixed>
-     */
-    public function values(): array
+    public function __construct(array $values, ?RequestInput $input, ValidationResult $validation)
     {
-        return $this->values;
-    }
-
-    /**
-     * @return T|null
-     */
-    public function input(): ?RequestInput
-    {
-        return $this->input;
-    }
-
-    public function validation(): ValidationResult
-    {
-        return $this->validation;
+        $this->values = $values;
+        $this->input = $input;
+        $this->validation = $validation;
     }
 
     public function isValid(): bool

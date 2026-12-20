@@ -184,15 +184,15 @@ class AuditRegressionTest extends TestCase
     {
         $mapper = new InputMapper();
         $request = new ServerRequest('POST', '/')->withQueryParams(['unknown' => 'a'])->withParsedBody(['unknown' => 'b']);
-        $violations = $mapper->mapResult($request, PaginationInput::class)->validation()->violations();
+        $violations = $mapper->mapResult($request, PaginationInput::class)->validation->violations;
         $this->assertCount(1, $violations);
         $this->assertSame('conflicting_values', $violations[0]->code);
         $request = $request->withQueryParams(['page' => 'bad'])->withParsedBody(['page' => '2']);
-        $violations = $mapper->mapResult($request, PaginationInput::class)->validation()->violations();
+        $violations = $mapper->mapResult($request, PaginationInput::class)->validation->violations;
         $this->assertCount(1, $violations);
         $this->assertSame('conflicting_values', $violations[0]->code);
         $request = $request->withQueryParams([])->withHeader('Content-Type', 'application/json')->withParsedBody(['page' => '']);
-        $this->assertSame('type_int', $mapper->mapResult($request, PaginationInput::class)->validation()->violations()[0]->code);
+        $this->assertSame('type_int', $mapper->mapResult($request, PaginationInput::class)->validation->violations[0]->code);
     }
 
     public function testNumericRegionAndLocaleCase(): void
@@ -292,7 +292,7 @@ class AuditRegressionTest extends TestCase
                 $this->assertSame($before, spl_autoload_functions());
                 $translator = $app->container()->get(\Kaly\I18n\TranslatorInterface::class);
                 $this->assertInstanceOf(Translator::class, $translator);
-                $this->assertSame('fr', $translator->getDefaultLocale());
+                $this->assertSame('fr', $translator->defaultLocale);
             }
         } finally {
             \Kaly\Tests\Support\TempDir::remove($base);
@@ -326,13 +326,13 @@ class AuditRegressionTest extends TestCase
     public function testCookieValuesAreDecodedBeforeTheyAreReplayed(): void
     {
         $app = new App(__DIR__)->routing(TrailingSlash::Preserve, true);
-        $app->middleware()->outgoing(static fn(
+        $app->middleware->outgoing(static fn(
             \Psr\Http\Message\ResponseInterface $response,
         ): \Psr\Http\Message\ResponseInterface => $response->withHeader('Set-Cookie', SetCookieHeader::build('name', 'a+b %', [])));
         $app->boot();
         $client = \Kaly\Test\TestClient::for($app);
         $client->get('/');
-        $this->assertSame(['name' => 'a+b %'], $client->cookies());
+        $this->assertSame(['name' => 'a+b %'], $client->cookies);
     }
 
     public function testUppercaseDefaultActionRedirectsWithoutLooping(): void

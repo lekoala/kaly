@@ -168,7 +168,7 @@ class HierarchicalRoutingTest extends TestCase
         require_once __DIR__ . '/modules/TestModule/src/Controller/IndexController.php';
         $router = new Router([$module]);
 
-        $this->assertSame('test-module', $router->getDefaultModule());
+        $this->assertSame('test-module', $router->defaultModule);
 
         $route = $router->match(HttpFactory::createRequestFromGlobals()->withUri(new Uri('/')));
         $this->assertSame(IndexController::class, $route->controller);

@@ -73,11 +73,11 @@ final class KalyTplRenderer implements RendererInterface, TemplateLocatorInterfa
     {
         $formatterFor = $this->formatterFor;
         $i18n = $shared['i18n'] ?? null;
-        if ($formatterFor === null || !is_object($i18n) || !is_callable([$i18n, 'locale'])) {
+        if ($formatterFor === null || !is_object($i18n) || !isset($i18n->locale)) {
             return null;
         }
 
-        $locale = $i18n->locale();
+        $locale = $i18n->locale;
 
         return is_string($locale) ? $formatterFor($locale) : null;
     }

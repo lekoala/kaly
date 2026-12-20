@@ -40,7 +40,7 @@ use Symfony\Component\RateLimiter\Storage\CacheStorage;
 $app = App::create(dirname(__DIR__));
 $app->configure(function (Definitions $definitions) use ($app): void {
     $definitions->factory(ThrottleRequests::class, static function () use ($app): ThrottleRequests {
-        $dir = $app->paths()->temp('rate-limit');
+        $dir = $app->paths->temp('rate-limit');
         Fs::ensureDir($dir);
 
         return new ThrottleRequests(new RateLimiterFactory(
@@ -98,7 +98,7 @@ one, or on the routes it protects:
 ```php
 use Kaly\Http\Middleware\TrustedProxy;
 
-$app->middleware()
+$app->middleware
     ->incoming(TrustedProxy::class, priority: 10)
     ->incoming(ThrottleRequests::class, priority: 20);
 

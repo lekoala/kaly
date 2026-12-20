@@ -65,14 +65,24 @@ final class Router implements RouterInterface
     /**
      * @var array<string,array<string,string>> Locale ('*' for any) => segment => module id
      */
-    private array $mounts = [];
+    public private(set) array $mounts = [];
 
     /**
      * @var list<array{id:string,locale:?string,segments:list<string>,table:TableResolver}> Longest first
      */
     private array $claims = [];
 
-    private ?string $default = null;
+    /**
+     * The module that answers urls carrying no prefix, if the application
+     * declares one (the module mounted on '/').
+     */
+    public private(set) ?string $defaultModule = null;
+
+    /**
+     * @var list<string>
+     */
+    public readonly array $locales;
+
     private ConventionResolver $convention;
 
     /**
@@ -85,7 +95,7 @@ final class Router implements RouterInterface
     public function __construct(
         array $modules,
         private ?ContainerInterface $container = null,
-        private array $locales = [],
+        array $locales = [],
         private TrailingSlash $trailingSlash = TrailingSlash::Preserve,
         private bool $localePrefixes = false,
     ) {
@@ -261,7 +271,7 @@ final class Router implements RouterInterface
             }
         }
 
-        if ($this->default === null) {
+        if ($this->defaultModule === null) {
             $known = [];
             foreach ($this->modules as $id => $module) {
                 foreach ($module->getMount() as $locale => $segment) {
@@ -274,7 +284,7 @@ final class Router implements RouterInterface
                 "Route '{$request->getUri()->getPath()}' not found: no module owns the root (mount('/') in a config.php); {$hint}",
             );
         }
-        return [$this->default, '', $segments, null];
+        return [$this->defaultModule, '', $segments, null];
     }
 
     // #endregion
@@ -374,7 +384,7 @@ final class Router implements RouterInterface
         if (str_contains($name, ':')) {
             [$id, $local] = explode(':', $name, 2);
         } else {
-            $id = $this->default ?? throw new RouteGenerationException("Route name '{$name}' must be qualified: 'module:name'");
+            $id = $this->defaultModule ?? throw new RouteGenerationException("Route name '{$name}' must be qualified: 'module:name'");
             $local = $name;
         }
         if (!isset($this->modules[$id])) {
@@ -397,7 +407,7 @@ final class Router implements RouterInterface
 
     private function mountFor(string $id, ?string $locale): string
     {
-        if ($id === $this->default) {
+        if ($id === $this->defaultModule) {
             return '';
         }
         $mount = $this->modules[$id]->getMount();
@@ -457,7 +467,7 @@ final class Router implements RouterInterface
             $this->modules,
             $this->resolvers,
             $this->claims,
-            $this->default,
+            $this->defaultModule,
             $this->locales,
             $this->localePrefixes,
             $this->trailingSlash,
@@ -556,31 +566,6 @@ final class Router implements RouterInterface
         return array_values(array_unique($names));
     }
 
-    /**
-     * @return list<string>
-     */
-    public function getLocales(): array
-    {
-        return $this->locales;
-    }
-
-    /**
-     * @return array<string,array<string,string>> Locale ('*' for any) => segment => module id
-     */
-    public function getMounts(): array
-    {
-        return $this->mounts;
-    }
-
-    /**
-     * The module that answers urls carrying no prefix, if the application
-     * declares one (the module mounted on '/').
-     */
-    public function getDefaultModule(): ?string
-    {
-        return $this->default;
-    }
-
     // #endregion
 
     // #region Registration
@@ -624,10 +609,10 @@ final class Router implements RouterInterface
                 $this->mount($id, $locale, $segment);
             }
         } else {
-            if ($this->default !== null) {
-                throw new Ex("Module '{$id}' mounts '/' but '{$this->default}' already owns the root: a single module may do so");
+            if ($this->defaultModule !== null) {
+                throw new Ex("Module '{$id}' mounts '/' but '{$this->defaultModule}' already owns the root: a single module may do so");
             }
-            $this->default = $id;
+            $this->defaultModule = $id;
         }
 
         // Every routes() call feeds the same logical table: declarations share

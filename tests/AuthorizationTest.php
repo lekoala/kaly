@@ -48,7 +48,7 @@ class AuthorizationTest extends TestCase
         $authorization = Authorization::from($this->request('BASIC ' . base64_encode('al:pw')));
 
         $this->assertNotNull($authorization);
-        $this->assertSame('basic', $authorization->scheme());
+        $this->assertSame('basic', $authorization->scheme);
         // RFC 7617 test vector, not a real secret
         // @mago-expect lint:no-literal-password
         $this->assertSame(['username' => 'al', 'password' => 'pw'], $authorization->basic());
@@ -101,7 +101,7 @@ class AuthorizationTest extends TestCase
         $authorization = Authorization::from($this->request('Digest username="al"'));
 
         $this->assertNotNull($authorization);
-        $this->assertSame('digest', $authorization->scheme());
+        $this->assertSame('digest', $authorization->scheme);
         $this->assertNull($authorization->basic());
         $this->assertNull($authorization->bearer());
     }

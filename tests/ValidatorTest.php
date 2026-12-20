@@ -16,7 +16,7 @@ class ValidatorTest extends TestCase
         $result = new Validator()->result();
 
         $this->assertTrue($result->isValid());
-        $this->assertSame([], $result->violations());
+        $this->assertSame([], $result->violations);
     }
 
     public function testNotBlankRefusesEmptyAndUnicodeWhitespace(): void
@@ -26,10 +26,10 @@ class ValidatorTest extends TestCase
 
         $result = $validator->result();
         $this->assertFalse($result->isValid());
-        $this->assertSame(['a', 'b'], array_map(static fn($violation) => $violation->field, $result->violations()));
-        $this->assertSame('not_blank', $result->violations()[0]->code);
-        $this->assertSame('not_blank', $result->violations()[0]->messageId);
-        $this->assertSame('validation', $result->violations()[0]->domain);
+        $this->assertSame(['a', 'b'], array_map(static fn($violation) => $violation->field, $result->violations));
+        $this->assertSame('not_blank', $result->violations[0]->code);
+        $this->assertSame('not_blank', $result->violations[0]->messageId);
+        $this->assertSame('validation', $result->violations[0]->domain);
     }
 
     public function testEmailOnlyChecksTheSyntax(): void
@@ -56,7 +56,7 @@ class ValidatorTest extends TestCase
         $result = $validator->result();
         $this->assertSame(
             ['length_min', 'length_max', 'length_between', 'length_max'],
-            array_map(static fn($violation) => $violation->code, $result->violations()),
+            array_map(static fn($violation) => $violation->code, $result->violations),
         );
         $this->assertSame(['%min%' => 3], $result->for('short')[0]->parameters);
     }
@@ -158,7 +158,7 @@ class ValidatorTest extends TestCase
             domain: 'booking',
         ));
 
-        $violations = $validator->result()->violations();
+        $violations = $validator->result()->violations;
         $this->assertCount(1, $violations);
         $this->assertSame('booking', $violations[0]->domain);
         $this->assertSame([], $validator->result()->for('start'));

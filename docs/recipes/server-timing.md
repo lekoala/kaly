@@ -79,13 +79,13 @@ $app->onTerminate(static function (HttpContext $ctx) use ($logger): void {
     $logger->info('Request profile', [
         'request_id' => $ctx->requestId,
         'status' => $ctx->response->getStatusCode(),
-        'metrics' => $ctx->profile?->metrics(),
+        'metrics' => $ctx->profile?->metrics,
     ]);
 });
 ```
 
 Here `$logger` is your application's PSR-3 logger (see [logging](../logging.md)).
-`metrics()` returns milliseconds and invocation counts. Repeated measurements
+`$ctx->profile?->metrics` returns milliseconds and invocation counts. Repeated measurements
 of a name accumulate. Application adapters can record explicit operations with
 `$ctx->profile?->record('db', $elapsedNanoseconds)`; metric names must match
 `[a-z][a-z0-9_-]*`. Names are limited to 64 characters and each profile keeps

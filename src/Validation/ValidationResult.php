@@ -15,23 +15,21 @@ use Kaly\Util\Lists;
 final readonly class ValidationResult
 {
     /**
+     * @var list<Violation>
+     */
+    public array $violations;
+
+    /**
      * @param list<Violation> $violations
      */
-    public function __construct(
-        private array $violations = [],
-    ) {}
+    public function __construct(array $violations = [])
+    {
+        $this->violations = $violations;
+    }
 
     public function isValid(): bool
     {
         return $this->violations === [];
-    }
-
-    /**
-     * @return list<Violation>
-     */
-    public function violations(): array
-    {
-        return $this->violations;
     }
 
     /**

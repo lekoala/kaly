@@ -105,7 +105,7 @@ The application opts in to serving sources directly, typically in debug mode:
 
 ```php
 if ($app->isDebug()) {
-    $app->middleware()->incoming(AssetServer::class);
+    $app->middleware->incoming(AssetServer::class);
 }
 ```
 

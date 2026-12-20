@@ -138,7 +138,7 @@ class TypedTranslationTest extends TestCase
             public function translate(LocalizedTranslator $i18n): string
             {
                 $this->seen = $i18n;
-                return 'custom:' . $i18n->locale();
+                return 'custom:' . $i18n->locale;
             }
         };
 

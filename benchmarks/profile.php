@@ -24,7 +24,7 @@ if ($demo === 'demos/app') {
     require $root . '/vendor/autoload.php';
     $build = static function () use ($root): App {
         $app = App::default($root . '/demos/app', false);
-        $app->middleware()->incoming(FileServer::class, priority: -100)->incoming(PreventSensitivePathAccess::class);
+        $app->middleware->incoming(FileServer::class, priority: -100)->incoming(PreventSensitivePathAccess::class);
         return $app;
     };
 } else {

@@ -17,7 +17,7 @@ use Psr\Http\Server\MiddlewareInterface;
  * registered in one of the phases surrounding the routing step:
  *
  * ```php
- * $app->middleware()
+ * $app->middleware
  *     ->incoming(TrustedProxy::class)
  *     ->incoming(RequestId::class)
  *     ->routed(AuthMiddleware::class, priority: 100)
@@ -28,7 +28,7 @@ use Psr\Http\Server\MiddlewareInterface;
  * conditions can be expressed on established state:
  *
  * ```php
- * $app->middleware()->routed(
+ * $app->middleware->routed(
  *     AdminAuth::class,
  *     when: static fn(HttpContext $ctx): bool => $ctx->route->module === 'Admin',
  * );
@@ -39,7 +39,7 @@ use Psr\Http\Server\MiddlewareInterface;
  * instead of a request:
  *
  * ```php
- * $app->middleware()->outgoing(
+ * $app->middleware->outgoing(
  *     WebpResponse::class,
  *     when: static fn(ResponseInterface $response): bool => $response->getStatusCode() === 200,
  * );

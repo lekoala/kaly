@@ -24,13 +24,21 @@ final readonly class LocaleResolver
 {
     public const ATTR_LOCALE_REQUEST = 'locale';
 
+    public string $defaultLocale;
+
+    /**
+     * @var array<string>
+     */
+    public array $allowedLocales;
+
     /**
      * @param array<string> $allowedLocales Empty means any parseable locale is accepted
      */
-    public function __construct(
-        private string $defaultLocale = 'en',
-        private array $allowedLocales = [],
-    ) {}
+    public function __construct(string $defaultLocale = 'en', array $allowedLocales = [])
+    {
+        $this->defaultLocale = $defaultLocale;
+        $this->allowedLocales = $allowedLocales;
+    }
 
     /**
      * Resolve the locale of a request. Always returns a usable locale.
@@ -78,18 +86,5 @@ final readonly class LocaleResolver
             }
         }
         return $this->defaultLocale;
-    }
-
-    public function getDefaultLocale(): string
-    {
-        return $this->defaultLocale;
-    }
-
-    /**
-     * @return array<string>
-     */
-    public function getAllowedLocales(): array
-    {
-        return $this->allowedLocales;
     }
 }

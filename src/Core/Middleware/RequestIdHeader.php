@@ -14,7 +14,7 @@ use Psr\Http\Message\ResponseInterface;
  * the id too, letting a user report the exact cycle found in the logs:
  *
  * ```php
- * $app->middleware()->outgoing(RequestIdHeader::class, always: true);
+ * $app->middleware->outgoing(RequestIdHeader::class, always: true);
  * ```
  */
 final readonly class RequestIdHeader implements OutgoingInterface

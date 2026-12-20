@@ -77,12 +77,10 @@ class CommitTest extends TestCase
     public function testAnUntouchedCycleDoesNotMaterializeCookies(): void
     {
         $seen = null;
-        $this->app
-            ->middleware()
-            ->outgoing(static function (ResponseInterface $response, HttpContext $ctx) use (&$seen): ResponseInterface {
-                $seen = $ctx;
-                return $response;
-            });
+        $this->app->middleware->outgoing(static function (ResponseInterface $response, HttpContext $ctx) use (&$seen): ResponseInterface {
+            $seen = $ctx;
+            return $response;
+        });
 
         $response = $this->get('/test-module/state/untouched/');
 
@@ -107,7 +105,7 @@ class CommitTest extends TestCase
 
     public function testCookiesSurviveAFailingOutgoing(): void
     {
-        $this->app->middleware()->outgoing($this->failingOutgoing());
+        $this->app->middleware->outgoing($this->failingOutgoing());
 
         $response = $this->get('/test-module/state/cookie/');
 
@@ -121,7 +119,7 @@ class CommitTest extends TestCase
 
     public function testSessionAndCookiesSurviveAFailingOutgoing(): void
     {
-        $this->app->middleware()->outgoing($this->failingOutgoing());
+        $this->app->middleware->outgoing($this->failingOutgoing());
 
         $response = $this->get('/test-module/state/login/');
 
@@ -165,7 +163,7 @@ class CommitTest extends TestCase
             $di->rebind(SessionProviderInterface::class, $provider);
         });
 
-        $app->middleware()->outgoing(new class implements OutgoingInterface {
+        $app->middleware->outgoing(new class implements OutgoingInterface {
             public function process(ResponseInterface $response, HttpContext $ctx): ResponseInterface
             {
                 $ctx->session()->set('late', 'yes');
@@ -205,7 +203,7 @@ class CommitTest extends TestCase
         });
 
         $runs = 0;
-        $app->middleware()->outgoing(new class($runs) implements OutgoingInterface {
+        $app->middleware->outgoing(new class($runs) implements OutgoingInterface {
             /**
              * @param int $runs
              */
@@ -219,7 +217,7 @@ class CommitTest extends TestCase
                 return $response;
             }
         });
-        $app->middleware()->outgoing(static fn(ResponseInterface $response, HttpContext $ctx): ResponseInterface => $response->withHeader(
+        $app->middleware->outgoing(static fn(ResponseInterface $response, HttpContext $ctx): ResponseInterface => $response->withHeader(
             'X-Security',
             'yes',
         ), always: true);

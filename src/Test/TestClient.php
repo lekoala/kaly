@@ -39,7 +39,7 @@ final class TestClient
     /**
      * @var array<string,string> Response cookies, by name
      */
-    private array $cookies = [];
+    public private(set) array $cookies = [];
 
     private ?TestResponse $lastResponse = null;
 
@@ -92,11 +92,11 @@ final class TestClient
         $response = $this->send($this->createRequest($method, $uri, $options));
 
         $hops = 0;
-        while ($maxRedirects > 0 && $this->isRedirect($response->response())) {
+        while ($maxRedirects > 0 && $this->isRedirect($response->response)) {
             if (++$hops > $maxRedirects) {
                 throw new LogicException("Too many redirects (over {$maxRedirects})");
             }
-            $response = $this->hop($response->response());
+            $response = $this->hop($response->response);
         }
         return $response;
     }
@@ -155,7 +155,7 @@ final class TestClient
         ];
 
         $response = new TestResponse($this->handler->handle($request));
-        $this->storeCookies($response->response());
+        $this->storeCookies($response->response);
         $this->lastResponse = $response;
 
         return $response;
@@ -172,7 +172,7 @@ final class TestClient
         if ($this->lastResponse === null) {
             throw new LogicException('No response to follow: send a request first');
         }
-        return $this->hop($this->lastResponse->response());
+        return $this->hop($this->lastResponse->response);
     }
 
     /**
@@ -181,16 +181,6 @@ final class TestClient
     public function clearCookies(): void
     {
         $this->cookies = [];
-    }
-
-    /**
-     * The stored response cookies, by name.
-     *
-     * @return array<string,string>
-     */
-    public function cookies(): array
-    {
-        return $this->cookies;
     }
 
     /**

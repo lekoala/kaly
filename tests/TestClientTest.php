@@ -109,7 +109,7 @@ class TestClientTest extends TestCase
         };
 
         $app = App::create(__DIR__)->routing(TrailingSlash::Add, true);
-        $app->middleware()->incoming($probe);
+        $app->middleware->incoming($probe);
         $client = TestClient::for($app->boot());
 
         $initial = $client->createRequest('GET', '/test-module/alias/hello/');
@@ -129,7 +129,7 @@ class TestClientTest extends TestCase
 
     public function testResponseFallsBackToPsr7(): void
     {
-        $response = $this->client->get('/test-module/alias/hello/')->response();
+        $response = $this->client->get('/test-module/alias/hello/')->response;
 
         $this->assertInstanceOf(ResponseInterface::class, $response);
         $this->assertSame(200, $response->getStatusCode());

@@ -209,7 +209,7 @@ incoming -> routing -> routed -> route middlewares -> dispatcher -> (kernel) -> 
 $app = App::create(dirname(__DIR__));
 // TrustedProxy is bundled (see security.md), the others are example
 // names: ship your own PSR-15 implementations.
-$app->middleware()
+$app->middleware
     ->incoming(TrustedProxy::class)
     ->incoming(RequestId::class)
     ->routed(AuthMiddleware::class, priority: 100)
@@ -233,7 +233,7 @@ be enough, because both sit in the incoming band: give `FileServer` a lower prio
 use Kaly\Http\Middleware\FileServer;
 use Kaly\Http\Middleware\PreventSensitivePathAccess;
 
-$app->middleware()
+$app->middleware
     ->incoming(FileServer::class, priority: -100)
     ->incoming(PreventSensitivePathAccess::class);
 ```
@@ -242,7 +242,7 @@ Conditions are expressed on the [HttpContext](http-context.md), so a routed cond
 can read state that has already been established:
 
 ```php
-$app->middleware()->routed(
+$app->middleware->routed(
     AdminAuth::class,
     when: static fn(HttpContext $ctx): bool => $ctx->route->module === 'Admin',
 );
@@ -253,7 +253,7 @@ can decide on the response produced so far — including the one produced by an 
 outgoing middleware:
 
 ```php
-$app->middleware()->outgoing(
+$app->middleware->outgoing(
     WebpResponse::class,
     when: static fn(ResponseInterface $response): bool => $response->getStatusCode() === 200,
 );
@@ -339,7 +339,7 @@ are discarded. Headers that must survive an outgoing failure belong in an
 `always` outgoing middleware.
 
 ```php
-$app->middleware()->outgoing(WebpResponse::class);
+$app->middleware->outgoing(WebpResponse::class);
 
 // WebpResponse implements Kaly\Core\Middleware\OutgoingInterface:
 final class WebpResponse implements OutgoingInterface
@@ -374,7 +374,7 @@ can run more than once for one request, so it must stay free of side effects. It
 be a plain closure:
 
 ```php
-$app->middleware()->outgoing(
+$app->middleware->outgoing(
     static fn(ResponseInterface $response, HttpContext $ctx): ResponseInterface
         => $response->withHeader('X-Request-Id', $ctx->request->getHeaderLine('X-Request-Id')),
     always: true,

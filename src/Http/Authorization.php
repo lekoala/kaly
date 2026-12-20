@@ -17,9 +17,13 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 final readonly class Authorization
 {
+    /**
+     * @param string $scheme
+     * @param string $credentials
+     */
     public function __construct(
-        private string $scheme,
-        private string $credentials,
+        public string $scheme,
+        public string $credentials,
     ) {}
 
     public static function from(ServerRequestInterface $request): ?self
@@ -50,16 +54,6 @@ final readonly class Authorization
         }
 
         return new self($scheme, $credentials);
-    }
-
-    public function scheme(): string
-    {
-        return $this->scheme;
-    }
-
-    public function credentials(): string
-    {
-        return $this->credentials;
     }
 
     /**

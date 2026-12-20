@@ -5,9 +5,9 @@ nav_exclude: true
 ---
 # Property-oriented APIs note
 
-This note records the convention introduced by the PHP 8.4 `HttpContext`
-experiment. It is a design direction, not a mechanical migration mandate:
-stored properties remain the default, and hooks are used sparingly.
+This note records the property-oriented convention used across Kaly's public
+API since PHP 8.4. Stored properties remain the default, and hooks are used
+sparingly outside cycle-scoped context.
 
 ## Principle
 
@@ -26,6 +26,17 @@ A property exposes an information; a method expresses an operation.
 The first choice is a stored property. A hook is a fallback when the property
 alone cannot express the contract. There is no `set` hook: mutations keep an
 explicit name so their intent and side effects stay visible.
+
+### Naming rules
+
+- **No property and method share a name on one class.** A forgotten pair of
+  parentheses must not turn a read into a fluent setter: `$app->debug()` would
+  enable debug mode and return the app, not read its state.
+- **A boolean question remains a method**, named `is*()` or `has*()` for
+  example: `isValid()`, `isAuthenticated()`, `isBooted()`, `isDebug()`,
+  `hasRoute()`. A property exposes data; it does not ask a question.
+- **No compatibility aliases.** The old accessor method is removed when the
+  property replaces it, so the migration stays visible in `UPGRADE.md`.
 
 ## Visibility and hooks
 
@@ -51,7 +62,10 @@ public Route $route {
 
 A virtual property with only a `get` hook is read-only for consumers, so it
 needs no asymmetric set visibility. Internal fields stay private or protected
-according to who pilots the cycle.
+according to who pilots the cycle. PHP forbids hooks on readonly properties, so
+a readonly class cannot declare a virtual hooked property: keep the internal
+dependencies `private readonly` and drop the class modifier when a derived
+public hook is genuinely needed.
 
 ### Hook rules
 

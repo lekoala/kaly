@@ -544,7 +544,7 @@ final class LegacyRedirect implements MiddlewareInterface
     }
 }
 
-$app->middleware()->incoming(new LegacyRedirect([
+$app->middleware->incoming(new LegacyRedirect([
     '/ancien-chemin' => '/nouveau-chemin/',
     '/fr/tarifs' => '/tarifs/',
 ]));

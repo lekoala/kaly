@@ -17,7 +17,7 @@ class RoutesTest extends TestCase
         $routes = new Routes();
         $routes->get('/orders/{id}', [DispatcherController::class, 'stringResult']);
 
-        [$definition] = $routes->definitions();
+        [$definition] = $routes->definitions;
         $this->assertSame('/orders/{id}', $definition->path);
         $this->assertSame(DispatcherController::class, $definition->controller);
         $this->assertSame('stringResult', $definition->action);
@@ -39,7 +39,7 @@ class RoutesTest extends TestCase
         // index used to be absorbed as a copy, silently dropping this
         $pending?->name('thing');
 
-        [$definition] = $routes->definitions();
+        [$definition] = $routes->definitions;
         $this->assertSame('/api/thing', $definition->path);
         $this->assertSame('thing', $definition->name);
     }
@@ -55,7 +55,7 @@ class RoutesTest extends TestCase
             ->default('tab', 'info')
             ->priority(10);
 
-        [$definition] = $routes->definitions();
+        [$definition] = $routes->definitions;
         $this->assertSame('order.show', $definition->name);
         $this->assertSame(['id' => '\d+'], $definition->requirements);
         $this->assertSame(['AuthMiddleware'], $definition->middlewares);
@@ -73,7 +73,7 @@ class RoutesTest extends TestCase
                 $routes->get('/agenda', [DispatcherController::class, 'stringResult'])->name('staff.agenda');
             });
 
-        [$definition] = $routes->definitions();
+        [$definition] = $routes->definitions;
         $this->assertSame('/staff/agenda', $definition->path);
         $this->assertSame(['StaffMiddleware'], $definition->middlewares);
     }
@@ -85,7 +85,7 @@ class RoutesTest extends TestCase
             $routes->post('/orders', [DispatcherController::class, 'stringResult']);
         });
 
-        [$definition] = $routes->definitions();
+        [$definition] = $routes->definitions;
         $this->assertSame('/api/orders', $definition->path);
         $this->assertSame(['POST'], $definition->methods);
     }
@@ -95,7 +95,7 @@ class RoutesTest extends TestCase
         $routes = new Routes();
         $routes->map(['GET', 'HEAD'], '/x', [DispatcherController::class, 'stringResult']);
 
-        [$definition] = $routes->definitions();
+        [$definition] = $routes->definitions;
         $this->assertSame(['GET', 'HEAD'], $definition->methods);
     }
 
@@ -149,7 +149,7 @@ class RoutesTest extends TestCase
                     });
             });
 
-        [$definition] = $routes->definitions();
+        [$definition] = $routes->definitions;
         $this->assertSame('/api/users/{id}', $definition->path);
         $this->assertSame(['Auth', 'Inner', 'Route'], $definition->middlewares);
         $this->assertSame(['id' => '\d+'], $definition->requirements);
@@ -169,7 +169,7 @@ class RoutesTest extends TestCase
                 });
             });
 
-        [$definition] = $routes->definitions();
+        [$definition] = $routes->definitions;
         $this->assertSame('/api/v2/users', $definition->path);
     }
 

@@ -36,7 +36,7 @@ class RequestIdTest extends TestCase
     {
         $app = $this->app();
         $seen = [];
-        $app->middleware()->outgoing(static function (ResponseInterface $response, HttpContext $ctx) use (&$seen): ResponseInterface {
+        $app->middleware->outgoing(static function (ResponseInterface $response, HttpContext $ctx) use (&$seen): ResponseInterface {
             $seen[] = $ctx->requestId;
             return $response;
         });
@@ -71,7 +71,7 @@ class RequestIdTest extends TestCase
     private function app(): App
     {
         $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
-        $app->middleware()->outgoing(RequestIdHeader::class, always: true);
+        $app->middleware->outgoing(RequestIdHeader::class, always: true);
         return $app;
     }
 }

@@ -70,7 +70,7 @@ class FinalScenarioTest extends TestCase
             ->configure(static function (Definitions $di): void {
                 $di->rebind(SessionProviderInterface::class, new MemorySessionProvider());
             });
-        $this->app->middleware()->incoming(FileServer::class, priority: -100)->incoming(PreventSensitivePathAccess::class);
+        $this->app->middleware->incoming(FileServer::class, priority: -100)->incoming(PreventSensitivePathAccess::class);
     }
 
     protected function tearDown(): void
@@ -88,7 +88,7 @@ class FinalScenarioTest extends TestCase
         $client->get('/robots.txt')->assertStatus(200);
         $wellKnown = $client->get('/.well-known/acme-challenge/token');
         $wellKnown->assertStatus(200)->assertBody('challenge-token');
-        $wellKnown->response()->getBody()->close();
+        $wellKnown->response->getBody()->close();
 
         // FR authenticated, NL anonymous, FR anonymous, NL authenticated
         $fr = TestClient::for($this->app);
@@ -113,7 +113,7 @@ class FinalScenarioTest extends TestCase
         $nlAuth->get('/fr/hello')->assertBody('fr:fr');
 
         // Sessions never cross clients
-        $this->assertNotSame($fr->cookies(), $nl->cookies());
-        $this->assertNotSame($fr->cookies(), $nlAuth->cookies());
+        $this->assertNotSame($fr->cookies, $nl->cookies);
+        $this->assertNotSame($fr->cookies, $nlAuth->cookies);
     }
 }

@@ -33,15 +33,15 @@ class CspTest extends TestCase
     public function testNonceIsStableAndUrlSafe(): void
     {
         $csp = new Csp();
-        $nonce = $csp->nonce();
+        $nonce = $csp->nonce;
 
-        $this->assertSame($nonce, $csp->nonce());
+        $this->assertSame($nonce, $csp->nonce);
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{24}$/', $nonce);
     }
 
     public function testTwoInstancesNeverShareANonce(): void
     {
-        $this->assertNotSame(new Csp()->nonce(), new Csp()->nonce());
+        $this->assertNotSame(new Csp()->nonce, new Csp()->nonce);
     }
 
     public function testTwoContextsNeverShareANonce(): void
@@ -50,8 +50,8 @@ class CspTest extends TestCase
         $second = new HttpContext(new ServerRequest('GET', '/'));
 
         $this->assertSame($first->csp, $first->csp);
-        $this->assertSame($first->csp->nonce(), $first->csp->nonce());
-        $this->assertNotSame($first->csp->nonce(), $second->csp->nonce());
+        $this->assertSame($first->csp->nonce, $first->csp->nonce);
+        $this->assertNotSame($first->csp->nonce, $second->csp->nonce);
     }
 
     public function testDispatcherExposesTheSameObject(): void
@@ -87,7 +87,7 @@ class CspTest extends TestCase
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame($ctx->csp, $renderer->csp);
-        $this->assertStringContainsString('nonce="' . $ctx->csp->nonce() . '"', (string) $response->getBody());
+        $this->assertStringContainsString('nonce="' . $ctx->csp->nonce . '"', (string) $response->getBody());
     }
 }
 
@@ -106,7 +106,7 @@ final class CapturingRenderer implements RendererInterface
         if ($csp instanceof Csp) {
             $this->csp = $csp;
 
-            return '<script nonce="' . $csp->nonce() . '">';
+            return '<script nonce="' . $csp->nonce . '">';
         }
 
         return '';

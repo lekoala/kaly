@@ -50,7 +50,7 @@ class StaticFilesPipelineTest extends TestCase
             $defs->rebind(ResponseFactoryInterface::class, Psr17Factory::class);
             $defs->rebind(StreamFactoryInterface::class, Psr17Factory::class);
         });
-        $app->middleware()->incoming(FileServer::class, priority: -100)->incoming(PreventSensitivePathAccess::class);
+        $app->middleware->incoming(FileServer::class, priority: -100)->incoming(PreventSensitivePathAccess::class);
         return $app->boot();
     }
 

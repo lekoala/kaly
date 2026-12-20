@@ -2,12 +2,21 @@
 
 ## Unreleased
 
-- **Breaking:** require PHP `^8.4` and expose the `HttpContext` state through
-  native properties: stored `request`, `profile`, `middlewares` and
-  `callbackErrors`; strict `route`, `locale` and `response` hooks; lazy
-  `auth`, `cookies`, `csp` and `requestId` hooks; and derived `clientIp`.
-  `session()`, `url()`, `urlFor()`, `has*()` and `use*()` remain methods.
-  See the [upgrade guide](UPGRADE.md) and the
+- **Breaking:** require PHP `^8.4` and expose public state through native
+  properties across the library. `HttpContext` exposes stored `request`,
+  `profile`, `middlewares` and `callbackErrors`, strict `route`, `locale` and
+  `response` hooks, lazy `auth`, `cookies`, `csp` and `requestId` hooks, and
+  derived `clientIp`; `session()`, `url()`, `urlFor()`, `has*()` and `use*()`
+  remain methods. `App` exposes `middleware` and `paths`; public value objects
+  and services expose `InputResult` fields, `ValidationResult::$violations`,
+  `Authentication::$principal`/`permissions`, `Csp::$nonce`, `Profile::$metrics`,
+  `Authorization` fields, `AuthView::$principal`, `CsrfView::$fieldName`/
+  `headerName`, `Router::$locales`/`mounts`/`defaultModule`, translator and
+  `LocaleResolver` configuration, `TestResponse::$response`,
+  `TestClient::$cookies`, `Routes::$definitions`, `Args::$positionals`,
+  `Preload::$files` and `RecordingTaskDispatcher::$tasks`. Boolean questions
+  remain `is*()`/`has*()` methods and no property shares a method name. There
+  are no aliases. See the [upgrade guide](UPGRADE.md) and the
   [property-oriented APIs note](docs/design/property-oriented-apis.md).
   CI and development tooling now use PHP 8.6 as the reference runtime while
   keeping PHP 8.4 as the compatibility floor; the public API snapshot records

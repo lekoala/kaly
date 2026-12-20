@@ -97,7 +97,7 @@ class WorkerTest extends TestCase
 
     public function testMiddlewaresAreTrackedPerRequest(): void
     {
-        $this->app->middleware()->routed(
+        $this->app->middleware->routed(
             new class implements MiddlewareInterface {
                 public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
                 {

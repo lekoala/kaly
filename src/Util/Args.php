@@ -23,6 +23,11 @@ final class Args
     private const HELP = 'help';
 
     /**
+     * @var list<string>
+     */
+    public readonly array $positionals;
+
+    /**
      * @param array<string,bool> $flags
      * @param array<string,?string> $values
      * @param list<string> $positionals
@@ -33,13 +38,15 @@ final class Args
     private function __construct(
         private readonly array $flags,
         private readonly array $values,
-        private readonly array $positionals,
+        array $positionals,
         private readonly array $flagDescriptions,
         private readonly array $valueDescriptions,
         private readonly array $positionalDescriptions,
         private readonly string $description,
         private readonly string $script,
-    ) {}
+    ) {
+        $this->positionals = $positionals;
+    }
 
     /**
      * Flags, values and positionals accept a list of names or a map of
@@ -274,14 +281,6 @@ final class Args
             }
         }
         return $this->positionals[$index];
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function positionals(): array
-    {
-        return $this->positionals;
     }
 
     /**

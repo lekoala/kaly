@@ -44,7 +44,7 @@ class ModuleConventionTest extends TestCase
         $this->assertInstanceOf(Router::class, $router);
         $this->assertSame(
             ['*' => ['lang-module' => 'lang-module', 'mapped-module' => 'mapped-module', 'test-module' => 'test-module']],
-            $router->getMounts(),
+            $router->mounts,
         );
     }
 

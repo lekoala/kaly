@@ -32,7 +32,7 @@ class AlwaysOutgoingTest extends TestCase
 
     private function finalize(App $app, \Closure $finalize): void
     {
-        $app->middleware()->outgoing($finalize, always: true);
+        $app->middleware->outgoing($finalize, always: true);
     }
 
     public function testAlwaysRunsOnHappyPath(): void

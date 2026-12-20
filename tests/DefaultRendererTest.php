@@ -330,7 +330,7 @@ final class DefaultRendererTest extends TestCase
 
         $app->boot();
 
-        $this->assertSame($app->paths(), $app->modules()[0]->paths());
+        $this->assertSame($app->paths, $app->modules()[0]->paths());
         $this->assertSame(Fs::join($this->base, 'data', 'blog.sqlite'), file_get_contents($this->base . '/temp/database-path.txt'));
     }
 

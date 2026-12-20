@@ -55,7 +55,7 @@ final readonly class RouteLocale implements MiddlewareInterface
         }
 
         $locale = strtolower($value);
-        $allowed = $this->resolver->getAllowedLocales();
+        $allowed = $this->resolver->allowedLocales;
 
         if (!Locale::isValid($locale) || $allowed !== [] && !in_array($locale, $allowed, true)) {
             throw new NotFoundException("Unsupported locale '{$value}'");

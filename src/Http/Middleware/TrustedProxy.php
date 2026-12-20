@@ -25,7 +25,7 @@ use Psr\Http\Server\RequestHandlerInterface;
  * application cookies derive Secure from the restored scheme.
  *
  * ```php
- * $app->middleware()->incoming(TrustedProxy::class);
+ * $app->middleware->incoming(TrustedProxy::class);
  * $definitions->factory(TrustedProxy::class, static fn(): TrustedProxy => new TrustedProxy(['10.0.0.0/8']));
  * ```
  */

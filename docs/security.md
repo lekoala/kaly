@@ -77,7 +77,7 @@ outgoing middleware:
 use Kaly\Core\HttpContext;
 use Psr\Http\Message\ResponseInterface;
 
-$app->middleware()->outgoing(
+$app->middleware->outgoing(
     static fn(ResponseInterface $response, HttpContext $ctx): ResponseInterface =>
         $response->withHeader('Cache-Control', 'no-store'),
     when: static fn(ResponseInterface $response, HttpContext $ctx): bool =>
@@ -113,7 +113,7 @@ shared value — one lazily generated nonce per response, owned by the
 `HttpContext` so templates and the outgoing header cannot disagree:
 
 ```php
-$nonce = $ctx->csp->nonce(); // stable for the whole cycle
+$nonce = $ctx->csp->nonce; // stable for the whole cycle
 ```
 
 Nothing is generated until first use, and two cycles never share a nonce.
@@ -137,12 +137,12 @@ reads the response rather than the route:
 use Kaly\Http\ContentType;
 use Kaly\Http\MediaType;
 
-$app->middleware()->outgoing(
+$app->middleware->outgoing(
     static function (
         ResponseInterface $response,
         HttpContext $ctx,
     ): ResponseInterface {
-        $nonce = $ctx->csp->nonce();
+        $nonce = $ctx->csp->nonce;
 
         return $response->withHeader('Content-Security-Policy', implode('; ', [
             "default-src 'self'",
@@ -318,7 +318,7 @@ the peer (`REMOTE_ADDR`) is one of the configured proxies:
 use Kaly\Http\Middleware\TrustedProxy;
 
 $definitions->factory(TrustedProxy::class, static fn(): TrustedProxy => new TrustedProxy(['10.0.0.0/8', 'fd00::/8']));
-$app->middleware()->incoming(TrustedProxy::class, priority: -100);
+$app->middleware->incoming(TrustedProxy::class, priority: -100);
 ```
 
 The proxy must overwrite these headers instead of appending to what the

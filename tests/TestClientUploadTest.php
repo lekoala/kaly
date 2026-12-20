@@ -29,7 +29,7 @@ class TestClientUploadTest extends TestCase
     {
         $this->probe = new UploadProbeMiddleware();
         $app = App::create(__DIR__)->routing(TrailingSlash::Add, true);
-        $app->middleware()->incoming($this->probe);
+        $app->middleware->incoming($this->probe);
         $this->client = TestClient::for($app->boot());
     }
 
@@ -84,7 +84,7 @@ class TestClientUploadTest extends TestCase
     public function testUploadsAreSentAsMultipartFormsForMethodOverride(): void
     {
         $app = App::create(__DIR__)->routing(TrailingSlash::Add, true);
-        $app->middleware()->incoming(new MethodOverrideMiddleware())->incoming($this->probe);
+        $app->middleware->incoming(new MethodOverrideMiddleware())->incoming($this->probe);
         $client = TestClient::for($app->boot());
         $files = ['image' => new UploadedFile(Stream::create('photo'), 5, UPLOAD_ERR_OK)];
 

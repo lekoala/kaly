@@ -156,6 +156,24 @@ class PublicApiSnapshotTest extends TestCase
         $this->assertStringContainsString('public function greet(?string $name = null): string', $after);
     }
 
+    public function testRealPublicHookedPropertiesAreVirtual(): void
+    {
+        $symbols = PublicApiSnapshot::collect(dirname(__DIR__, 2) . '/src');
+        foreach ($symbols as $class => $symbol) {
+            $implementation = $symbol['propertyImplementation'] ?? [];
+            if (!is_array($implementation)) {
+                continue;
+            }
+            foreach ($implementation as $property => $shape) {
+                $this->assertStringNotContainsString(
+                    'stored; hooks:',
+                    is_string($shape) ? $shape : '',
+                    "{$class}::\${$property} hooks its own storage instead of a dedicated internal field",
+                );
+            }
+        }
+    }
+
     public function testContractualPhpDocIsCapturedWithoutDescriptions(): void
     {
         $symbols = PublicApiSnapshot::collect(self::FIXTURES . '/Source');

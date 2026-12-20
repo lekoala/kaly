@@ -76,8 +76,8 @@ final class RegistrationController extends AbstractController
                 $this->fields->password(name: 'password', label: 'Password', required: true),
             ])
             ->withState(FormState::from(
-                values: $result->values(),
-                errors: formErrors($result->validation(), $violations),
+                values: $result->values,
+                errors: formErrors($result->validation, $violations),
             ));
 
         return new View('registration/edit', ['form' => $form]);
@@ -110,7 +110,7 @@ use Kaly\Validation\Violation;
 function formErrors(ValidationResult $result, ViolationMessageResolver $violations): array
 {
     $errors = [];
-    foreach ($result->violations() as $violation) {
+    foreach ($result->violations as $violation) {
         $errors[] = new FormError(
             message: $violations->resolve($violation),
             field: $violation->field,

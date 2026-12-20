@@ -51,7 +51,7 @@ class ArgsTest extends TestCase
     {
         $args = self::parse(['a.zip', '--format', 'csv', 'b.zip', '--dry-run'], ['first' => 'First archive', 'second' => 'Second archive']);
 
-        $this->assertSame(['a.zip', 'b.zip'], $args->positionals());
+        $this->assertSame(['a.zip', 'b.zip'], $args->positionals);
         $this->assertSame('a.zip', $args->positional('first'));
         $this->assertSame('b.zip', $args->positional('second'));
         $this->assertSame('csv', $args->value('format'));
@@ -64,7 +64,7 @@ class ArgsTest extends TestCase
 
         $this->assertTrue($args->flag('dry-run'));
         $this->assertFalse($args->flag('force'));
-        $this->assertSame(['--force', '-x', 'file'], $args->positionals());
+        $this->assertSame(['--force', '-x', 'file'], $args->positionals);
     }
 
     public function testSingleDashIsPositional(): void
@@ -76,8 +76,8 @@ class ArgsTest extends TestCase
 
     public function testScriptNameIsNotAnArgument(): void
     {
-        $this->assertSame([], Args::parse(['bin/import.php'])->positionals());
-        $this->assertSame([], Args::parse([])->positionals());
+        $this->assertSame([], Args::parse(['bin/import.php'])->positionals);
+        $this->assertSame([], Args::parse([])->positionals);
     }
 
     /**

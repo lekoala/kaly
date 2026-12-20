@@ -47,7 +47,7 @@ final class LocalizedExceptionHandler implements ExceptionHandlerInterface
             $i18n = new LocalizedTranslator($this->translator, $locale);
             if ($exception instanceof InputException || $exception instanceof ValidationException) {
                 $validation = $this->translated($exception, $i18n);
-                $body = $validation->violations()[0]->fallback;
+                $body = $validation->violations[0]->fallback;
             } elseif ($exception instanceof Translatable) {
                 $body = $exception->translate($i18n);
             }
@@ -59,7 +59,7 @@ final class LocalizedExceptionHandler implements ExceptionHandlerInterface
     {
         $resolve = new ViolationMessageResolver($i18n);
         $violations = [];
-        foreach ($exception->validation()->violations() as $violation) {
+        foreach ($exception->validation()->violations as $violation) {
             $violations[] = new Violation(
                 $violation->field,
                 $violation->code,

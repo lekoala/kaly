@@ -60,7 +60,27 @@ class AppTest extends TestCase
     {
         $app = App::create(__DIR__)->routing(TrailingSlash::Add, true)->boot();
 
-        $this->assertSame($app->paths(), $app->container()->get(Paths::class));
+        $this->assertSame($app->paths, $app->container()->get(Paths::class));
+    }
+
+    public function testAppPropertiesDoNotShareNamesWithMethods(): void
+    {
+        $class = new \ReflectionClass(App::class);
+        $properties = array_map(
+            static fn(\ReflectionProperty $property): string => $property->getName(),
+            $class->getProperties(\ReflectionProperty::IS_PUBLIC),
+        );
+        $methods = array_map(
+            static fn(\ReflectionMethod $method): string => $method->getName(),
+            $class->getMethods(\ReflectionMethod::IS_PUBLIC),
+        );
+
+        $this->assertSame([], array_intersect($properties, $methods));
+        $this->assertContains('paths', $properties);
+        $this->assertContains('middleware', $properties);
+        $this->assertNotContains('debug', $properties);
+        $this->assertNotContains('locales', $properties);
+        $this->assertNotContains('booted', $properties);
     }
 
     public function testTheResponseEmitterIsSwappable(): void
@@ -94,7 +114,7 @@ class AppTest extends TestCase
         $app = App::create(__DIR__ . '/data/apps/logs')->boot();
 
         $this->assertInstanceOf(FileLogger::class, $app->container()->get(App::DEBUG_LOGGER));
-        $this->assertDirectoryExists($app->paths()->logs());
+        $this->assertDirectoryExists($app->paths->logs());
     }
 
     public function testHandleBootsTheAppWhenNeeded(): void
@@ -228,7 +248,7 @@ class AppTest extends TestCase
 
         $translator = $app->container()->get(TranslatorInterface::class);
         $this->assertInstanceOf(Translator::class, $translator);
-        $this->assertSame('fr', $translator->getDefaultLocale());
+        $this->assertSame('fr', $translator->defaultLocale);
         $this->assertSame(1, $fired);
     }
 
@@ -291,7 +311,7 @@ class AppTest extends TestCase
         $this->assertInstanceOf(Router::class, $router);
 
         // first one is the fallback locale
-        $this->assertEquals(['en', 'fr'], $router->getLocales());
+        $this->assertEquals(['en', 'fr'], $router->locales);
 
         // The controller runs with the locale applied before dispatch
         $request = HttpFactory::createRequestFromGlobals();
@@ -498,7 +518,7 @@ class AppTest extends TestCase
     {
         $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $errors = 0;
-        $app->middleware()->incoming(new class implements \Psr\Http\Server\MiddlewareInterface {
+        $app->middleware->incoming(new class implements \Psr\Http\Server\MiddlewareInterface {
             public function process(
                 \Psr\Http\Message\ServerRequestInterface $request,
                 \Psr\Http\Server\RequestHandlerInterface $handler,
@@ -539,7 +559,7 @@ class AppTest extends TestCase
         $request = HttpFactory::createRequestFromGlobals();
         $request = $request->withUri(new Uri('/test-module/index/middleware/'));
         $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
-        $app->middleware()->incoming($middlewareInst);
+        $app->middleware->incoming($middlewareInst);
         $response = $app->handle($request);
         $body = (string) $response->getBody();
         $this->assertEquals($middlewareInst->getValue(), $body);
@@ -559,7 +579,7 @@ class AppTest extends TestCase
         $routedRoute = null;
 
         $app
-            ->middleware()
+            ->middleware
             ->incoming(new ContextProbeMiddleware(function (HttpContext $ctx) use (&$incomingRouted): void {
                 $incomingRouted = $ctx->hasRoute();
             }))
@@ -583,7 +603,7 @@ class AppTest extends TestCase
 
         $executed = [];
         $app
-            ->middleware()
+            ->middleware
             ->routed(new TestMiddleware())
             ->incoming(new ContextProbeMiddleware(static function (): void {}))
             // Never entered, so it must not show up in the context
@@ -612,7 +632,7 @@ class AppTest extends TestCase
         $app->debug(true);
 
         // if condition returns true, it means execute
-        $app->middleware()->incoming($middlewareInst, when: static function () use (&$flag): bool {
+        $app->middleware->incoming($middlewareInst, when: static function () use (&$flag): bool {
             return $flag;
         });
 

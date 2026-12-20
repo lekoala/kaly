@@ -67,7 +67,7 @@ final class ErrorViewTest extends TestCase
     {
         $view = $this->errorView();
         $app = $this->app($view);
-        $app->middleware()->incoming(new class implements MiddlewareInterface {
+        $app->middleware->incoming(new class implements MiddlewareInterface {
             public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
             {
                 throw new RuntimeException('private failure');
@@ -83,7 +83,7 @@ final class ErrorViewTest extends TestCase
     {
         $view = $this->errorView();
         $app = $this->app($view);
-        $app->middleware()->incoming(new class implements MiddlewareInterface {
+        $app->middleware->incoming(new class implements MiddlewareInterface {
             public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
             {
                 throw new TooManyRequestsException(30);

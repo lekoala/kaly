@@ -123,7 +123,7 @@ $definitions->instance(
     new Profiler($storage, DriverFactory::detect(), 'My app'),
 );
 
-$app->middleware()->incoming(ProfilerMiddleware::class);
+$app->middleware->incoming(ProfilerMiddleware::class);
 ```
 
 ### Excimer through Trap

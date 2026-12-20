@@ -61,8 +61,8 @@ final class ShopController extends AbstractController
 
         if (!$result->isValid()) {
             return new View('shop/checkout', [
-                'values' => $result->values(),
-                'errors' => $result->validation(),
+                'values' => $result->values,
+                'errors' => $result->validation,
             ], status: $result->status());
         }
 
