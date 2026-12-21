@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Kaly\Core\Middleware\Runner;
 use Nyholm\Psr7\Response;
 use Nyholm\Psr7\ServerRequest;
 use Psr\Http\Message\ResponseInterface;
@@ -83,11 +82,86 @@ class AppHandler implements MiddlewareInterface
     }
 }
 
+/**
+ * A minimal standalone PSR-15 stack for the demo: applications let Kaly's
+ * App and Registry compose their middleware, this script shows the protocol
+ * without depending on framework pipeline internals.
+ */
+final class DemoMiddlewareStack implements RequestHandlerInterface
+{
+    /**
+     * @var list<MiddlewareInterface>
+     */
+    private array $middlewares = [];
+
+    private readonly RequestHandlerInterface $finalHandler;
+
+    public function __construct(RequestHandlerInterface|MiddlewareInterface $finalHandler)
+    {
+        $this->finalHandler = $finalHandler instanceof RequestHandlerInterface
+            ? $finalHandler
+            : new class($finalHandler) implements RequestHandlerInterface {
+                public function __construct(
+                    private readonly MiddlewareInterface $middleware,
+                ) {}
+
+                public function handle(ServerRequestInterface $request): ResponseInterface
+                {
+                    return $this->middleware->process($request, new class implements RequestHandlerInterface {
+                        public function handle(ServerRequestInterface $request): ResponseInterface
+                        {
+                            throw new LogicException('The final middleware cannot continue the stack');
+                        }
+                    });
+                }
+            };
+    }
+
+    public function add(MiddlewareInterface $middleware): self
+    {
+        $this->middlewares[] = $middleware;
+        return $this;
+    }
+
+    public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->dispatch(0, $request);
+    }
+
+    private function dispatch(int $index, ServerRequestInterface $request): ResponseInterface
+    {
+        if (!isset($this->middlewares[$index])) {
+            return $this->finalHandler->handle($request);
+        }
+
+        $middleware = $this->middlewares[$index];
+        $next = new class(
+            fn(ServerRequestInterface $nextRequest): ResponseInterface => $this->dispatch($index + 1, $nextRequest),
+        ) implements RequestHandlerInterface {
+            /**
+             * @param Closure(ServerRequestInterface): ResponseInterface $next
+             */
+            public function __construct(
+                private readonly Closure $next,
+            ) {}
+
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                return ($this->next)($request);
+            }
+        };
+
+        return $middleware->process($request, $next);
+    }
+}
+
 // --- Putting it all together (The new, clean way) ---
 
 echo '<h2>Test Case: Successful Run</h2>';
 
-$runner = new Runner(new AppHandler())->add(new AddTimestampMiddleware())->add(new SimplePsr15Logger())->add(new StandardAuthMiddleware());
+$runner = new DemoMiddlewareStack(new AppHandler())->add(new AddTimestampMiddleware())->add(new SimplePsr15Logger())->add(
+    new StandardAuthMiddleware(),
+);
 
 $request = new ServerRequest('GET', '/welcome?name=Final', ['X-Api-Key' => '12345']);
 $response = $runner->handle($request);
@@ -198,7 +272,7 @@ $responseBody = $psr17Factory->createStream('Hello world');
 $response = $psr17Factory->createResponse(200)->withBody($responseBody);
 
 $regularHandler = new RegularHandler();
-$stack = new Runner($regularHandler);
+$stack = new DemoMiddlewareStack($regularHandler);
 $stack->add($middleware1);
 $stack->add($middleware2);
 
@@ -213,7 +287,7 @@ echo 'Body: ' . $stackResponse->getBody();
 echo '<hr/>';
 
 $handler = new ThrowingHandler();
-$stack = new Runner($handler);
+$stack = new DemoMiddlewareStack($handler);
 $stack->add($middleware1);
 $stack->add($middleware2);
 
@@ -221,8 +295,8 @@ echo '<pre>';
 try {
     $stack->handle($serverRequest);
 } catch (Throwable $e) {
-    // Runner does not catch for you: the exception bubbles out of
-    // the stack, and the kernel turns it into an error response in an app
+    // The stack does not catch for you: the exception bubbles out of
+    // the middleware chain, and the kernel turns it into an error response in an app
     echo '<b>Exception escaped the stack:</b> ' . get_class($e) . '<br>';
     echo $e->getMessage() . '<br>';
 }
