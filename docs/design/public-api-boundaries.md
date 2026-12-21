@@ -83,7 +83,9 @@ explain the cycle or rendering, but applications use `App`, `Registry`,
 
 The default error and debug page renderers are internal too: `ViewErrorPage`
 and `DebugPage`. Applications extend error rendering through `ErrorPageInterface`,
-`ErrorViewInterface` and `DebugPageInterface`.
+`ErrorViewInterface` and `DebugPageInterface`. The default `NullAssets`
+fallback is internal; bind an `AssetsInterface` implementation to provide asset
+urls.
 
 ### HTTP context and cycle
 
@@ -137,7 +139,9 @@ time:
 - `SetCookieHeader`, `CookieSessionInterface` and `SessionCookie`, because
   custom cookie builders and session providers share their transport rules;
 - `HttpPath`, `PublicFilePolicy` and `SensitivePathPolicy`, because custom
-  serving or guard middleware can apply the same fail-closed policies.
+  serving or guard middleware can apply the same fail-closed policies;
+- `AssetView`, `AuthView`, `CsrfView` and `UrlView`, because they are the typed
+  render capabilities exposed as template variables to renderers and templates.
 
 `ResponseEmitterInterface` is also the SAPI integration contract and should
 remain public even when most applications use the default runner.
@@ -162,16 +166,6 @@ surface, but it did not remove the need for that review.
 
 ## Open pre-1.0 boundary questions
 
-These review candidates remain unresolved. They are not instructions to change
-the API by themselves; each decision needs a demonstrated application need or a
-witness migration.
-
-| Symbol or group | Question |
-|---|---|
-| `RouteDefinition::paths()` and `pathFor()` | Are these resolver introspection methods rather than declaration DSL? |
-| `AssetView`, `AuthView`, `CsrfView`, `UrlView` | Are they the contract offered to custom renderers, or implementation objects behind `$shared`? |
-| `NullAssets` | Is the null strategy a supported bindable implementation or only a framework default detail? |
-
-Keeping these questions explicit is preferable to treating accidental PHP
-visibility as a promise. When one is answered, the snapshot, documentation and
-upgrade notes must change together.
+None at this time. A new candidate needs a demonstrated application need or a
+witness migration before it changes tier, with the snapshot, documentation and
+upgrade notes updated together.

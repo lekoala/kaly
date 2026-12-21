@@ -77,18 +77,6 @@
             "process": "public function process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
         }
     },
-    "Kaly\\Asset\\NullAssets": {
-        "kind": "class",
-        "modifiers": [
-            "final"
-        ],
-        "implements": [
-            "Kaly\\Asset\\AssetsInterface"
-        ],
-        "methods": {
-            "url": "public function url(string $asset): string"
-        }
-    },
     "Kaly\\Auth\\AuthView": {
         "kind": "class",
         "modifiers": [
@@ -1651,8 +1639,6 @@
             "defaults": "public function defaults(array $defaults): Kaly\\Router\\RouteDefinition // @param array<string,mixed> $defaults",
             "middleware": "public function middleware(string ...$middlewares): Kaly\\Router\\RouteDefinition",
             "name": "public function name(string $name): Kaly\\Router\\RouteDefinition",
-            "pathFor": "public function pathFor(?string $locale): string",
-            "paths": "public function paths(): array // @return array<string,string>",
             "priority": "public function priority(int $priority): Kaly\\Router\\RouteDefinition",
             "where": "public function where(string $param, string $regex): Kaly\\Router\\RouteDefinition",
             "wheres": "public function wheres(array $requirements): Kaly\\Router\\RouteDefinition // @param array<string,string> $requirements"
