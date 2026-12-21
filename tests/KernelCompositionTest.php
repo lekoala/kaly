@@ -62,9 +62,16 @@ class KernelCompositionTest extends TestCase
     private function handler(Closure $produce): RequestHandlerInterface
     {
         return new class($produce) implements RequestHandlerInterface {
-            public function __construct(
-                private readonly Closure $produce,
-            ) {}
+            /** @var Closure(ServerRequestInterface): ResponseInterface */
+            private readonly Closure $produce;
+
+            /**
+             * @param Closure(ServerRequestInterface): ResponseInterface $produce
+             */
+            public function __construct(Closure $produce)
+            {
+                $this->produce = $produce;
+            }
 
             public function handle(ServerRequestInterface $request): ResponseInterface
             {
