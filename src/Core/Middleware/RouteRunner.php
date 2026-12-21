@@ -40,7 +40,7 @@ final class RouteRunner implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $middlewares = HttpContext::from($request)->route()->middlewares;
+        $middlewares = HttpContext::from($request)->route->middlewares;
         if ($middlewares === []) {
             return $this->handler->handle($request);
         }

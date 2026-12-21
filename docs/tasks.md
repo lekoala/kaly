@@ -136,7 +136,7 @@ $useCase = new PublishDocument($tasks);
 
 $useCase->publish('doc-123');
 
-$this->assertEquals([new GeneratePdf('doc-123')], $tasks->tasks());
+$this->assertEquals([new GeneratePdf('doc-123')], $tasks->tasks);
 ```
 
 `runAll()` runs eligible tasks in dispatch order until none is due, including

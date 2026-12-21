@@ -66,7 +66,7 @@ class TaskTest extends TestCase
     {
         $generator = new TaskTestPdfGenerator();
 
-        (new TaskTestGeneratePdf('doc-1'))($generator);
+        new TaskTestGeneratePdf('doc-1')($generator);
 
         $this->assertSame(['doc-1'], $generator->generated);
     }
@@ -128,7 +128,7 @@ class TaskTest extends TestCase
         $clock = new FrozenClock(new DateTimeImmutable('2026-10-26T10:00:00.123456Z'));
         $generator = new TaskTestPdfGenerator();
         $tasks = new RecordingTaskDispatcher($clock);
-        $dispatcher = (new Container(Definitions::create()->instance(ScheduledTaskDispatcher::class, $tasks)))->get(
+        $dispatcher = new Container(Definitions::create()->instance(ScheduledTaskDispatcher::class, $tasks))->get(
             ScheduledTaskDispatcher::class,
         );
         $future = new TaskTestGeneratePdf('future');
@@ -140,12 +140,12 @@ class TaskTest extends TestCase
 
         $tasks->runAll($injector);
         $this->assertSame(['past', 'now', 'immediate'], $generator->generated);
-        $this->assertSame([$future], $tasks->tasks());
+        $this->assertSame([$future], $tasks->tasks);
 
         $clock->modify('+1 microsecond');
         $tasks->runAll($injector);
         $this->assertSame(['past', 'now', 'immediate', 'future'], $generator->generated);
-        $this->assertSame([], $tasks->tasks());
+        $this->assertSame([], $tasks->tasks);
     }
 
     public function testRecordingDispatcherRecordsWithoutRunning(): void
@@ -157,7 +157,7 @@ class TaskTest extends TestCase
         $tasks->dispatch($first);
         $tasks->dispatch($second);
 
-        $this->assertSame([$first, $second], $tasks->tasks());
+        $this->assertSame([$first, $second], $tasks->tasks);
     }
 
     public function testRecordingDispatcherRejectsNonInvocableTasks(): void
@@ -179,7 +179,7 @@ class TaskTest extends TestCase
         $tasks->runAll(new Injector(new Container(Definitions::create()->instance(TaskTestPdfGenerator::class, $generator))));
 
         $this->assertSame(['doc-1', 'doc-2'], $generator->generated);
-        $this->assertSame([], $tasks->tasks());
+        $this->assertSame([], $tasks->tasks);
     }
 
     public function testRunAllRunsTasksDispatchedByRunningTasks(): void
@@ -197,7 +197,7 @@ class TaskTest extends TestCase
         $tasks->runAll($injector);
 
         $this->assertSame(['doc-1', 'doc-2', 'doc-1-archive'], $generator->generated);
-        $this->assertSame([], $tasks->tasks());
+        $this->assertSame([], $tasks->tasks);
     }
 
     public function testRunAllStopsOnFailureAndKeepsFollowingTasks(): void
@@ -216,6 +216,6 @@ class TaskTest extends TestCase
         }
 
         $this->assertSame([], $generator->generated);
-        $this->assertSame([$following], $tasks->tasks());
+        $this->assertSame([$following], $tasks->tasks);
     }
 }

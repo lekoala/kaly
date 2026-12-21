@@ -28,7 +28,7 @@ abstract class ApplicationController extends AbstractController
 
     protected function actorId(): UserId
     {
-        $auth = $this->ctx()->auth();
+        $auth = $this->ctx()->auth;
         if (!$auth->isAuthenticated()) {
             throw AccessDeniedException::unauthenticated();
         }

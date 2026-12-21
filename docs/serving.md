@@ -25,7 +25,7 @@ use Kaly\Http\Middleware\PreventSensitivePathAccess;
 $app = require dirname(__DIR__) . '/bootstrap.php';
 
 if (PHP_SAPI === 'cli-server') {
-    $app->middleware()
+    $app->middleware
         ->incoming(FileServer::class, priority: -100)
         ->incoming(PreventSensitivePathAccess::class);
 }
@@ -58,7 +58,7 @@ directly in debug mode through `Kaly\Asset\Middleware\AssetServer` on
 
 ```php
 if ($app->isDebug()) {
-    $app->middleware()->incoming(AssetServer::class);
+    $app->middleware->incoming(AssetServer::class);
 }
 ```
 

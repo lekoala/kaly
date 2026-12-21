@@ -24,8 +24,12 @@ Controllers are created per request and may receive `ServerRequestInterface` or
 
 Retrieve the context through constructor injection, `HttpContext::from()` or
 `tryFrom()`; do not create or attach the pipeline context manually. Reading
-established state is the default, with `useLocale()` and `useSession()` as the
-legitimate application-side mutations.
+established state is the default (`$ctx->request`, `$ctx->route`, `$ctx->locale`,
+`$ctx->auth`, `$ctx->cookies`, `$ctx->requestId`, `$ctx->profile`), with
+`useLocale()`, `useSession()` and `session()` remaining methods for
+application-side mutations and lifecycle operations. Do not write context
+properties or use `isset()` on strict properties as an availability probe: use
+`hasRoute()`, `hasLocale()` and `hasResponse()`.
 
 Do not assume arbitrary services receive request-context injection.
 

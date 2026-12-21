@@ -131,7 +131,7 @@ class FeedbackTest extends TestCase
         $translatable = new class() implements Translatable {
             public function translate(LocalizedTranslator $i18n): string
             {
-                return 'custom:' . $i18n->locale();
+                return 'custom:' . $i18n->locale;
             }
         };
         $message = Message::info($translatable);
@@ -140,7 +140,7 @@ class FeedbackTest extends TestCase
         $this->assertFalse($message->isPortable());
 
         $this->expectException(Ex::class);
-        (new Flash())->add(new ArraySession(), $message);
+        new Flash()->add(new ArraySession(), $message);
     }
 
     public function testCustomTranslatableCanBeExplicitlyMaterializedBeforeStorage(): void
@@ -148,7 +148,7 @@ class FeedbackTest extends TestCase
         $translatable = new class() implements Translatable {
             public function translate(LocalizedTranslator $i18n): string
             {
-                return 'custom:' . $i18n->locale();
+                return 'custom:' . $i18n->locale;
             }
         };
         $session = new ArraySession();
@@ -210,7 +210,7 @@ class FeedbackTest extends TestCase
 
         $this->assertFalse($message->isPortable());
         $this->expectException(Ex::class);
-        (new Flash())->add(new ArraySession(), $message);
+        new Flash()->add(new ArraySession(), $message);
     }
 
     public function testArrayParametersAreNotPortable(): void
@@ -256,7 +256,7 @@ class FeedbackTest extends TestCase
             ['type' => 'unknown', 'kind' => 'literal', 'text' => 'x'],
         ]);
 
-        $messages = (new Flash())->consume($session);
+        $messages = new Flash()->consume($session);
 
         $this->assertCount(1, $messages);
         $this->assertSame('Valid', $messages[0]->translate(new LocalizedTranslator($this->translator(), 'en')));
@@ -298,10 +298,10 @@ class FeedbackTest extends TestCase
     {
         $session = new ArraySession();
 
-        $this->assertSame([], (new Flash())->consume($session));
+        $this->assertSame([], new Flash()->consume($session));
         $this->assertFalse($session->isActive());
 
-        (new Flash())->add($session, Message::success('Saved'));
+        new Flash()->add($session, Message::success('Saved'));
         $this->assertTrue($session->isActive());
     }
 

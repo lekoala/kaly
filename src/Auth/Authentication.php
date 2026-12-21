@@ -16,9 +16,19 @@ use LogicException;
  */
 final class Authentication
 {
-    private ?object $principal = null;
+    private ?object $resolvedPrincipal = null;
 
-    private PermissionSet $permissions;
+    /**
+     * The capabilities attached to the current identity.
+     */
+    public private(set) PermissionSet $permissions;
+
+    /**
+     * The authenticated principal, or an exception when anonymous.
+     */
+    public object $principal {
+        get => $this->resolvedPrincipal ?? throw new LogicException('The request is not authenticated');
+    }
 
     public function __construct()
     {
@@ -27,12 +37,7 @@ final class Authentication
 
     public function isAuthenticated(): bool
     {
-        return $this->principal !== null;
-    }
-
-    public function principal(): object
-    {
-        return $this->principal ?? throw new LogicException('The request is not authenticated');
+        return $this->resolvedPrincipal !== null;
     }
 
     /**
@@ -42,7 +47,7 @@ final class Authentication
      */
     public function principalAs(string $class): object
     {
-        $principal = $this->principal();
+        $principal = $this->principal;
 
         if (!$principal instanceof $class) {
             throw new LogicException("Authenticated principal is not an instance of {$class}");
@@ -62,7 +67,7 @@ final class Authentication
     public function authenticate(object $principal, iterable $permissions = []): void
     {
         $set = $permissions instanceof PermissionSet ? $permissions : new PermissionSet($permissions);
-        $this->principal = $principal;
+        $this->resolvedPrincipal = $principal;
         $this->permissions = $set;
     }
 
@@ -71,14 +76,9 @@ final class Authentication
         return $this->isAuthenticated() && $this->permissions->allows($permission);
     }
 
-    public function permissions(): PermissionSet
-    {
-        return $this->permissions;
-    }
-
     public function clear(): void
     {
-        $this->principal = null;
+        $this->resolvedPrincipal = null;
         $this->permissions = new PermissionSet();
     }
 }

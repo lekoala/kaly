@@ -93,11 +93,24 @@ concrete consumers, but this boundary is stricter because unauthorized
 intermediate branches are not part of the design either. `useLocale()` and
 `useSession()` remain application operations.
 
+The PHP 8.4 experiment exposes the context state through native properties:
+stored state, strict `get` hooks for invariants, lazy `get` hooks for per-cycle
+resources, and explicit methods for operations (`session()`, `url()`, `urlFor()`,
+availability probes and mutations). See [Http context](http-context.md) and the
+[property-oriented APIs note](property-oriented-apis.md).
+
 ### Paths and filesystem effects
 
 `Paths` builds paths; `Fs` performs filesystem effects. `Paths::base()` is the
 single base-path contract, and creating a directory is explicit through
 `Fs::ensureDir()` rather than hidden in a path helper.
+
+## Unreleased PHP baseline and context experiment
+
+Kaly now has a PHP 8.4 minimum compatibility floor and treats PHP 8.6 as its
+reference runtime. The `HttpContext` migration to native properties and hooks
+is the first application of the convention; other packages and automated style
+rules are intentionally out of scope until the experiment is reviewed.
 
 ## Confirmed application contracts
 

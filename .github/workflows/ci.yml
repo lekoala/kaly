@@ -26,7 +26,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.5"
+          php-version: "8.6"
           ini-values: zend.assertions=1
           extensions: zip
           coverage: none
@@ -83,7 +83,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ["8.3", "8.4", "8.5", "8.6"]
+        php: ["8.4", "8.5", "8.6"]
 
     steps:
       - name: Checkout
@@ -131,7 +131,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.3"
+          php-version: "8.4"
           extensions: zip
           coverage: none
           tools: composer:v2
@@ -167,7 +167,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.3"
+          php-version: "8.4"
           extensions: zip
           coverage: none
           tools: composer:v2
@@ -200,7 +200,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.3"
+          php-version: "8.4"
           ini-values: zend.assertions=1
           extensions: zip
           coverage: none
@@ -236,7 +236,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.4"
+          php-version: "8.6"
           ini-values: zend.assertions=1
           extensions: zip
           coverage: pcov
@@ -280,7 +280,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.5"
+          php-version: "8.6"
           coverage: none
           tools: composer:v2
 
@@ -306,7 +306,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.5"
+          php-version: "8.6"
           coverage: none
           tools: composer:v2
 

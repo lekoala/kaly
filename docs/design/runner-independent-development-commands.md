@@ -38,7 +38,7 @@ verified locally with `COMPOSER_BIN_COMPAT=full` (`vendor/bin/phpunit.bat`),
 but executing that proxy on native Windows remains part of the environment
 evaluation. Direct invocations use the `php` executable selected by `PATH`;
 when an explicit interpreter is needed, call it directly, for example
-`php8.4 vendor/bin/phpunit`.
+`php8.6 vendor/bin/phpunit`.
 
 ## Measured overhead
 

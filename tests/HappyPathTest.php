@@ -33,29 +33,26 @@ class HappyPathTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $this->app = new App(__DIR__)->routing(TrailingSlash::Add, true);
 
-        $this->app
-            ->middleware()
-            ->incoming(new class implements MiddlewareInterface {
+        $this->app->middleware->incoming(new class implements MiddlewareInterface {
+            public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
+            {
+                $forwarded = $request->withAttribute('request-id', 'rid-1');
+                $response = $handler->handle($forwarded);
+                $requestId = $forwarded->getAttribute('request-id');
+                return $response->withHeader('X-Request-Id', is_string($requestId) ? $requestId : '');
+            }
+        })->routed(
+            new class implements MiddlewareInterface {
                 public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
                 {
-                    $forwarded = $request->withAttribute('request-id', 'rid-1');
-                    $response = $handler->handle($forwarded);
-                    $requestId = $forwarded->getAttribute('request-id');
-                    return $response->withHeader('X-Request-Id', is_string($requestId) ? $requestId : '');
+                    $response = $handler->handle($request);
+                    return $response->withHeader('X-Module', 'yes');
                 }
-            })
-            ->routed(
-                new class implements MiddlewareInterface {
-                    public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
-                    {
-                        $response = $handler->handle($request);
-                        return $response->withHeader('X-Module', 'yes');
-                    }
-                },
-                when: static fn(HttpContext $ctx): bool => $ctx->route()->module === 'TestModule',
-            );
+            },
+            when: static fn(HttpContext $ctx): bool => $ctx->route->module === 'TestModule',
+        );
     }
 
     protected function tearDown(): void

@@ -33,7 +33,7 @@ final class ContextualAccessHttpTest extends TestCase
         $this->app = App::create(__DIR__ . '/contextual-access-app')
             ->routing(TrailingSlash::Add, true)
             ->errorHandling(false);
-        $this->app->middleware()->incoming(AccessDeniedHttpMiddleware::class)->incoming(ContextualAuthenticationMiddleware::class);
+        $this->app->middleware->incoming(AccessDeniedHttpMiddleware::class)->incoming(ContextualAuthenticationMiddleware::class);
         $this->app->boot();
         $this->memberships = $this->app->container()->get(InMemoryMembershipRepository::class);
         $this->documents = $this->app->container()->get(InMemoryDocumentRepository::class);

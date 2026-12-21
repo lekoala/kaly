@@ -45,7 +45,7 @@ class RunnerTest extends TestCase
     public function testHandleHonorsItsRequestEvenWithAnAttachedContext(): void
     {
         $ctx = new HttpCycle(new ServerRequest('GET', '/'));
-        $given = (new ServerRequest('GET', '/'))
+        $given = new ServerRequest('GET', '/')
             ->withAttribute(HttpContext::ATTRIBUTE, $ctx)
             ->withHeader('X-Given', 'yes');
 

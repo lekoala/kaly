@@ -27,7 +27,7 @@ class WorkerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $this->app = new App(__DIR__)->routing(TrailingSlash::Add, true);
     }
 
     protected function tearDown(): void
@@ -61,12 +61,12 @@ class WorkerTest extends TestCase
         $seen = [];
         $this->app->onTerminate(function (HttpContext $ctx) use (&$seen): void {
             $seen[] = [
-                'action' => $ctx->hasRoute() ? $ctx->route()->action : null,
-                'module' => $ctx->hasRoute() ? $ctx->route()->module : null,
-                'locale' => $ctx->hasLocale() ? $ctx->locale() : null,
-                'status' => $ctx->hasResponse() ? $ctx->response()->getStatusCode() : null,
-                'middlewares' => $ctx->middlewares(),
-                'errors' => count($ctx->callbackErrors()),
+                'action' => $ctx->hasRoute() ? $ctx->route->action : null,
+                'module' => $ctx->hasRoute() ? $ctx->route->module : null,
+                'locale' => $ctx->hasLocale() ? $ctx->locale : null,
+                'status' => $ctx->hasResponse() ? $ctx->response->getStatusCode() : null,
+                'middlewares' => $ctx->middlewares,
+                'errors' => count($ctx->callbackErrors),
             ];
         });
 
@@ -97,7 +97,7 @@ class WorkerTest extends TestCase
 
     public function testMiddlewaresAreTrackedPerRequest(): void
     {
-        $this->app->middleware()->routed(
+        $this->app->middleware->routed(
             new class implements MiddlewareInterface {
                 public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
                 {
@@ -106,12 +106,12 @@ class WorkerTest extends TestCase
                 }
             },
             // Only for one of the modules
-            when: static fn(HttpContext $ctx): bool => $ctx->route()->module === 'LangModule',
+            when: static fn(HttpContext $ctx): bool => $ctx->route->module === 'LangModule',
         );
 
         $marked = [];
         $this->app->onTerminate(function (HttpContext $ctx) use (&$marked): void {
-            $marked[] = $ctx->middlewares();
+            $marked[] = $ctx->middlewares;
         });
 
         $withIt = $this->get('/fr/lang-module/index/getlang/');

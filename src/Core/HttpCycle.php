@@ -66,7 +66,7 @@ final class HttpCycle extends HttpContext
 
     public function useRoute(Route $route): void
     {
-        $this->route = $route;
+        $this->resolvedRoute = $route;
     }
 
     public function useRouter(RouterInterface $router): void
@@ -76,7 +76,7 @@ final class HttpCycle extends HttpContext
 
     public function complete(ResponseInterface $response): void
     {
-        $this->response = $response;
+        $this->completedResponse = $response;
     }
 
     /**
@@ -90,8 +90,8 @@ final class HttpCycle extends HttpContext
         if ($this->session !== null && $this->sessionProvider !== null) {
             $response = $this->sessionProvider->commit($this->session, $this->request, $response);
         }
-        if ($this->cookies !== null) {
-            $response = $this->cookies->addToResponse($response);
+        if ($this->resolvedCookies !== null) {
+            $response = $this->resolvedCookies->addToResponse($response);
         }
 
         return $response;

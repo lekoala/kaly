@@ -19,17 +19,12 @@ use Psr\Http\Message\ResponseInterface;
 #[TestOnly]
 final class TestResponse
 {
-    public function __construct(
-        private ResponseInterface $response,
-    ) {}
-
     /**
-     * Back to plain PSR-7.
+     * @param ResponseInterface $response The plain PSR-7 response.
      */
-    public function response(): ResponseInterface
-    {
-        return $this->response;
-    }
+    public function __construct(
+        public readonly ResponseInterface $response,
+    ) {}
 
     public function assertStatus(int $status): static
     {

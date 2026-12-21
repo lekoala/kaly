@@ -30,7 +30,7 @@ class RequestIsolationTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $this->app = new App(__DIR__)->routing(TrailingSlash::Add, true);
     }
 
     protected function tearDown(): void
@@ -54,30 +54,28 @@ class RequestIsolationTest extends TestCase
                 $principal = new \stdClass();
                 $principal->label = $label;
                 $permission = strtolower($label) . '.read';
-                $ctx->auth()->authenticate($principal, [$permission]);
+                $ctx->auth->authenticate($principal, [$permission]);
                 $csrf = new Csrf();
                 $token = $csrf->token($ctx->session());
-                $nonce = $ctx->csp()->nonce();
+                $nonce = $ctx->csp->nonce;
 
                 Fiber::suspend();
 
                 // After the other fiber ran its own cycle, our state must be
                 // untouched and still attached to our request.
                 $this->seen[$label] = [
-                    'auth' => $ctx->auth()->principal() === $principal && $ctx->auth()->allows($permission),
+                    'auth' => $ctx->auth->principal === $principal && $ctx->auth->allows($permission),
                     'tokenValid' => $csrf->validate($ctx->session(), $token),
-                    'nonceStable' => $ctx->csp()->nonce() === $nonce,
+                    'nonceStable' => $ctx->csp->nonce === $nonce,
                 ];
 
                 return $handler->handle($request);
             }
         };
-        $this->app->middleware()->routed($identify);
-        $this->app
-            ->middleware()
-            ->outgoing(static function (ResponseInterface $response, HttpContext $ctx): ResponseInterface {
-                return $response->withHeader('X-Nonce', $ctx->csp()->nonce());
-            });
+        $this->app->middleware->routed($identify);
+        $this->app->middleware->outgoing(static function (ResponseInterface $response, HttpContext $ctx): ResponseInterface {
+            return $response->withHeader('X-Nonce', $ctx->csp->nonce);
+        });
 
         $responses = [];
         $fiberA = new Fiber(function () use (&$responses): void {

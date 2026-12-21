@@ -211,7 +211,7 @@ class SessionTest extends TestCase
         $this->assertNotNull($id);
         $first->close();
 
-        $cookieRequest = (new BaseServerRequest('GET', 'https://example.test/'))->withCookieParams(['KALYAUDIT' => $id]);
+        $cookieRequest = new BaseServerRequest('GET', 'https://example.test/')->withCookieParams(['KALYAUDIT' => $id]);
         $second = $provider->create($cookieRequest);
         assert($second instanceof NativePhpSession);
         $this->assertSame($id, $second->getId());
@@ -312,7 +312,7 @@ class SessionTest extends TestCase
     public function testExplicitCookieLifetimeSurvivesRotationOnALaterGet(): void
     {
         $provider = $this->provider(['lifetime' => 9999]);
-        $post = (new BaseServerRequest('POST', 'https://example.test/'))->withParsedBody(['_remember' => '1']);
+        $post = new BaseServerRequest('POST', 'https://example.test/')->withParsedBody(['_remember' => '1']);
         $session = $provider->create($post);
         assert($session instanceof NativePhpSession);
         $session->set('_auth', 'user-C');
@@ -330,7 +330,7 @@ class SessionTest extends TestCase
 
     public function testRememberPostFieldDoesNotChooseCookiePolicy(): void
     {
-        $request = (new BaseServerRequest('POST', 'https://example.test/'))->withParsedBody(['_remember' => '1']);
+        $request = new BaseServerRequest('POST', 'https://example.test/')->withParsedBody(['_remember' => '1']);
         $provider = $this->provider();
         $session = $provider->create($request);
         $session->set('_auth', 'user-C');
@@ -613,7 +613,7 @@ class SessionTest extends TestCase
     public function testDestroyExpiresTheClientCookieEvenBeforeStart(): void
     {
         $provider = $this->provider();
-        $request = (new BaseServerRequest('GET', 'https://example.test/'))->withCookieParams(['KALYAUDIT' => 'stale-session-id']);
+        $request = new BaseServerRequest('GET', 'https://example.test/')->withCookieParams(['KALYAUDIT' => 'stale-session-id']);
         $session = $provider->create($request);
         assert($session instanceof NativePhpSession);
         $this->assertFalse($session->isActive());

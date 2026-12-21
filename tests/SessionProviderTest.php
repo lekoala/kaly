@@ -53,7 +53,7 @@ class SessionProviderTest extends TestCase
 
     public function testNativeProviderBuildsNativeSessions(): void
     {
-        $session = (new NativePhpSessionProvider())->create(new ServerRequest('GET', '/'));
+        $session = new NativePhpSessionProvider()->create(new ServerRequest('GET', '/'));
 
         $this->assertInstanceOf(NativePhpSession::class, $session);
     }
@@ -73,7 +73,7 @@ class SessionProviderTest extends TestCase
     public function testArraySessionDestroyExpiresTheClientCookie(): void
     {
         $provider = new ArraySessionProvider();
-        $request = (new ServerRequest('GET', '/'))->withCookieParams(['KALYSESSID' => 'stale']);
+        $request = new ServerRequest('GET', '/')->withCookieParams(['KALYSESSID' => 'stale']);
         $session = $provider->create($request);
         $session->destroy();
 
@@ -87,7 +87,7 @@ class SessionProviderTest extends TestCase
     public function testArraySessionIgnoresAnEmptyCookieValueAndGeneratesAnId(): void
     {
         $provider = new ArraySessionProvider();
-        $request = (new ServerRequest('GET', '/'))->withCookieParams(['KALYSESSID' => '']);
+        $request = new ServerRequest('GET', '/')->withCookieParams(['KALYSESSID' => '']);
         $session = $provider->create($request);
         $session->set('user', 'AUDIT-USER-A');
 

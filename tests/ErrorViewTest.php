@@ -42,7 +42,7 @@ final class ErrorViewTest extends TestCase
         $view = $this->errorView();
         $app = $this->app($view);
         $response = $app->handle(
-            (new ServerRequest('GET', '/missing/'))
+            new ServerRequest('GET', '/missing/')
                 ->withHeader('Accept', 'text/html')
                 ->withHeader('Accept-Language', 'fr'),
         );
@@ -57,7 +57,7 @@ final class ErrorViewTest extends TestCase
     public function testJsonDoesNotInvokeErrorView(): void
     {
         $view = $this->errorView();
-        $response = $this->app($view)->handle((new ServerRequest('GET', '/missing/'))->withHeader('Accept', 'application/json'));
+        $response = $this->app($view)->handle(new ServerRequest('GET', '/missing/')->withHeader('Accept', 'application/json'));
         $this->assertSame(404, $response->getStatusCode());
         $this->assertSame(ExceptionHandler::PROBLEM_JSON, $response->getHeaderLine('Content-Type'));
         $this->assertSame(0, $view->calls);
@@ -67,7 +67,7 @@ final class ErrorViewTest extends TestCase
     {
         $view = $this->errorView();
         $app = $this->app($view);
-        $app->middleware()->incoming(new class implements MiddlewareInterface {
+        $app->middleware->incoming(new class implements MiddlewareInterface {
             public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
             {
                 throw new RuntimeException('private failure');
@@ -83,7 +83,7 @@ final class ErrorViewTest extends TestCase
     {
         $view = $this->errorView();
         $app = $this->app($view);
-        $app->middleware()->incoming(new class implements MiddlewareInterface {
+        $app->middleware->incoming(new class implements MiddlewareInterface {
             public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
             {
                 throw new TooManyRequestsException(30);
@@ -102,7 +102,7 @@ final class ErrorViewTest extends TestCase
     {
         $app = $this->app($this->errorView());
         foreach (['fr', 'en'] as $locale) {
-            $response = $app->handle((new ServerRequest('GET', '/missing/'))->withHeader('Accept-Language', $locale));
+            $response = $app->handle(new ServerRequest('GET', '/missing/')->withHeader('Accept-Language', $locale));
             $this->assertStringStartsWith($locale . '|', (string) $response->getBody());
         }
     }

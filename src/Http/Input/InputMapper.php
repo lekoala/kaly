@@ -66,7 +66,7 @@ final class InputMapper implements InputMapperInterface
      */
     public function mapResult(ServerRequestInterface $request, string $class): InputResult
     {
-        $constructor = (new ReflectionClass($class))->getConstructor();
+        $constructor = new ReflectionClass($class)->getConstructor();
         $parameters = $constructor?->getParameters() ?? [];
         [$data, $violations] = $this->merged($request);
         $conflicts = array_map(static fn(Violation $violation): ?string => $violation->field, $violations);
@@ -321,7 +321,7 @@ final class InputMapper implements InputMapperInterface
         }
 
         // A backed enum is either int or string backed, never both
-        $backing = (new ReflectionEnum($enum))->getBackingType();
+        $backing = new ReflectionEnum($enum)->getBackingType();
         if ($backing instanceof ReflectionNamedType && $backing->getName() === 'int') {
             $scalar = Cast::intOrNull($value);
             if ($scalar === null) {
@@ -414,7 +414,7 @@ final class InputMapper implements InputMapperInterface
             throw $this->nonConcreteCivil($parameter, $contracts[0], $typeName);
         }
 
-        if (!class_exists($typeName) || (new ReflectionClass($typeName))->isAbstract()) {
+        if (!class_exists($typeName) || new ReflectionClass($typeName)->isAbstract()) {
             throw $this->nonConcreteCivil($parameter, $contracts[0], $typeName);
         }
 

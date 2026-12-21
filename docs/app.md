@@ -155,7 +155,7 @@ middleware cannot see, and they are typed methods, not string ids:
 | `configure()` | `Definitions` | once, after the modules and the framework defaults, before the container snapshot |
 | `onBoot()` | `App` | once, when the app is booted |
 | `onError()` | `Throwable`, `HttpContext` | on generic errors (HTTP exceptions are expected and skipped) |
-| `onTerminate()` | `HttpContext` | at the end of every cycle, `$ctx->response()` is available |
+| `onTerminate()` | `HttpContext` | at the end of every cycle, `$ctx->response` is available |
 
 ```php
 $app = App::create(dirname(__DIR__))
@@ -163,20 +163,20 @@ $app = App::create(dirname(__DIR__))
     ->onError(function (Throwable $e, HttpContext $ctx): void {
         // report to your error tracker
         myTracker()->report($e, [
-            'route' => $ctx->hasRoute() ? $ctx->route()->controller : null,
-            'middlewares' => $ctx->middlewares(),
+            'route' => $ctx->hasRoute() ? $ctx->route->controller : null,
+            'middlewares' => $ctx->middlewares,
         ]);
     });
 ```
 
 A failing hook never masks the cycle: a broken error hook is recorded on the context
-(`$ctx->callbackErrors()`), a broken terminate hook is reported as an error.
+(`$ctx->callbackErrors`), a broken terminate hook is reported as an error.
 
 ## Using middlewares
 
 Native request-stage measurements are opt-in with `$app->profiling()`,
 independently of debug mode. Each cycle owns its profile on
-`HttpContext::profile()`. Enable final HTTP export with
+`$ctx->profile`. Enable final HTTP export with
 `$app->profiling(serverTiming: true)`. See the
 [Server-Timing recipe](recipes/server-timing.md) for boundaries, HTTP export
 and logging from terminate hooks.
@@ -209,7 +209,7 @@ incoming -> routing -> routed -> route middlewares -> dispatcher -> (kernel) -> 
 $app = App::create(dirname(__DIR__));
 // TrustedProxy is bundled (see security.md), the others are example
 // names: ship your own PSR-15 implementations.
-$app->middleware()
+$app->middleware
     ->incoming(TrustedProxy::class)
     ->incoming(RequestId::class)
     ->routed(AuthMiddleware::class, priority: 100)
@@ -233,7 +233,7 @@ be enough, because both sit in the incoming band: give `FileServer` a lower prio
 use Kaly\Http\Middleware\FileServer;
 use Kaly\Http\Middleware\PreventSensitivePathAccess;
 
-$app->middleware()
+$app->middleware
     ->incoming(FileServer::class, priority: -100)
     ->incoming(PreventSensitivePathAccess::class);
 ```
@@ -242,9 +242,9 @@ Conditions are expressed on the [HttpContext](http-context.md), so a routed cond
 can read state that has already been established:
 
 ```php
-$app->middleware()->routed(
+$app->middleware->routed(
     AdminAuth::class,
-    when: static fn(HttpContext $ctx): bool => $ctx->route()->module === 'Admin',
+    when: static fn(HttpContext $ctx): bool => $ctx->route->module === 'Admin',
 );
 ```
 
@@ -253,7 +253,7 @@ can decide on the response produced so far — including the one produced by an 
 outgoing middleware:
 
 ```php
-$app->middleware()->outgoing(
+$app->middleware->outgoing(
     WebpResponse::class,
     when: static fn(ResponseInterface $response): bool => $response->getStatusCode() === 200,
 );
@@ -339,7 +339,7 @@ are discarded. Headers that must survive an outgoing failure belong in an
 `always` outgoing middleware.
 
 ```php
-$app->middleware()->outgoing(WebpResponse::class);
+$app->middleware->outgoing(WebpResponse::class);
 
 // WebpResponse implements Kaly\Core\Middleware\OutgoingInterface:
 final class WebpResponse implements OutgoingInterface
@@ -352,7 +352,8 @@ final class WebpResponse implements OutgoingInterface
 ```
 
 An outgoing middleware also runs on responses with no route at all (an incoming
-short-circuit, a routing 404) — guard `route()` and `locale()`:
+short-circuit, a routing 404) - guard `route` and `locale` with `hasRoute()` and
+`hasLocale()`:
 
 ```php
 final class RouteHeader implements OutgoingInterface
@@ -360,7 +361,7 @@ final class RouteHeader implements OutgoingInterface
     public function process(ResponseInterface $response, HttpContext $ctx): ResponseInterface
     {
         return $ctx->hasRoute()
-            ? $response->withHeader('X-Route', $ctx->route()->controller)
+            ? $response->withHeader('X-Route', $ctx->route->controller)
             : $response;
     }
 }
@@ -373,9 +374,9 @@ can run more than once for one request, so it must stay free of side effects. It
 be a plain closure:
 
 ```php
-$app->middleware()->outgoing(
+$app->middleware->outgoing(
     static fn(ResponseInterface $response, HttpContext $ctx): ResponseInterface
-        => $response->withHeader('X-Request-Id', $ctx->request()->getHeaderLine('X-Request-Id')),
+        => $response->withHeader('X-Request-Id', $ctx->request->getHeaderLine('X-Request-Id')),
     always: true,
 );
 ```

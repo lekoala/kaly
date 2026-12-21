@@ -16,7 +16,7 @@ use Psr\Clock\ClockInterface;
  * Records tasks without running them, for tests.
  *
  * When `dispatch()` returns, the task is queued in memory. Inspect the queue
- * with `tasks()`, or run eligible tasks with `runAll()`. Implements
+ * with the `tasks` property, or run eligible tasks with `runAll()`. Implements
  * ScheduledTaskDispatcher; its injected clock controls eligibility in tests.
  *
  * Kaly\Test is provided by Kaly but is not part of the production runtime.
@@ -27,7 +27,16 @@ final class RecordingTaskDispatcher implements ScheduledTaskDispatcher
     /**
      * @var list<array{task:callable&object,notBefore:DateTimeImmutable|null}>
      */
-    private array $tasks = [];
+    private array $recorded = [];
+
+    /**
+     * The pending tasks, in dispatch order.
+     *
+     * @var list<callable&object>
+     */
+    public array $tasks {
+        get => array_column($this->recorded, 'task');
+    }
 
     public function __construct(
         private readonly ClockInterface $clock = new SystemClock(),
@@ -39,17 +48,7 @@ final class RecordingTaskDispatcher implements ScheduledTaskDispatcher
             throw new InvalidArgumentException('Task ' . $task::class . ' is not invocable');
         }
 
-        $this->tasks[] = ['task' => $task, 'notBefore' => $notBefore];
-    }
-
-    /**
-     * The pending tasks, in dispatch order.
-     *
-     * @return list<callable&object>
-     */
-    public function tasks(): array
-    {
-        return array_column($this->tasks, 'task');
+        $this->recorded[] = ['task' => $task, 'notBefore' => $notBefore];
     }
 
     /**
@@ -61,11 +60,11 @@ final class RecordingTaskDispatcher implements ScheduledTaskDispatcher
      */
     public function runAll(Injector $injector): void
     {
-        while ($this->tasks !== []) {
+        while ($this->recorded !== []) {
             $now = $this->clock->now();
-            foreach ($this->tasks as $index => $entry) {
+            foreach ($this->recorded as $index => $entry) {
                 if ($entry['notBefore'] === null || $entry['notBefore'] <= $now) {
-                    array_splice($this->tasks, $index, 1);
+                    array_splice($this->recorded, $index, 1);
                     $injector->invoke($entry['task']);
                     continue 2;
                 }

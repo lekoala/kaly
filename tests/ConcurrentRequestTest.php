@@ -32,7 +32,7 @@ class ConcurrentRequestTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $this->app = new App(__DIR__)->routing(TrailingSlash::Add, true);
     }
 
     protected function tearDown(): void
@@ -116,7 +116,7 @@ class ConcurrentRequestTest extends TestCase
                 return $handler->handle($request);
             }
         };
-        $this->app->middleware()->routed($suspend);
+        $this->app->middleware->routed($suspend);
 
         $conditional = new class implements MiddlewareInterface {
             public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
@@ -126,21 +126,21 @@ class ConcurrentRequestTest extends TestCase
                 return $response->withHeader('X-Admin', 'yes');
             }
         };
-        $this->app->middleware()->routed($conditional, when: static fn(HttpContext $ctx): bool => $ctx->route()->module === 'LangModule');
+        $this->app->middleware->routed($conditional, when: static fn(HttpContext $ctx): bool => $ctx->route->module === 'LangModule');
 
         $seen = [];
         $this->app->onTerminate(static function (HttpContext $ctx) use (&$seen): void {
-            $label = $ctx->request()->getHeaderLine('X-Probe');
+            $label = $ctx->request->getHeaderLine('X-Probe');
             $seen[$label] = [
                 'ctx' => $ctx,
-                'action' => $ctx->hasRoute() ? $ctx->route()->action : null,
-                'module' => $ctx->hasRoute() ? $ctx->route()->module : null,
-                'locale' => $ctx->hasLocale() ? $ctx->locale() : null,
-                'theme' => $ctx->cookies()->get('theme'),
-                'status' => $ctx->hasResponse() ? $ctx->response()->getStatusCode() : null,
-                'body' => $ctx->hasResponse() ? (string) $ctx->response()->getBody() : null,
-                'middlewares' => $ctx->middlewares(),
-                'errors' => count($ctx->callbackErrors()),
+                'action' => $ctx->hasRoute() ? $ctx->route->action : null,
+                'module' => $ctx->hasRoute() ? $ctx->route->module : null,
+                'locale' => $ctx->hasLocale() ? $ctx->locale : null,
+                'theme' => $ctx->cookies->get('theme'),
+                'status' => $ctx->hasResponse() ? $ctx->response->getStatusCode() : null,
+                'body' => $ctx->hasResponse() ? (string) $ctx->response->getBody() : null,
+                'middlewares' => $ctx->middlewares,
+                'errors' => count($ctx->callbackErrors),
             ];
         });
 
@@ -215,7 +215,7 @@ class ConcurrentRequestTest extends TestCase
                 return $handler->handle($request);
             }
         };
-        $this->app->middleware()->incoming($injector);
+        $this->app->middleware->incoming($injector);
 
         $responses = $this->interleave($this->requestA(), $this->requestB());
 
@@ -229,31 +229,29 @@ class ConcurrentRequestTest extends TestCase
 
     public function testFailedCycleDoesNotAffectConcurrentOrLaterRequests(): void
     {
-        $this->app
-            ->middleware()
-            ->routed(new class implements MiddlewareInterface {
-                public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
-                {
-                    $ctx = HttpContext::from($request);
-                    $label = $request->getHeaderLine('X-Probe');
-                    $ctx->useSession(new ArraySession());
-                    $ctx->session()->set('owner', $label);
-                    $ctx->cookies()->set('request', $label);
-                    if (Fiber::getCurrent() !== null) {
-                        Fiber::suspend();
-                    }
-                    if ($label === 'A') {
-                        throw new RuntimeException('Failed request A');
-                    }
-                    return $handler->handle($request);
+        $this->app->middleware->routed(new class implements MiddlewareInterface {
+            public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
+            {
+                $ctx = HttpContext::from($request);
+                $label = $request->getHeaderLine('X-Probe');
+                $ctx->useSession(new ArraySession());
+                $ctx->session()->set('owner', $label);
+                $ctx->cookies->set('request', $label);
+                if (Fiber::getCurrent() !== null) {
+                    Fiber::suspend();
                 }
-            });
+                if ($label === 'A') {
+                    throw new RuntimeException('Failed request A');
+                }
+                return $handler->handle($request);
+            }
+        });
         $this->app->onError(static function (): void {
             throw new RuntimeException('Failed error hook');
         });
         $contexts = [];
         $this->app->onTerminate(static function (HttpContext $ctx) use (&$contexts): void {
-            $contexts[$ctx->request()->getHeaderLine('X-Probe')] = $ctx;
+            $contexts[$ctx->request->getHeaderLine('X-Probe')] = $ctx;
         });
 
         $responses = $this->interleave($this->requestA(), $this->requestB());
@@ -267,12 +265,12 @@ class ConcurrentRequestTest extends TestCase
         foreach (['A', 'B', 'C'] as $label) {
             $ctx = $contexts[$label];
             $this->assertSame($label, $ctx->session()->get('owner'));
-            $cookies = $ctx->response()->getHeaderLine('Set-Cookie');
+            $cookies = $ctx->response->getHeaderLine('Set-Cookie');
             $this->assertStringContainsString('request=' . $label . ';', $cookies);
             foreach (array_diff(['A', 'B', 'C'], [$label]) as $other) {
                 $this->assertStringNotContainsString('request=' . $other . ';', $cookies);
             }
-            $this->assertCount($label === 'A' ? 1 : 0, $ctx->callbackErrors());
+            $this->assertCount($label === 'A' ? 1 : 0, $ctx->callbackErrors);
         }
         $this->assertNotSame($contexts['A'], $contexts['B']);
         $this->assertNotSame($contexts['B'], $contexts['C']);
@@ -293,7 +291,7 @@ class ConcurrentRequestTest extends TestCase
 
                 // Each cycle stages its own outgoing cookie, then suspends
                 // while the other cycle runs.
-                $ctx->cookies()->set('request', $label);
+                $ctx->cookies->set('request', $label);
                 $this->contexts[$label] = $ctx;
 
                 Fiber::suspend();
@@ -301,7 +299,7 @@ class ConcurrentRequestTest extends TestCase
                 return $handler->handle($request);
             }
         };
-        $this->app->middleware()->routed($probe);
+        $this->app->middleware->routed($probe);
 
         $responses = $this->interleave($this->requestA(), $this->requestB());
 
@@ -318,7 +316,7 @@ class ConcurrentRequestTest extends TestCase
 
     public function testClassStringMiddlewareIsASharedInstanceAcrossInterleavedCycles(): void
     {
-        $this->app->middleware()->routed(SharedLocalStateMiddleware::class);
+        $this->app->middleware->routed(SharedLocalStateMiddleware::class);
 
         $responses = $this->interleave($this->requestA(), $this->requestB());
 

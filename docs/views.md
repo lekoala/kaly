@@ -139,7 +139,7 @@ idiomatically, and injects the rest as variables:
 {{ url('account') }}
 {{ asset('app.css') }}
 {{ csrf.token() }}
-{{ csp.nonce() }}
+{{ csp.nonce }}
 {% if auth.allows('account.edit') %}...{% endif %}
 ```
 {% endraw %}

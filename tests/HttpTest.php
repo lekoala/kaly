@@ -22,7 +22,7 @@ class HttpTest extends TestCase
 
     public function testParseLanguage(): void
     {
-        $request = (new BaseServerRequest('GET', '/'))->withHeader('Accept-Language', 'en-US,en;q=0.9,fr;q=0.8');
+        $request = new BaseServerRequest('GET', '/')->withHeader('Accept-Language', 'en-US,en;q=0.9,fr;q=0.8');
 
         $preferred = RequestUtils::getPreferredLanguage($request);
         $this->assertEquals('en-US', $preferred);
@@ -31,7 +31,7 @@ class HttpTest extends TestCase
         $this->assertEquals('en', $preferred);
 
         // A refused language is never a match
-        $refused = (new BaseServerRequest('GET', '/'))->withHeader('Accept-Language', 'en;q=0.9,fr;q=0');
+        $refused = new BaseServerRequest('GET', '/')->withHeader('Accept-Language', 'en;q=0.9,fr;q=0');
         $this->assertNull(RequestUtils::getPreferredLanguage($refused, ['fr']));
         $this->assertNull(RequestUtils::getPreferredLanguage(new BaseServerRequest('GET', '/')));
     }
@@ -39,7 +39,7 @@ class HttpTest extends TestCase
     public function testParseAccept(): void
     {
         $v = 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.9';
-        $request = (new BaseServerRequest('GET', '/'))->withHeader('Accept', $v);
+        $request = new BaseServerRequest('GET', '/')->withHeader('Accept', $v);
 
         $result = RequestUtils::parseAcceptHeader($request);
         $this->assertContains('text/html', $result);
@@ -120,13 +120,13 @@ class HttpTest extends TestCase
         $this->assertFalse(RequestUtils::isXhr($plain));
 
         // fetch() does not send this header by default, only XHR libraries do
-        $xhr = (new BaseServerRequest('GET', '/'))->withHeader('X-Requested-With', 'XMLHttpRequest');
+        $xhr = new BaseServerRequest('GET', '/')->withHeader('X-Requested-With', 'XMLHttpRequest');
         $this->assertTrue(RequestUtils::isXhr($xhr));
     }
 
     public function testParamAccessors(): void
     {
-        $request = (new BaseServerRequest('GET', '/'))->withQueryParams(['page' => '2'])->withParsedBody(['name' => 'AUDIT']);
+        $request = new BaseServerRequest('GET', '/')->withQueryParams(['page' => '2'])->withParsedBody(['name' => 'AUDIT']);
 
         $this->assertSame('2', RequestUtils::getQueryParam($request, 'page'));
         $this->assertSame('fallback', RequestUtils::getQueryParam($request, 'missing', 'fallback'));
@@ -136,7 +136,7 @@ class HttpTest extends TestCase
         $this->assertSame('AUDIT', RequestUtils::getRequestParam($request, 'name'));
         $this->assertSame('2', RequestUtils::getRequestParam($request, 'page'));
 
-        $objectBody = (new BaseServerRequest('POST', '/'))->withParsedBody((object) ['name' => 'OBJECT']);
+        $objectBody = new BaseServerRequest('POST', '/')->withParsedBody((object) ['name' => 'OBJECT']);
         $this->assertSame('OBJECT', RequestUtils::getParsedBodyParam($objectBody, 'name'));
         $this->assertSame('OBJECT', RequestUtils::getRequestParam($objectBody, 'name'));
     }
@@ -174,7 +174,7 @@ class HttpTest extends TestCase
 
         // The priority list is the server preference, filtered by what the
         // client accepts: html is refused here, so json answers either way
-        $request = (new BaseServerRequest('GET', '/'))->withHeader('Accept', 'text/html;q=0.5, application/json');
+        $request = new BaseServerRequest('GET', '/')->withHeader('Accept', 'text/html;q=0.5, application/json');
         $this->assertSame('application/json', RequestUtils::getPreferredContentType($request, ['application/json', 'text/html']));
         $this->assertSame('application/json', RequestUtils::getPreferredContentType($request, ['text/html', 'application/json']));
     }
@@ -182,14 +182,14 @@ class HttpTest extends TestCase
     public function testTheServerPriorityBreaksATie(): void
     {
         // Same weight: the server order decides
-        $request = (new BaseServerRequest('GET', '/'))->withHeader('Accept', 'text/html, application/json');
+        $request = new BaseServerRequest('GET', '/')->withHeader('Accept', 'text/html, application/json');
         $this->assertSame('application/json', RequestUtils::getPreferredContentType($request, ['application/json', 'text/html']));
         $this->assertSame('text/html', RequestUtils::getPreferredContentType($request, ['text/html', 'application/json']));
     }
 
     public function testAcceptWildcardsOnlyFillTheGaps(): void
     {
-        $request = (new BaseServerRequest('GET', '/'))->withHeader('Accept', 'text/html;q=0.5, */*;q=0.9');
+        $request = new BaseServerRequest('GET', '/')->withHeader('Accept', 'text/html;q=0.5, */*;q=0.9');
         $accept = Accept::fromRequest($request);
 
         // The explicit entry is the client's real opinion for text/html
@@ -203,7 +203,7 @@ class HttpTest extends TestCase
 
     public function testAcceptReadsTheSameHeaderForEveryCaller(): void
     {
-        $request = (new BaseServerRequest('GET', '/'))->withHeader('Accept', 'text/html;q=0.5, application/json');
+        $request = new BaseServerRequest('GET', '/')->withHeader('Accept', 'text/html;q=0.5, application/json');
         $accept = Accept::fromRequest($request);
 
         // The negotiator and the legacy list agree, best first
@@ -215,7 +215,7 @@ class HttpTest extends TestCase
 
     public function testNegotiationFallsBackWhenTheClientRefusesEverything(): void
     {
-        $request = (new BaseServerRequest('GET', '/'))->withHeader('Accept', 'application/xml');
+        $request = new BaseServerRequest('GET', '/')->withHeader('Accept', 'application/xml');
 
         // Nothing in the list is acceptable, so the server preference answers
         $this->assertSame('text/html', RequestUtils::getPreferredContentType($request, ['text/html']));
@@ -226,15 +226,15 @@ class HttpTest extends TestCase
     public function testMediaTypeParamsSurviveOddHeaders(): void
     {
         // A parameter without a value used to read past the end of the part
-        $valueless = (new BaseServerRequest('GET', '/'))->withHeader('Content-Type', 'text/html;charset');
+        $valueless = new BaseServerRequest('GET', '/')->withHeader('Content-Type', 'text/html;charset');
         $this->assertSame(['charset' => ''], RequestUtils::getMediaTypeParams($valueless));
         $this->assertSame('text/html', RequestUtils::getMediaType($valueless));
 
         // A quoted value keeps the separators it contains
-        $boundary = (new BaseServerRequest('GET', '/'))->withHeader('Content-Type', 'multipart/form-data; boundary="a;b"');
+        $boundary = new BaseServerRequest('GET', '/')->withHeader('Content-Type', 'multipart/form-data; boundary="a;b"');
         $this->assertSame('a;b', RequestUtils::getMediaTypeParams($boundary)['boundary']);
 
-        $charset = (new BaseServerRequest('GET', '/'))->withHeader('Content-Type', 'application/json; charset=UTF-8');
+        $charset = new BaseServerRequest('GET', '/')->withHeader('Content-Type', 'application/json; charset=UTF-8');
         $this->assertSame('UTF-8', RequestUtils::getContentCharset($charset));
 
         $this->assertSame([], RequestUtils::getMediaTypeParams(new BaseServerRequest('GET', '/')));
@@ -274,12 +274,12 @@ class HttpTest extends TestCase
     public function testJsonRequestBodyCannotOverrideResponseRefusals(): void
     {
         foreach (['application/json;q=0, text/plain;q=1', '*/*;q=0', 'application/*;q=0', 'text/plain'] as $header) {
-            $request = (new BaseServerRequest('POST', '/'))
+            $request = new BaseServerRequest('POST', '/')
                 ->withHeader('Content-Type', 'application/json')
                 ->withHeader('Accept', $header);
             $this->assertFalse(Accept::prefersJson($request), $header);
         }
-        $request = (new BaseServerRequest('POST', '/'))->withHeader('Content-Type', 'application/json');
+        $request = new BaseServerRequest('POST', '/')->withHeader('Content-Type', 'application/json');
         $this->assertTrue(Accept::prefersJson($request));
         $this->assertTrue(Accept::prefersJson($request->withHeader('Accept', '*/*')));
         $this->assertFalse(Accept::prefersJson($request->withHeader('Content-Type', 'application/jsonp')));

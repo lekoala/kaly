@@ -14,7 +14,7 @@ final class ItemController
 
     public function index(): string
     {
-        return $this->context->locale();
+        return $this->context->locale;
     }
 
     public function detail(string $slug): string
@@ -29,7 +29,7 @@ final class ItemController
 
     public function savePost(): string
     {
-        $data = $this->context->request()->getParsedBody();
+        $data = $this->context->request->getParsedBody();
         return is_array($data) ? (string) $data['name'] : '';
     }
 

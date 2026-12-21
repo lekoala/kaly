@@ -29,7 +29,7 @@ class RouterTest extends TestCase
      */
     private function request(string $path, string $method = 'GET', ?array $body = null): ResponseInterface
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
 
         $request = HttpFactory::createRequestFromGlobals()->withUri(new Uri($path))->withMethod($method);
@@ -41,7 +41,7 @@ class RouterTest extends TestCase
 
     private function match(string $path): Route
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->boot();
 
         return $app
@@ -101,7 +101,7 @@ class RouterTest extends TestCase
         foreach (['GET', 'POST'] as $method) {
             $this->assertSame(404, $this->request('/test-module/index/change-post/', $method)->getStatusCode(), $method);
         }
-        $this->assertSame('/index/change', (new ConventionResolver())->path(IndexController::class, 'changePost'));
+        $this->assertSame('/index/change', new ConventionResolver()->path(IndexController::class, 'changePost'));
     }
 
     public function testANameEndingWithAVerbTakesASuffix(): void
@@ -112,7 +112,7 @@ class RouterTest extends TestCase
         $response = $this->request('/test-module/demo/last-post/', 'POST');
         $this->assertSame(405, $response->getStatusCode());
         $this->assertSame(['GET', 'HEAD'], $this->allowed($response));
-        $this->assertSame('/demo/last-post', (new ConventionResolver())->path(DemoController::class, 'lastPostGet'));
+        $this->assertSame('/demo/last-post', new ConventionResolver()->path(DemoController::class, 'lastPostGet'));
     }
 
     public function testA405RequiresAVariantThatTakesTheSegments(): void
@@ -155,7 +155,7 @@ class RouterTest extends TestCase
         $response = $this->request('/test-module/index/typedInt/3/');
         $this->assertSame(307, $response->getStatusCode());
         $this->assertSame('/test-module/index/typed-int/3/', $response->getHeaderLine('Location'));
-        $this->assertSame('/index/typed-int/3', (new ConventionResolver())->path(IndexController::class, 'typedInt', [3]));
+        $this->assertSame('/index/typed-int/3', new ConventionResolver()->path(IndexController::class, 'typedInt', [3]));
 
         // A segment that is no action is a parameter, never respelled
         $this->assertSame('hello Mixed-Case', (string) $this->request('/test-module/demo/Mixed-Case/')->getBody());
@@ -228,7 +228,7 @@ class RouterTest extends TestCase
         $response = $this->request('/test-module/demo/', 'PUT');
         $this->assertSame(405, $response->getStatusCode());
         $this->assertSame(['GET', 'HEAD', 'POST'], $this->allowed($response));
-        $this->assertSame('/demo', (new ConventionResolver())->path(DemoController::class, 'indexPost'));
+        $this->assertSame('/demo', new ConventionResolver()->path(DemoController::class, 'indexPost'));
     }
 
     public function testZeroSegmentIsPreserved(): void

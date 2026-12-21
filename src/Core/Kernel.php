@@ -74,16 +74,16 @@ final class Kernel implements RequestHandlerInterface
 
     private function handleContext(HttpCycle $ctx, bool $isHead): ResponseInterface
     {
-        $start = $ctx->profile() !== null ? hrtime(true) : null;
+        $start = $ctx->profile !== null ? hrtime(true) : null;
         try {
             $response = $this->produceResponse($ctx);
         } finally {
             if ($start !== null) {
-                $ctx->profile()?->record('request', hrtime(true) - $start);
+                $ctx->profile?->record('request', hrtime(true) - $start);
             }
         }
-        if ($this->serverTiming && $ctx->profile() !== null) {
-            $response = ServerTiming::apply($response, $ctx->profile());
+        if ($this->serverTiming && $ctx->profile !== null) {
+            $response = ServerTiming::apply($response, $ctx->profile);
         }
         if ($isHead) {
             // Never read: the stream may be large, unseekable or compressed.
@@ -104,7 +104,7 @@ final class Kernel implements RequestHandlerInterface
         // First boundary: produce a response, from the happy path or from an
         // exception escaping the request pipeline.
         try {
-            $response = $this->handler->handle($ctx->request());
+            $response = $this->handler->handle($ctx->request);
         } catch (Throwable $ex) {
             $response = $this->handleException($ex, $ctx);
         }
@@ -126,13 +126,13 @@ final class Kernel implements RequestHandlerInterface
         // changes become headers. If the commit itself fails, the error
         // response still runs through the `always` middlewares, without
         // retrying the failed commit.
-        $start = $ctx->profile() !== null ? hrtime(true) : null;
+        $start = $ctx->profile !== null ? hrtime(true) : null;
         try {
             try {
                 $response = $ctx->commit($response);
             } finally {
                 if ($start !== null) {
-                    $ctx->profile()?->record('commit', hrtime(true) - $start);
+                    $ctx->profile?->record('commit', hrtime(true) - $start);
                 }
             }
         } catch (Throwable $ex) {
@@ -152,6 +152,6 @@ final class Kernel implements RequestHandlerInterface
     {
         $this->hooks->error($ex, $ctx);
 
-        return $this->exceptionHandler->toResponse($ex, $ctx->request());
+        return $this->exceptionHandler->toResponse($ex, $ctx->request);
     }
 }

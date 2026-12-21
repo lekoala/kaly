@@ -56,12 +56,12 @@ final class RequestDispatcher implements RequestHandlerInterface
 
         // Running unrouted or without a locale is a broken invariant, not
         // something to paper over with a default: the routing step is fixed.
-        $start = $ctx->profile() !== null ? hrtime(true) : null;
+        $start = $ctx->profile !== null ? hrtime(true) : null;
         try {
-            $result = $this->dispatch($ctx, $ctx->route());
+            $result = $this->dispatch($ctx, $ctx->route);
         } finally {
             if ($start !== null) {
-                $ctx->profile()?->record('controller', hrtime(true) - $start);
+                $ctx->profile?->record('controller', hrtime(true) - $start);
             }
         }
 
@@ -78,7 +78,7 @@ final class RequestDispatcher implements RequestHandlerInterface
             throw new Ex('Controller not found');
         }
 
-        $request = $ctx->request();
+        $request = $ctx->request;
 
         // Each request gets a fresh instance of the controller. What the
         // resolver found along with the route (eg: a page) reaches its
@@ -186,7 +186,7 @@ final class RequestDispatcher implements RequestHandlerInterface
     {
         if (!array_key_exists($class, self::$contextParams)) {
             try {
-                $constructor = (new ReflectionClass($class))->getConstructor();
+                $constructor = new ReflectionClass($class)->getConstructor();
                 $map = [];
                 foreach ($constructor?->getParameters() ?? [] as $parameter) {
                     $type = $parameter->getType();
@@ -246,12 +246,12 @@ final class RequestDispatcher implements RequestHandlerInterface
      */
     private function serializeJson(array $data, HttpContext $ctx): string
     {
-        $start = $ctx->profile() !== null ? hrtime(true) : null;
+        $start = $ctx->profile !== null ? hrtime(true) : null;
         try {
             return Json::encode($data);
         } finally {
             if ($start !== null) {
-                $ctx->profile()?->record('serialization', hrtime(true) - $start);
+                $ctx->profile?->record('serialization', hrtime(true) - $start);
             }
         }
     }

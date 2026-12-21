@@ -54,7 +54,7 @@ final class TableResolver implements ResolverInterface
             try {
                 $routes = new Routes();
                 ($this->declare)($routes);
-                $definitions = $routes->definitions();
+                $definitions = $routes->definitions;
                 $this->failOnLocalesWithoutPrefix($definitions);
                 $this->collection = new RouteCollection($definitions, $this->localePrefixes);
             } catch (Ex $e) {

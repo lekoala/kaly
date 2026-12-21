@@ -66,22 +66,22 @@ class HttpExceptionTest extends TestCase
 
     public function testStatusesAreTheDocumentedOnes(): void
     {
-        $this->assertSame(404, (new NotFoundException())->status());
-        $this->assertSame(403, (new ForbiddenException())->status());
-        $this->assertSame(405, (new MethodNotAllowedException())->status());
-        $this->assertSame(429, (new TooManyRequestsException())->status());
-        $this->assertSame(415, (new UnsupportedMediaTypeException())->status());
-        $this->assertSame(406, (new NotAcceptableException())->status());
+        $this->assertSame(404, new NotFoundException()->status());
+        $this->assertSame(403, new ForbiddenException()->status());
+        $this->assertSame(405, new MethodNotAllowedException()->status());
+        $this->assertSame(429, new TooManyRequestsException()->status());
+        $this->assertSame(415, new UnsupportedMediaTypeException()->status());
+        $this->assertSame(406, new NotAcceptableException()->status());
         $this->assertSame(400, $this->unmappedInput()->status());
         $this->assertSame(422, $this->invalidInput()->status());
-        $this->assertSame(307, (new RedirectException('/x'))->status());
+        $this->assertSame(307, new RedirectException('/x')->status());
     }
 
     public function testPreviousExceptionDoesNotChangeStatus(): void
     {
         $previous = new Ex('Cause');
-        $this->assertSame(404, (new NotFoundException('Missing', $previous))->status());
-        $this->assertSame(403, (new ForbiddenException('Denied', $previous))->status());
+        $this->assertSame(404, new NotFoundException('Missing', $previous)->status());
+        $this->assertSame(403, new ForbiddenException('Denied', $previous)->status());
     }
 
     /**
@@ -90,12 +90,12 @@ class HttpExceptionTest extends TestCase
      */
     public function testOnlyTheSilentOnesHideTheirBody(): void
     {
-        $this->assertSame('', (new NotFoundException())->getResponseBody());
-        $this->assertSame('', (new ForbiddenException())->getResponseBody());
-        $this->assertSame('', (new MethodNotAllowedException(['GET']))->getResponseBody());
-        $this->assertSame('', (new TooManyRequestsException(30))->getResponseBody());
-        $this->assertSame('Unsupported media type', (new UnsupportedMediaTypeException())->getResponseBody());
-        $this->assertSame('Not acceptable', (new NotAcceptableException())->getResponseBody());
+        $this->assertSame('', new NotFoundException()->getResponseBody());
+        $this->assertSame('', new ForbiddenException()->getResponseBody());
+        $this->assertSame('', new MethodNotAllowedException(['GET'])->getResponseBody());
+        $this->assertSame('', new TooManyRequestsException(30)->getResponseBody());
+        $this->assertSame('Unsupported media type', new UnsupportedMediaTypeException()->getResponseBody());
+        $this->assertSame('Not acceptable', new NotAcceptableException()->getResponseBody());
 
         $this->assertSame('This value must not be blank', $this->unmappedInput()->getResponseBody());
         $this->assertSame('This value must not be blank', $this->invalidInput()->getResponseBody());
@@ -103,14 +103,14 @@ class HttpExceptionTest extends TestCase
 
     public function testHeadersArePartOfTheException(): void
     {
-        $this->assertSame(['Allow' => 'GET, POST'], (new MethodNotAllowedException(['GET', 'POST', 'GET']))->getResponseHeaders());
-        $this->assertSame([], (new MethodNotAllowedException([]))->getResponseHeaders());
-        $this->assertSame(['Location' => '/target'], (new RedirectException('/target'))->getResponseHeaders());
-        $this->assertSame([], (new TooManyRequestsException())->getResponseHeaders());
-        $this->assertSame(['Retry-After' => '30'], (new TooManyRequestsException(30))->getResponseHeaders());
+        $this->assertSame(['Allow' => 'GET, POST'], new MethodNotAllowedException(['GET', 'POST', 'GET'])->getResponseHeaders());
+        $this->assertSame([], new MethodNotAllowedException([])->getResponseHeaders());
+        $this->assertSame(['Location' => '/target'], new RedirectException('/target')->getResponseHeaders());
+        $this->assertSame([], new TooManyRequestsException()->getResponseHeaders());
+        $this->assertSame(['Retry-After' => '30'], new TooManyRequestsException(30)->getResponseHeaders());
         $this->assertSame(
             ['Retry-After' => 'Fri, 02 Jan 2026 03:04:05 GMT'],
-            (new TooManyRequestsException(new DateTimeImmutable('2026-01-02 03:04:05', new DateTimeZone('UTC'))))->getResponseHeaders(),
+            new TooManyRequestsException(new DateTimeImmutable('2026-01-02 03:04:05', new DateTimeZone('UTC')))->getResponseHeaders(),
         );
     }
 

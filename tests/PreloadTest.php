@@ -35,10 +35,10 @@ class PreloadTest extends TestCase
 
     public function testRecordsTheApplicationAndTheRequestedPaths(): void
     {
-        $files = Preload::record($this->app(), ['/test-module/index/foo/'])->files();
+        $files = Preload::record($this->app(), ['/test-module/index/foo/'])->files;
 
-        $this->assertContains((string) (new ReflectionClass(App::class))->getFileName(), $files);
-        $this->assertContains((string) (new ReflectionClass(IndexController::class))->getFileName(), $files);
+        $this->assertContains((string) new ReflectionClass(App::class)->getFileName(), $files);
+        $this->assertContains((string) new ReflectionClass(IndexController::class)->getFileName(), $files);
         // The entry script records, it is never part of the application
         $this->assertNotContains(get_included_files()[0], $files);
     }

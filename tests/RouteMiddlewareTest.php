@@ -30,7 +30,7 @@ class RouteMiddlewareTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $this->app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $this->app->boot();
     }
 
@@ -65,7 +65,7 @@ class RouteMiddlewareTest extends TestCase
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertInstanceOf(HttpContext::class, $ctx);
-        $this->assertSame([TraceGroupMiddleware::class, TraceClassMiddleware::class], $ctx->route()->middlewares);
+        $this->assertSame([TraceGroupMiddleware::class, TraceClassMiddleware::class], $ctx->route->middlewares);
     }
 
     public function testRouteMiddlewaresAreTracedOnTheContext(): void

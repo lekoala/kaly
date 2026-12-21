@@ -27,11 +27,11 @@ installed version already has it, and read its page in the package's `docs/`.
 - `$app->profiling(enabled: ..., serverTiming: ...)` measures routing,
   controller, serialization, view and commit without instrumenting code.
   Export `Server-Timing` in development only; in production, read
-  `$ctx->profile()?->metrics()` in an `onTerminate()` hook for internal logs.
+  `$ctx->profile?->metrics` in an `onTerminate()` hook for internal logs.
 - Record an application operation with
-  `$ctx->profile()?->record('db', $elapsedNanoseconds)`, measured with
+  `$ctx->profile?->record('db', $elapsedNanoseconds)`, measured with
   `hrtime(true)`, not the clock.
-- Correlate logs with `$ctx->requestId()`; `RequestIdHeader` exposes it.
+- Correlate logs with `$ctx->requestId`; `RequestIdHeader` exposes it.
 - `d()` / `dd()` are global helpers loaded explicitly from
   `src/Debug/functions.php`, inert without `APP_DEBUG`. Never leave a dump in
   committed code.

@@ -82,12 +82,12 @@ class LazySessionTest extends TestCase
     public function testAnonymousReadsAndRemovalsCreateNoStorageOrCookie(string $backend): void
     {
         $provider = $this->provider($backend);
-        $request = (new ServerRequest('GET', '/'))->withCookieParams(['LAZYSESSION' => '']);
+        $request = new ServerRequest('GET', '/')->withCookieParams(['LAZYSESSION' => '']);
         $session = $this->session($provider, $request);
         // A closed previous native session can leave data in this global.
         $_SESSION = ['_auth' => 'previous-user'];
 
-        $this->assertNull((new SessionAuthentication())->identifier($session));
+        $this->assertNull(new SessionAuthentication()->identifier($session));
         $this->assertSame('fallback', $session->get('missing', 'fallback'));
         $this->assertFalse($session->has('_auth'));
         $this->assertSame([], $session->all());
@@ -185,7 +185,7 @@ class LazySessionTest extends TestCase
         $provider = $this->provider($backend);
         $session = $this->session($provider, new ServerRequest('GET', '/'));
         $session->set('value', 'old');
-        $request = (new ServerRequest('GET', '/'))->withCookieParams(['LAZYSESSION' => $session->getId()]);
+        $request = new ServerRequest('GET', '/')->withCookieParams(['LAZYSESSION' => $session->getId()]);
         $session->destroy();
 
         $this->assertSame('fallback', $session->get('value', 'fallback'));
@@ -245,7 +245,7 @@ class LazySessionTest extends TestCase
         foreach (['attacker-chosen-id', $expired] as $id) {
             $request = $request->withCookieParams(['LAZYSESSION' => $id]);
             $session = $this->session($provider, $request);
-            $this->assertNull((new SessionAuthentication())->identifier($session));
+            $this->assertNull(new SessionAuthentication()->identifier($session));
             $this->assertNotNull($session->getId());
             $this->assertNotSame($id, $session->getId());
             $this->assertTrue($provider->commit($session, $request, new Response())->hasHeader('Set-Cookie'));
@@ -255,7 +255,7 @@ class LazySessionTest extends TestCase
     public function testNativeStrictModeReplacesMalformedId(): void
     {
         $provider = $this->provider('native');
-        $request = (new ServerRequest('GET', '/'))->withCookieParams(['LAZYSESSION' => 'invalid/id']);
+        $request = new ServerRequest('GET', '/')->withCookieParams(['LAZYSESSION' => 'invalid/id']);
         $session = $this->session($provider, $request);
         ErrorHandler::configureDefaults(false);
         try {

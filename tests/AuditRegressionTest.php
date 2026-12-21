@@ -90,7 +90,7 @@ class AuditRegressionTest extends TestCase
     public function testTranslationDomainsCannotEscapeTheirDirectory(): void
     {
         $this->expectException(Ex::class);
-        (new Translator())->translate('secret', domain: '../secret');
+        new Translator()->translate('secret', domain: '../secret');
     }
 
     public function testMissingCatalogsAreNotRetainedAcrossWorkerRequests(): void
@@ -106,11 +106,11 @@ class AuditRegressionTest extends TestCase
     public function testMalformedSessionCookiesAreIgnoredAndUnknownMemoryIdsStayLazy(): void
     {
         foreach (['invalid!chars', str_repeat('a', 129), ['array'], 42] as $value) {
-            $request = (new ServerRequest('GET', '/'))->withCookieParams(['PHPSESSID' => $value]);
+            $request = new ServerRequest('GET', '/')->withCookieParams(['PHPSESSID' => $value]);
             $this->assertNull(SessionCookie::idFromRequest($request, 'PHPSESSID'));
         }
         $provider = new MemorySessionProvider(['name' => 'PHPSESSID']);
-        $request = (new ServerRequest('GET', '/'))->withCookieParams(['PHPSESSID' => 'attacker-chosen-id']);
+        $request = new ServerRequest('GET', '/')->withCookieParams(['PHPSESSID' => 'attacker-chosen-id']);
         $session = $provider->create($request);
         $this->assertInstanceOf(\Kaly\Http\Session\ArraySession::class, $session);
         $this->assertNull($session->get('user'));
@@ -183,16 +183,16 @@ class AuditRegressionTest extends TestCase
     public function testInputConflictsProduceOneViolationAndJsonEmptyStringsAreInvalid(): void
     {
         $mapper = new InputMapper();
-        $request = (new ServerRequest('POST', '/'))->withQueryParams(['unknown' => 'a'])->withParsedBody(['unknown' => 'b']);
-        $violations = $mapper->mapResult($request, PaginationInput::class)->validation()->violations();
+        $request = new ServerRequest('POST', '/')->withQueryParams(['unknown' => 'a'])->withParsedBody(['unknown' => 'b']);
+        $violations = $mapper->mapResult($request, PaginationInput::class)->validation->violations;
         $this->assertCount(1, $violations);
         $this->assertSame('conflicting_values', $violations[0]->code);
         $request = $request->withQueryParams(['page' => 'bad'])->withParsedBody(['page' => '2']);
-        $violations = $mapper->mapResult($request, PaginationInput::class)->validation()->violations();
+        $violations = $mapper->mapResult($request, PaginationInput::class)->validation->violations;
         $this->assertCount(1, $violations);
         $this->assertSame('conflicting_values', $violations[0]->code);
         $request = $request->withQueryParams([])->withHeader('Content-Type', 'application/json')->withParsedBody(['page' => '']);
-        $this->assertSame('type_int', $mapper->mapResult($request, PaginationInput::class)->validation()->violations()[0]->code);
+        $this->assertSame('type_int', $mapper->mapResult($request, PaginationInput::class)->validation->violations[0]->code);
     }
 
     public function testNumericRegionAndLocaleCase(): void
@@ -241,7 +241,7 @@ class AuditRegressionTest extends TestCase
 
     public function testRegistryRejectsMutationAfterBoot(): void
     {
-        $app = (new App(__DIR__))
+        $app = new App(__DIR__)
             ->routing(TrailingSlash::Preserve, true)
             ->boot();
         $registry = $app->container()->get(Registry::class);
@@ -251,7 +251,7 @@ class AuditRegressionTest extends TestCase
 
     public function testNumericAndMissingControllersDoNotRedirectToThemselves(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Preserve, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Preserve, true);
         foreach (['123', 'NotFoundPage'] as $part) {
             $response = $app->handle(new ServerRequest('GET', '/test-module/' . $part));
             $this->assertSame(404, $response->getStatusCode());
@@ -261,7 +261,7 @@ class AuditRegressionTest extends TestCase
 
     public function testConventionRedirectTargetsTheConsumedSegmentAfterARepeatedPrefix(): void
     {
-        (new App(__DIR__))
+        new App(__DIR__)
             ->routing(TrailingSlash::Preserve, true)
             ->boot();
         $resolver = new ConventionResolver();
@@ -288,11 +288,11 @@ class AuditRegressionTest extends TestCase
                     'autoload' => ['psr-4' => ['Booking\\' => $paths]],
                 ]));
                 $before = spl_autoload_functions();
-                $app = (new App($base, false))->locales(['fr', 'nl'])->boot();
+                $app = new App($base, false)->locales(['fr', 'nl'])->boot();
                 $this->assertSame($before, spl_autoload_functions());
                 $translator = $app->container()->get(\Kaly\I18n\TranslatorInterface::class);
                 $this->assertInstanceOf(Translator::class, $translator);
-                $this->assertSame('fr', $translator->getDefaultLocale());
+                $this->assertSame('fr', $translator->defaultLocale);
             }
         } finally {
             \Kaly\Tests\Support\TempDir::remove($base);
@@ -301,14 +301,14 @@ class AuditRegressionTest extends TestCase
 
     public function testLocalizedRedirectIsRelativeAndAppliesTrailingSlashPolicy(): void
     {
-        $app = (new App(__DIR__))->locales(['fr', 'en'])->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->locales(['fr', 'en'])->routing(TrailingSlash::Add, true);
         $response = $app->handle(new ServerRequest('GET', 'https://untrusted.test/lang-module/index/getlang/?foo=bar'));
         $this->assertSame('/fr/lang-module/index/getlang/?foo=bar', $response->getHeaderLine('Location'));
     }
 
     public function testAllNullQueryValuesDoNotAppendAQuestionMark(): void
     {
-        $app = (new App(__DIR__))
+        $app = new App(__DIR__)
             ->routing(TrailingSlash::Add, true)
             ->boot();
         $router = $app->container()->get(\Kaly\Router\RouterInterface::class);
@@ -317,7 +317,7 @@ class AuditRegressionTest extends TestCase
 
     public function testIndexIsAnInvokableControllerArgumentWhenThereIsNoIndexAction(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Preserve, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Preserve, true);
         $response = $app->handle(new ServerRequest('GET', '/test-module/slug/index'));
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame('index', (string) $response->getBody());
@@ -325,19 +325,19 @@ class AuditRegressionTest extends TestCase
 
     public function testCookieValuesAreDecodedBeforeTheyAreReplayed(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Preserve, true);
-        $app->middleware()->outgoing(static fn(
+        $app = new App(__DIR__)->routing(TrailingSlash::Preserve, true);
+        $app->middleware->outgoing(static fn(
             \Psr\Http\Message\ResponseInterface $response,
         ): \Psr\Http\Message\ResponseInterface => $response->withHeader('Set-Cookie', SetCookieHeader::build('name', 'a+b %', [])));
         $app->boot();
         $client = \Kaly\Test\TestClient::for($app);
         $client->get('/');
-        $this->assertSame(['name' => 'a+b %'], $client->cookies());
+        $this->assertSame(['name' => 'a+b %'], $client->cookies);
     }
 
     public function testUppercaseDefaultActionRedirectsWithoutLooping(): void
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Preserve, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Preserve, true);
         $response = $app->handle(new ServerRequest('GET', '/test-module/demo/Index'));
         $this->assertSame(307, $response->getStatusCode());
         $this->assertSame('/test-module/demo', $response->getHeaderLine('Location'));
@@ -345,7 +345,7 @@ class AuditRegressionTest extends TestCase
 
     public function testAppLocaleAndRegisteredRegionalCatalogHaveTheSameIdentity(): void
     {
-        $app = (new App(__DIR__))
+        $app = new App(__DIR__)
             ->locales(['FR_be'])
             ->routing(TrailingSlash::Preserve, true)
             ->boot();
@@ -358,7 +358,7 @@ class AuditRegressionTest extends TestCase
 
     public function testInvokableUrlsRoundTripWithoutAnExplicitActionSegment(): void
     {
-        $app = (new App(__DIR__))
+        $app = new App(__DIR__)
             ->routing(TrailingSlash::Preserve, true)
             ->boot();
         $router = $app->container()->get(\Kaly\Router\RouterInterface::class);

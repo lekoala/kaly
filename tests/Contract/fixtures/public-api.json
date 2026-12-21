@@ -92,14 +92,18 @@
     "Kaly\\Auth\\AuthView": {
         "kind": "class",
         "modifiers": [
-            "final",
-            "readonly"
+            "final"
         ],
+        "properties": {
+            "principal": "public ?object $principal { get; }"
+        },
+        "propertyImplementation": {
+            "principal": "virtual; hooks: get"
+        },
         "methods": {
             "__construct": "public function __construct(Kaly\\Auth\\Authentication $auth)",
             "allows": "public function allows(BackedEnum|string $permission): bool",
-            "isAuthenticated": "public function isAuthenticated(): bool",
-            "principal": "public function principal(): ?object"
+            "isAuthenticated": "public function isAuthenticated(): bool"
         }
     },
     "Kaly\\Auth\\Authentication": {
@@ -107,14 +111,19 @@
         "modifiers": [
             "final"
         ],
+        "properties": {
+            "permissions": "public private(set) Kaly\\Auth\\PermissionSet $permissions",
+            "principal": "public object $principal { get; }"
+        },
+        "propertyImplementation": {
+            "principal": "virtual; hooks: get"
+        },
         "methods": {
             "__construct": "public function __construct()",
             "allows": "public function allows(BackedEnum|string $permission): bool",
             "authenticate": "public function authenticate(object $principal, iterable $permissions = []): void // @param iterable<string|BackedEnum>|PermissionSet $permissions",
             "clear": "public function clear(): void",
             "isAuthenticated": "public function isAuthenticated(): bool",
-            "permissions": "public function permissions(): Kaly\\Auth\\PermissionSet",
-            "principal": "public function principal(): object",
             "principalAs": "public function principalAs(string $class): object // @template T of object; @param class-string<T> $class; @return T"
         }
     },
@@ -239,6 +248,10 @@
             "ENV_TIMEZONE": "public const ENV_TIMEZONE = 'APP_TIMEZONE'",
             "IGNORE_DOT_ENV": "public const IGNORE_DOT_ENV = 'IGNORE_DOT_ENV'"
         },
+        "properties": {
+            "middleware": "public readonly Kaly\\Core\\Middleware\\Registry $middleware",
+            "paths": "public readonly Kaly\\Core\\Paths $paths"
+        },
         "methods": {
             "__construct": "public function __construct(string $dir, bool $loadEnv = true)",
             "addAssetSource": "public function addAssetSource(string $namespace, string $dir): Kaly\\Core\\App",
@@ -255,11 +268,9 @@
             "isBooted": "public function isBooted(): bool",
             "isDebug": "public function isDebug(): bool",
             "locales": "public function locales(array $locales): Kaly\\Core\\App // @param list<string> $locales",
-            "middleware": "public function middleware(): Kaly\\Core\\Middleware\\Registry",
             "onBoot": "public function onBoot(Closure $hook): Kaly\\Core\\App",
             "onError": "public function onError(Closure $hook): Kaly\\Core\\App",
             "onTerminate": "public function onTerminate(Closure $hook): Kaly\\Core\\App",
-            "paths": "public function paths(): Kaly\\Core\\Paths",
             "profiling": "public function profiling(bool $enabled = true, bool $serverTiming = false): Kaly\\Core\\App",
             "routing": "public function routing(Kaly\\Router\\TrailingSlash $trailingSlash = Kaly\\Router\\TrailingSlash::Preserve, bool $localePrefixes = false): Kaly\\Core\\App",
             "run": "public function run(?Psr\\Http\\Message\\ServerRequestInterface $request = null): void",
@@ -305,25 +316,37 @@
         "constants": {
             "ATTRIBUTE": "public const ATTRIBUTE = 'Kaly\\\\Core\\\\HttpContext'"
         },
+        "properties": {
+            "auth": "public Kaly\\Auth\\Authentication $auth { get; }",
+            "callbackErrors": "public protected(set) array $callbackErrors = [] // @var list<Throwable>",
+            "clientIp": "public string $clientIp { get; }",
+            "cookies": "public Kaly\\Http\\Cookie\\Cookies $cookies { get; }",
+            "csp": "public Kaly\\Http\\Csp\\Csp $csp { get; }",
+            "locale": "public string $locale { get; }",
+            "middlewares": "public protected(set) array $middlewares = [] // @var list<class-string>",
+            "profile": "public readonly ?Kaly\\Debug\\Profile $profile",
+            "request": "public protected(set) Psr\\Http\\Message\\ServerRequestInterface $request",
+            "requestId": "public string $requestId { get; }",
+            "response": "public Psr\\Http\\Message\\ResponseInterface $response { get; }",
+            "route": "public Kaly\\Router\\Route $route { get; }"
+        },
+        "propertyImplementation": {
+            "auth": "virtual; hooks: get",
+            "clientIp": "virtual; hooks: get",
+            "cookies": "virtual; hooks: get",
+            "csp": "virtual; hooks: get",
+            "locale": "virtual; hooks: get",
+            "requestId": "virtual; hooks: get",
+            "response": "virtual; hooks: get",
+            "route": "virtual; hooks: get"
+        },
         "methods": {
             "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request, ?Kaly\\Http\\Session\\SessionProviderInterface $sessionProvider = null, ?Kaly\\Http\\Cookie\\CookiePolicy $cookiePolicy = null, ?Kaly\\Debug\\Profile $profile = null, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
-            "auth": "public function auth(): Kaly\\Auth\\Authentication",
-            "callbackErrors": "public function callbackErrors(): array // @return list<Throwable>",
-            "clientIp": "public function clientIp(): string",
-            "cookies": "public function cookies(): Kaly\\Http\\Cookie\\Cookies",
-            "csp": "public function csp(): Kaly\\Http\\Csp\\Csp",
             "from": "public static function from(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Core\\HttpContext",
             "hasLocale": "public function hasLocale(): bool",
             "hasMiddleware": "public function hasMiddleware(string $class): bool // @param class-string $class",
             "hasResponse": "public function hasResponse(): bool",
             "hasRoute": "public function hasRoute(): bool",
-            "locale": "public function locale(): string",
-            "middlewares": "public function middlewares(): array // @return list<class-string>",
-            "profile": "public function profile(): ?Kaly\\Debug\\Profile",
-            "request": "public function request(): Psr\\Http\\Message\\ServerRequestInterface",
-            "requestId": "public function requestId(): string",
-            "response": "public function response(): Psr\\Http\\Message\\ResponseInterface",
-            "route": "public function route(): Kaly\\Router\\Route",
             "session": "public function session(): Kaly\\Http\\Session\\SessionInterface",
             "tryFrom": "public static function tryFrom(Psr\\Http\\Message\\ServerRequestInterface $request): ?Kaly\\Core\\HttpContext",
             "url": "public function url(string $name, array $params = []): string // @param array<string,mixed> $params",
@@ -585,8 +608,10 @@
         "modifiers": [
             "final"
         ],
+        "properties": {
+            "metrics": "public private(set) array $metrics = [] // @var array<string,array{duration: float, count: int}>"
+        },
         "methods": {
-            "metrics": "public function metrics(): array // @return array<string,array{duration: float, count: int}>",
             "record": "public function record(string $name, int|float $nanoseconds): void"
         }
     },
@@ -641,13 +666,15 @@
             "final",
             "readonly"
         ],
+        "properties": {
+            "credentials": "public readonly string $credentials",
+            "scheme": "public readonly string $scheme"
+        },
         "methods": {
             "__construct": "public function __construct(string $scheme, string $credentials)",
             "basic": "public function basic(): ?array // @return array{username:string,password:string}|null",
             "bearer": "public function bearer(): ?string",
-            "credentials": "public function credentials(): string",
-            "from": "public static function from(Psr\\Http\\Message\\ServerRequestInterface $request): ?Kaly\\Http\\Authorization",
-            "scheme": "public function scheme(): string"
+            "from": "public static function from(Psr\\Http\\Message\\ServerRequestInterface $request): ?Kaly\\Http\\Authorization"
         }
     },
     "Kaly\\Http\\ConditionalRequest": {
@@ -752,8 +779,11 @@
         "modifiers": [
             "final"
         ],
-        "methods": {
-            "nonce": "public function nonce(): string"
+        "properties": {
+            "nonce": "public string $nonce { get; }"
+        },
+        "propertyImplementation": {
+            "nonce": "virtual; hooks: get"
         }
     },
     "Kaly\\Http\\Csrf\\Csrf": {
@@ -778,10 +808,16 @@
         "modifiers": [
             "final"
         ],
+        "properties": {
+            "fieldName": "public string $fieldName { get; }",
+            "headerName": "public string $headerName { get; }"
+        },
+        "propertyImplementation": {
+            "fieldName": "virtual; hooks: get",
+            "headerName": "virtual; hooks: get"
+        },
         "methods": {
             "__construct": "public function __construct(Kaly\\Http\\Csrf\\Csrf $csrf, Kaly\\Http\\Session\\SessionInterface|Closure $session)",
-            "fieldName": "public function fieldName(): string",
-            "headerName": "public function headerName(): string",
             "token": "public function token(): string"
         }
     },
@@ -1086,14 +1122,16 @@
                 "T of RequestInput"
             ]
         },
+        "properties": {
+            "input": "public readonly ?Kaly\\Http\\Input\\RequestInput $input // @var T|null",
+            "validation": "public readonly Kaly\\Validation\\ValidationResult $validation",
+            "values": "public readonly array $values // @var array<string,mixed>"
+        },
         "methods": {
             "__construct": "public function __construct(array $values, ?Kaly\\Http\\Input\\RequestInput $input, Kaly\\Validation\\ValidationResult $validation) // @param array<string,mixed> $values; @param T|null $input",
-            "input": "public function input(): ?Kaly\\Http\\Input\\RequestInput // @return T|null",
             "isValid": "public function isValid(): bool",
             "require": "public function require(): Kaly\\Http\\Input\\RequestInput // @return T",
-            "status": "public function status(): ?int",
-            "validation": "public function validation(): Kaly\\Validation\\ValidationResult",
-            "values": "public function values(): array // @return array<string,mixed>"
+            "status": "public function status(): ?int"
         }
     },
     "Kaly\\Http\\Input\\RequestInput": {
@@ -1533,10 +1571,12 @@
         "constants": {
             "ATTR_LOCALE_REQUEST": "public const ATTR_LOCALE_REQUEST = 'locale'"
         },
+        "properties": {
+            "allowedLocales": "public readonly array $allowedLocales // @var array<string>",
+            "defaultLocale": "public readonly string $defaultLocale"
+        },
         "methods": {
             "__construct": "public function __construct(string $defaultLocale = 'en', array $allowedLocales = []) // @param array<string> $allowedLocales",
-            "getAllowedLocales": "public function getAllowedLocales(): array // @return array<string>",
-            "getDefaultLocale": "public function getDefaultLocale(): string",
             "resolve": "public function resolve(Psr\\Http\\Message\\ServerRequestInterface $request, ?string $routeLocale = null): string"
         }
     },
@@ -1548,9 +1588,11 @@
         "implements": [
             "Kaly\\I18n\\TranslatorInterface"
         ],
+        "properties": {
+            "locale": "public readonly string $locale"
+        },
         "methods": {
             "__construct": "public function __construct(Kaly\\I18n\\TranslatorInterface $translator, string $locale)",
-            "locale": "public function locale(): string",
             "resolve": "public function resolve(Kaly\\I18n\\TranslationKey|Kaly\\I18n\\Translatable|string $value): string",
             "translate": "public function translate(string $message, array $parameters = [], ?string $domain = null, ?string $locale = null): string // @param array<string,mixed> $parameters",
             "withLocale": "public function withLocale(string $locale): Kaly\\I18n\\LocalizedTranslator"
@@ -1582,12 +1624,14 @@
         "constants": {
             "DEFAULT_DOMAIN": "public const DEFAULT_DOMAIN = 'messages'"
         },
+        "properties": {
+            "defaultLocale": "public private(set) string $defaultLocale = 'en'",
+            "paths": "public private(set) array $paths = [] // @var array<string>"
+        },
         "methods": {
             "__construct": "public function __construct(string $defaultLocale = 'en')",
             "addPath": "public function addPath(string $path): Kaly\\I18n\\Translator",
             "addToCatalog": "public function addToCatalog(string $name, string $locale, array $strings): Kaly\\I18n\\Translator // @param array<array-key,mixed> $strings",
-            "getDefaultLocale": "public function getDefaultLocale(): string",
-            "getPaths": "public function getPaths(): array // @return array<string>",
             "setDefaultLocale": "public function setDefaultLocale(string $defaultLocale): Kaly\\I18n\\Translator",
             "setPaths": "public function setPaths(array $paths): Kaly\\I18n\\Translator // @param array<string> $paths",
             "translate": "public function translate(string $message, array $parameters = [], ?string $domain = null, ?string $locale = null): string // @param array<string, mixed> $parameters"
@@ -1753,12 +1797,14 @@
         "implements": [
             "Kaly\\Router\\RouterInterface"
         ],
+        "properties": {
+            "defaultModule": "public private(set) ?string $defaultModule = null",
+            "locales": "public readonly array $locales // @var list<string>",
+            "mounts": "public private(set) array $mounts = [] // @var array<string,array<string,string>>"
+        },
         "methods": {
             "compile": "public function compile(): void",
             "describe": "public function describe(): array",
-            "getDefaultModule": "public function getDefaultModule(): ?string",
-            "getLocales": "public function getLocales(): array // @return list<string>",
-            "getMounts": "public function getMounts(): array // @return array<string,array<string,string>>",
             "match": "public function match(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Router\\Route",
             "url": "public function url(string $name, array $params = [], ?string $locale = null): string",
             "urlFor": "public function urlFor(array|string $handler, array $params = [], ?string $locale = null): string"
@@ -1781,10 +1827,12 @@
         "modifiers": [
             "final"
         ],
+        "properties": {
+            "definitions": "public private(set) array $definitions = [] // @var list<RouteDefinition>"
+        },
         "methods": {
             "__construct": "public function __construct(string $prefix = '', array $middlewares = []) // @param list<class-string> $middlewares",
             "addDefinition": "public function addDefinition(Kaly\\Router\\RouteDefinition $definition): void",
-            "definitions": "public function definitions(): array // @return list<RouteDefinition>",
             "delete": "public function delete(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition // @param string|array<string,string> $path; @param string|array<mixed> $handler",
             "get": "public function get(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition // @param string|array<string,string> $path; @param string|array<mixed> $handler",
             "group": "public function group(callable|string $prefixOrCallback, ?callable $callback = null): void",
@@ -1856,11 +1904,16 @@
             "Kaly\\Task\\ScheduledTaskDispatcher",
             "Kaly\\Task\\TaskDispatcher"
         ],
+        "properties": {
+            "tasks": "public array $tasks { get; } // @var list<callable&object>"
+        },
+        "propertyImplementation": {
+            "tasks": "virtual; hooks: get"
+        },
         "methods": {
             "__construct": "public function __construct(Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
             "dispatch": "public function dispatch(object $task, ?DateTimeImmutable $notBefore = null): void",
-            "runAll": "public function runAll(Kaly\\Di\\Injector $injector): void",
-            "tasks": "public function tasks(): array // @return list<callable&object>"
+            "runAll": "public function runAll(Kaly\\Di\\Injector $injector): void"
         }
     },
     "Kaly\\Test\\TestClient": {
@@ -1868,9 +1921,11 @@
         "modifiers": [
             "final"
         ],
+        "properties": {
+            "cookies": "public private(set) array $cookies = [] // @var array<string,string>"
+        },
         "methods": {
             "clearCookies": "public function clearCookies(): void",
-            "cookies": "public function cookies(): array // @return array<string,string>",
             "createRequest": "public function createRequest(string $method, string $uri, array $options = []): Psr\\Http\\Message\\ServerRequestInterface // @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>} $options",
             "delete": "public function delete(string $uri, array $options = []): Kaly\\Test\\TestResponse // @param array{headers?:array<string,string>,query?:array<string,mixed>,form?:array<string,mixed>,files?:array<array-key,mixed>,json?:mixed,body?:string|StreamInterface,cookies?:array<string,string>,maxRedirects?:int} $options",
             "followRedirect": "public function followRedirect(): Kaly\\Test\\TestResponse",
@@ -1888,14 +1943,16 @@
         "modifiers": [
             "final"
         ],
+        "properties": {
+            "response": "public readonly Psr\\Http\\Message\\ResponseInterface $response"
+        },
         "methods": {
             "__construct": "public function __construct(Psr\\Http\\Message\\ResponseInterface $response)",
             "assertBody": "public function assertBody(string $body): static",
             "assertHeader": "public function assertHeader(string $name, string $value): static",
             "assertJson": "public function assertJson(array $expected): static // @param array<string,mixed> $expected",
             "assertLocation": "public function assertLocation(string $url): static",
-            "assertStatus": "public function assertStatus(int $status): static",
-            "response": "public function response(): Psr\\Http\\Message\\ResponseInterface"
+            "assertStatus": "public function assertStatus(int $status): static"
         }
     },
     "Kaly\\Time\\CivilDate": {
@@ -1980,12 +2037,14 @@
         "modifiers": [
             "final"
         ],
+        "properties": {
+            "positionals": "public readonly array $positionals // @var list<string>"
+        },
         "methods": {
             "cli": "public static function cli(array $argv, array $flags = [], array $values = [], array $positionals = [], string $description = ''): Kaly\\Util\\Args // @param list<string> $argv; @param list<string>|array<string,string> $flags; @param list<string>|array<string,string> $values; @param list<string>|array<string,string> $positionals",
             "flag": "public function flag(string $name): bool",
             "parse": "public static function parse(array $argv, array $flags = [], array $values = [], array $positionals = [], string $description = ''): Kaly\\Util\\Args // @param list<string> $argv; @param list<string>|array<string,string> $flags; @param list<string>|array<string,string> $values; @param list<string>|array<string,string> $positionals",
             "positional": "public function positional(string|int $nameOrIndex): string",
-            "positionals": "public function positionals(): array // @return list<string>",
             "usage": "public function usage(): string",
             "value": "public function value(string $name): ?string"
         }
@@ -2209,11 +2268,13 @@
             "final",
             "readonly"
         ],
+        "properties": {
+            "violations": "public readonly array $violations // @var list<Violation>"
+        },
         "methods": {
             "__construct": "public function __construct(array $violations = []) // @param list<Violation> $violations",
             "for": "public function for(?string $field): array // @return list<Violation>",
             "isValid": "public function isValid(): bool",
-            "violations": "public function violations(): array // @return list<Violation>",
             "with": "public function with(Kaly\\Validation\\Violation ...$violations): Kaly\\Validation\\ValidationResult"
         }
     },

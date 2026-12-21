@@ -304,23 +304,23 @@ use function Kaly\Tests\test;
 
 return [
     test('the article list is typed and validated', function (TestClient $client): void {
-        expectResponse($client->get('/blog/article')->response())
+        expectResponse($client->get('/blog/article')->response)
             ->toHaveStatus(200)
             ->toHaveJsonSubset([
                 'page' => 1,
                 'links' => ['first' => '/blog/article/show/1'],
             ]);
 
-        expectResponse($client->get('/blog/article?page=foo')->response())->toHaveStatus(400);
-        expectResponse($client->get('/blog/article?page=0')->response())->toHaveStatus(422);
+        expectResponse($client->get('/blog/article?page=foo')->response)->toHaveStatus(400);
+        expectResponse($client->get('/blog/article?page=0')->response)->toHaveStatus(422);
     }),
 
     test('an article is shown by id', function (TestClient $client): void {
-        expectResponse($client->get('/blog/article/show/1')->response())
+        expectResponse($client->get('/blog/article/show/1')->response)
             ->toHaveStatus(200)
             ->toHaveJson(['id' => 1, 'title' => 'Article 1']);
 
-        expectResponse($client->get('/blog/article/show/nope')->response())->toHaveStatus(404);
+        expectResponse($client->get('/blog/article/show/nope')->response)->toHaveStatus(404);
     }),
 ];
 ```

@@ -40,26 +40,18 @@ final class Translator implements TranslatorInterface
     /**
      * @var array<string>
      */
-    protected array $paths = [];
+    public private(set) array $paths = [];
     /**
      * @var array<string,array<string,list<string>>>
      */
     private array $catalogFiles = [];
-    protected string $defaultLocale = 'en';
+    public private(set) string $defaultLocale = 'en';
 
     public function __construct(string $defaultLocale = 'en')
     {
         if ($defaultLocale) {
             $this->setDefaultLocale($defaultLocale);
         }
-    }
-
-    /**
-     * @return array<string>
-     */
-    public function getPaths(): array
-    {
-        return $this->paths;
     }
 
     /**
@@ -269,11 +261,6 @@ final class Translator implements TranslatorInterface
             $replacements[$name] = $value;
         }
         return $replacements;
-    }
-
-    public function getDefaultLocale(): string
-    {
-        return $this->defaultLocale;
     }
 
     /**

@@ -4,6 +4,112 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## Unreleased: PHP 8.4 minimum and property-oriented public APIs
+
+Kaly now requires PHP `^8.4` and uses property hooks and asymmetric visibility for
+the state that used to be exposed only through trivial accessor methods. PHP 8.6
+is the reference runtime for development, tooling and CI; PHP 8.4 remains the
+compatibility floor. This release is the single migration window for the public
+value objects and services below.
+
+### `HttpContext`
+
+`HttpContext` no longer exposes trivial accessor methods. It exposes properties:
+stored state (`request`, `profile`, `middlewares`, `callbackErrors`), strict
+invariants (`route`, `locale`, `response`), lazy per-cycle resources (`auth`,
+`cookies`, `csp`, `requestId`) and derived `clientIp`. Application code reads them
+directly and cannot write them; `useLocale()` and `useSession()` remain explicit
+methods.
+
+| Before | After |
+|---|---|
+| `$ctx->request()` | `$ctx->request` |
+| `$ctx->response()` | `$ctx->response` |
+| `$ctx->route()` | `$ctx->route` |
+| `$ctx->locale()` | `$ctx->locale` |
+| `$ctx->cookies()` | `$ctx->cookies` |
+| `$ctx->auth()` | `$ctx->auth` |
+| `$ctx->csp()` | `$ctx->csp` |
+| `$ctx->requestId()` | `$ctx->requestId` |
+| `$ctx->middlewares()` | `$ctx->middlewares` |
+| `$ctx->profile()` | `$ctx->profile` |
+| `$ctx->clientIp()` | `$ctx->clientIp` |
+| `$ctx->callbackErrors()` | `$ctx->callbackErrors` |
+
+`session()`, `url()`, `urlFor()`, `hasRoute()`, `hasLocale()`, `hasResponse()`,
+`hasMiddleware()`, `useLocale()` and `useSession()` are unchanged. `has*()` methods
+remain the availability probes: `isset($ctx->route)` executes the strict hook and
+may throw.
+
+### Input, security and timing values
+
+| Before | After |
+|---|---|
+| `$result->values()` | `$result->values` |
+| `$result->input()` | `$result->input` |
+| `$result->validation()` | `$result->validation` |
+| `$validation->violations()` | `$validation->violations` |
+| `$auth->principal()` | `$auth->principal` |
+| `$auth->permissions()` | `$auth->permissions` |
+| `$csp->nonce()` | `$csp->nonce` |
+| `$profile->metrics()` | `$profile->metrics` |
+| `$authorization->scheme()` | `$authorization->scheme` |
+| `$authorization->credentials()` | `$authorization->credentials` |
+| `$authView->principal()` | `$authView->principal` |
+| `$csrfView->fieldName()` | `$csrfView->fieldName` |
+| `$csrfView->headerName()` | `$csrfView->headerName` |
+
+`InputResult` and `ValidationResult` expose readonly properties;
+`InputResult::isValid()`, `status()` and `require()`, and `ValidationResult`'s
+`isValid()`, `for()` and `with()` remain methods. `Authentication::principal` is a
+strict hook that throws the existing exception for an anonymous request, while
+`isAuthenticated()` remains the availability probe. `AuthView::principal` stays
+nullable for templates. Exceptions implementing `HasValidationResult` keep their
+`validation()` method because it belongs to the interface.
+
+### `App`
+
+| Before | After |
+|---|---|
+| `$app->middleware()` | `$app->middleware` |
+| `$app->paths()` | `$app->paths` |
+
+`isDebug()`, `isBooted()` and `getLocales()` remain methods: a boolean question
+stays an `is*()` or `has*()` method, and the fluent `debug()` and `locales()`
+setters keep their names. The migrated APIs avoid exposing a property and a
+method with the same name.
+
+### Routing, translation, test and utility values
+
+| Before | After |
+|---|---|
+| `$router->getLocales()` | `$router->locales` |
+| `$router->getMounts()` | `$router->mounts` |
+| `$router->getDefaultModule()` | `$router->defaultModule` |
+| `$translator->getPaths()` | `$translator->paths` |
+| `$translator->getDefaultLocale()` | `$translator->defaultLocale` |
+| `$resolver->getDefaultLocale()` | `$resolver->defaultLocale` |
+| `$resolver->getAllowedLocales()` | `$resolver->allowedLocales` |
+| `$i18n->locale()` | `$i18n->locale` |
+| `$response->response()` | `$response->response` |
+| `$client->cookies()` | `$client->cookies` |
+| `$routes->definitions()` | `$routes->definitions` |
+| `$args->positionals()` | `$args->positionals` |
+| `$preload->files()` | `$preload->files` |
+| `$dispatcher->tasks()` | `$dispatcher->tasks` |
+
+Public hooked properties are virtual and keep their storage in a dedicated
+internal field; stored state is `readonly` or uses asymmetric visibility
+(`private(set)`/`protected(set)`). Application code reads these properties and
+cannot write them, and there are no compatibility aliases. Operations,
+interfaces, exception getters and parameterized or computed methods such as
+`OpcacheStatus::metrics()`, `RouteRequest::path()` and `CsrfView::token()` remain
+methods.
+
+The public API snapshot records property hooks separately as implementation
+detail under `propertyImplementation`; see the
+[property-oriented APIs note](docs/design/property-oriented-apis.md).
+
 ## 0.21 dependency updates
 
 Update explicit `lekoala/kaly-di` requirements to `^0.8` alongside Kaly.

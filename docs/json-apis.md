@@ -39,7 +39,7 @@ explicit, opt-in middleware for that:
 ```php
 use Kaly\Http\Middleware\JsonBodyParser;
 
-$app->middleware()->routed(new JsonBodyParser(streams: $streamFactory));
+$app->middleware->routed(new JsonBodyParser(streams: $streamFactory));
 ```
 
 Run it in the **routed** band, not before routing. The route decides whether the

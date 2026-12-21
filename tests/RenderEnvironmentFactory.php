@@ -24,7 +24,7 @@ trait RenderEnvironmentFactory
 {
     protected function renderEnvironment(string $locale, ?RouterInterface $router = null): RenderEnvironment
     {
-        $translator = (new Translator('en'))->addPath(__DIR__ . '/data/lang');
+        $translator = new Translator('en')->addPath(__DIR__ . '/data/lang');
 
         return new RenderEnvironment(
             i18n: new LocalizedTranslator($translator, $locale),

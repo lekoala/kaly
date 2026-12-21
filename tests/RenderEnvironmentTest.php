@@ -238,7 +238,7 @@ class RenderEnvironmentTest extends TestCase
             public function render(string $template, array $data = [], array $shared = []): string
             {
                 $i18n = $shared['i18n'] ?? null;
-                $this->seen[] = $i18n instanceof LocalizedTranslator ? $i18n->locale() : 'none';
+                $this->seen[] = $i18n instanceof LocalizedTranslator ? $i18n->locale : 'none';
                 if ($template === 'suspend') {
                     Fiber::suspend();
                 }

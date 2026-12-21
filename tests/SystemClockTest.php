@@ -24,7 +24,7 @@ class SystemClockTest extends TestCase
         $previous = date_default_timezone_get();
         date_default_timezone_set('Europe/Brussels');
         try {
-            $this->assertSame('Europe/Brussels', (new SystemClock())->now()->getTimezone()->getName());
+            $this->assertSame('Europe/Brussels', new SystemClock()->now()->getTimezone()->getName());
         } finally {
             date_default_timezone_set($previous);
         }
@@ -35,8 +35,8 @@ class SystemClockTest extends TestCase
         $previous = date_default_timezone_get();
         date_default_timezone_set('Europe/Brussels');
         try {
-            $this->assertSame('UTC', (new SystemClock('UTC'))->now()->getTimezone()->getName());
-            $this->assertSame('Asia/Tokyo', (new SystemClock(new DateTimeZone('Asia/Tokyo')))->now()->getTimezone()->getName());
+            $this->assertSame('UTC', new SystemClock('UTC')->now()->getTimezone()->getName());
+            $this->assertSame('Asia/Tokyo', new SystemClock(new DateTimeZone('Asia/Tokyo'))->now()->getTimezone()->getName());
         } finally {
             date_default_timezone_set($previous);
         }
@@ -44,7 +44,7 @@ class SystemClockTest extends TestCase
 
     public function testEmptyStringFallsBackToUtc(): void
     {
-        $this->assertSame('UTC', (new SystemClock(''))->now()->getTimezone()->getName());
+        $this->assertSame('UTC', new SystemClock('')->now()->getTimezone()->getName());
     }
 
     public function testInvalidTimezoneFails(): void
@@ -55,7 +55,7 @@ class SystemClockTest extends TestCase
 
     public function testFreezeCapturesAFrozenCopy(): void
     {
-        $frozen = (new SystemClock('UTC'))->freeze();
+        $frozen = new SystemClock('UTC')->freeze();
 
         $this->assertInstanceOf(FrozenClock::class, $frozen);
         $this->assertSame('UTC', $frozen->now()->getTimezone()->getName());

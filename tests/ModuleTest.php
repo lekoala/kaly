@@ -19,7 +19,7 @@ class ModuleTest extends TestCase
     {
         $methods = array_map(
             static fn(ReflectionMethod $method): string => $method->getName(),
-            (new ReflectionClass(ModuleConfig::class))->getMethods(),
+            new ReflectionClass(ModuleConfig::class)->getMethods(),
         );
         sort($methods);
 
@@ -49,7 +49,7 @@ class ModuleTest extends TestCase
         $this->assertTrue(mkdir($directory, 0o777, true));
 
         try {
-            $this->assertSame('éclair', (new Module($directory))->getNamespace());
+            $this->assertSame('éclair', new Module($directory)->getNamespace());
         } finally {
             rmdir($directory);
             rmdir($base);

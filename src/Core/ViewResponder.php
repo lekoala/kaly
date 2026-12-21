@@ -47,12 +47,12 @@ final class ViewResponder
      */
     public function respond(View $view, HttpContext $ctx, bool $moduleFirst = true): ResponseInterface
     {
-        $start = $ctx->profile() !== null ? hrtime(true) : null;
+        $start = $ctx->profile !== null ? hrtime(true) : null;
         try {
             return $this->renderResponse($view, $ctx, $moduleFirst);
         } finally {
             if ($start !== null) {
-                $ctx->profile()?->record('view', hrtime(true) - $start);
+                $ctx->profile?->record('view', hrtime(true) - $start);
             }
         }
     }
@@ -66,20 +66,20 @@ final class ViewResponder
         }
         $renderer = $this->renderer;
         if (!$ctx->hasLocale()) {
-            $ctx->useLocale($this->localeResolver->resolve($ctx->request()));
+            $ctx->useLocale($this->localeResolver->resolve($ctx->request));
         }
         $assets = $this->assets;
         $csrf = $this->csrf;
         assert($assets !== null && $csrf !== null);
 
-        $locale = $ctx->locale();
+        $locale = $ctx->locale;
         $environment = new RenderEnvironment(
             i18n: new LocalizedTranslator($this->translator, $locale),
             url: new UrlView($this->router, $locale),
             asset: new AssetView($assets),
-            auth: new AuthView($ctx->auth()),
+            auth: new AuthView($ctx->auth),
             csrf: new CsrfView($csrf, $ctx->session(...)),
-            csp: $ctx->csp(),
+            csp: $ctx->csp,
         );
         $shared = $environment->variables();
         $this->assertNoReservedVariable($view->data, $shared);
@@ -109,7 +109,7 @@ final class ViewResponder
             return $template;
         }
 
-        $moduleId = $ctx->route()->moduleId;
+        $moduleId = $ctx->route->moduleId;
         if ($moduleId === null || $moduleId === '') {
             return $template;
         }

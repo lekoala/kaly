@@ -16,13 +16,8 @@ final class LocalizedTranslator implements TranslatorInterface
 {
     public function __construct(
         private readonly TranslatorInterface $translator,
-        private readonly string $locale,
+        public readonly string $locale,
     ) {}
-
-    public function locale(): string
-    {
-        return $this->locale;
-    }
 
     /**
      * The bound locale is always passed explicitly to the engine, so a shared

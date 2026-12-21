@@ -223,6 +223,6 @@ class ErrorResponseTest extends TestCase
         $this->expectException(Ex::class);
         $this->expectExceptionMessage("Module 'FailingModule' config.php failed: boom");
 
-        (new Module(__DIR__ . '/data/modules/FailingModule'))->loadConfig();
+        new Module(__DIR__ . '/data/modules/FailingModule')->loadConfig();
     }
 }

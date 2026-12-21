@@ -28,7 +28,7 @@ class LocalePrefixesTest extends TestCase
 
     public function testLocalePlaceholderIsAnOrdinaryParamWithoutPrefixes(): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount('/')
             ->withoutConventionRouting()
             ->routes(function (Routes $routes): void {
@@ -49,7 +49,7 @@ class LocalePrefixesTest extends TestCase
 
     public function testMountNamedAfterALocaleIsNotConsumedWithoutPrefixes(): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount('fr')
             ->withoutConventionRouting()
             ->routes(function (Routes $routes): void {
@@ -63,7 +63,7 @@ class LocalePrefixesTest extends TestCase
 
     public function testLocalizedModuleRequiresPrefixes(): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount('shop')
             ->localized();
 
@@ -74,7 +74,7 @@ class LocalePrefixesTest extends TestCase
 
     public function testTranslatedPathsMatchByPathWithoutPrefixes(): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount('shop')
             ->withoutConventionRouting()
             ->routes(function (Routes $routes): void {
@@ -102,7 +102,7 @@ class LocalePrefixesTest extends TestCase
 
     public function testExplicitPrefixesKeepTheirContract(): void
     {
-        $module = (new Module(__DIR__ . '/modules/MappedModule'))
+        $module = new Module(__DIR__ . '/modules/MappedModule')
             ->mount('shop')
             ->localized()
             ->withoutConventionRouting()

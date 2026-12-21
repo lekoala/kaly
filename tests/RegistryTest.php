@@ -153,7 +153,7 @@ class RegistryTest extends TestCase
 
         $this->assertInstanceOf(HttpContext::class, $seen);
         $this->assertSame('', (string) $response->getBody(), 'a false condition skips the middleware');
-        $this->assertSame([], $seen->middlewares(), 'a skipped middleware is not marked as executed');
+        $this->assertSame([], $seen->middlewares, 'a skipped middleware is not marked as executed');
     }
 
     public function testRunnerTracksExecutedMiddlewaresAndResponse(): void
@@ -167,7 +167,7 @@ class RegistryTest extends TestCase
         $ctx = new HttpCycle($request);
         $response = $runner->handle($ctx->bind($request));
 
-        $this->assertSame([TestMiddleware::class], $ctx->middlewares());
+        $this->assertSame([TestMiddleware::class], $ctx->middlewares);
         $this->assertFalse($ctx->hasResponse(), 'the runner does not mirror the response during the unwind');
         $this->assertSame(204, $response->getStatusCode());
     }
@@ -187,7 +187,7 @@ class RegistryTest extends TestCase
             static fn(ServerRequestInterface $request): ResponseInterface => new Response(
                 200,
                 [],
-                HttpContext::from($request)->request()->getUri()->getPath(),
+                HttpContext::from($request)->request->getUri()->getPath(),
             ),
             null,
             $registry,
@@ -199,6 +199,6 @@ class RegistryTest extends TestCase
         $response = $runner->handle($ctx->bind($request));
 
         $this->assertSame('/rebuilt', (string) $response->getBody());
-        $this->assertSame('/rebuilt', $ctx->request()->getUri()->getPath());
+        $this->assertSame('/rebuilt', $ctx->request->getUri()->getPath());
     }
 }

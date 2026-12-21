@@ -67,7 +67,7 @@ bindings (see [docs/views.md](docs/views.md)).
 
 ## Requirements
 
-- PHP 8.3+
+- PHP 8.4+ (PHP 8.6 is the reference runtime)
 - A PSR-7 implementation for your application (Nyholm is recommended); the core only
   depends on the PSR interfaces.
 

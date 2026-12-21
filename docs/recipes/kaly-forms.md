@@ -65,7 +65,7 @@ final class RegistrationController extends AbstractController
 
     public function edit(): View
     {
-        $i18n = new LocalizedTranslator($this->translator, HttpContext::from($this->request)->locale());
+        $i18n = new LocalizedTranslator($this->translator, HttpContext::from($this->request)->locale);
         $violations = new ViolationMessageResolver($i18n);
 
         $result = $this->inputs->mapResult($this->request, RegistrationInput::class);
@@ -76,8 +76,8 @@ final class RegistrationController extends AbstractController
                 $this->fields->password(name: 'password', label: 'Password', required: true),
             ])
             ->withState(FormState::from(
-                values: $result->values(),
-                errors: formErrors($result->validation(), $violations),
+                values: $result->values,
+                errors: formErrors($result->validation, $violations),
             ));
 
         return new View('registration/edit', ['form' => $form]);
@@ -110,7 +110,7 @@ use Kaly\Validation\Violation;
 function formErrors(ValidationResult $result, ViolationMessageResolver $violations): array
 {
     $errors = [];
-    foreach ($result->violations() as $violation) {
+    foreach ($result->violations as $violation) {
         $errors[] = new FormError(
             message: $violations->resolve($violation),
             field: $violation->field,
@@ -128,7 +128,7 @@ resolver takes the `LocalizedTranslator` of the current request (see
 
 `$i18n` is a `LocalizedTranslator`: in a view it is the reserved `i18n`
 variable, elsewhere build it from the injected `TranslatorInterface` and
-`$ctx->locale()` (see [i18n](../i18n.md#no-implicit-translation-context)).
+`$ctx->locale` (see [i18n](../i18n.md#no-implicit-translation-context)).
 
 ## Rendering
 

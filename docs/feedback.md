@@ -177,8 +177,8 @@ state; it is not a flash message because there is no redirect:
 ```php
 if (!$result->isValid()) {
     return new View('shop/form', [
-        'values' => $result->values(),
-        'errors' => $result->validation(),
+        'values' => $result->values,
+        'errors' => $result->validation,
         'feedback' => [Message::error('Some changes could not be applied.')],
     ], status: 422);
 }

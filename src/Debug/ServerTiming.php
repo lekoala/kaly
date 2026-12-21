@@ -11,7 +11,7 @@ final class ServerTiming
 {
     public static function apply(ResponseInterface $response, Profile $profile): ResponseInterface
     {
-        $metrics = $profile->metrics();
+        $metrics = $profile->metrics;
         if ($metrics === []) {
             return $response;
         }

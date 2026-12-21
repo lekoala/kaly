@@ -131,7 +131,7 @@ final class ExceptionHandler implements ExceptionHandlerInterface
         // failure exposes them: anything else is a 500 that leaks nothing.
         $errors =
             $exception instanceof HttpExceptionInterface && $exception instanceof HasValidationResult
-                ? ($validation ?? $exception->validation())->violations()
+                ? ($validation ?? $exception->validation())->violations
                 : [];
         if ($errors !== []) {
             $problem['errors'] = array_map(static fn(Violation $violation): array => [

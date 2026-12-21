@@ -13,7 +13,7 @@ use Psr\Http\Message\ResponseInterface;
  * @internal An outgoing middleware written as a closure:
  *
  * ```php
- * $app->middleware()->outgoing(
+ * $app->middleware->outgoing(
  *     fn(ResponseInterface $response, HttpContext $ctx) => $response->withHeader('X-Frame-Options', 'DENY'),
  *     always: true,
  * );

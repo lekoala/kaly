@@ -29,14 +29,12 @@ final class CsrfView
         return $this->csrf->token($this->resolveSession());
     }
 
-    public function fieldName(): string
-    {
-        return Csrf::FIELD;
+    public string $fieldName {
+        get => Csrf::FIELD;
     }
 
-    public function headerName(): string
-    {
-        return Csrf::HEADER;
+    public string $headerName {
+        get => Csrf::HEADER;
     }
 
     private function resolveSession(): SessionInterface

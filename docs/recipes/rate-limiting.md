@@ -19,7 +19,7 @@ Kaly provides the rest: PSR-15 middlewares, the client ip resolved by
 composer require "symfony/rate-limiter:^7.4" "symfony/cache:^7.4" "symfony/lock:^7.4"
 ```
 
-Symfony 7.4 supports PHP 8.3, like Kaly; Symfony 8 requires PHP 8.4.
+Symfony 7.4 and Symfony 8 both run on PHP 8.4; this recipe pins 7.4.
 
 ## One server: files and `flock`
 
@@ -40,7 +40,7 @@ use Symfony\Component\RateLimiter\Storage\CacheStorage;
 $app = App::create(dirname(__DIR__));
 $app->configure(function (Definitions $definitions) use ($app): void {
     $definitions->factory(ThrottleRequests::class, static function () use ($app): ThrottleRequests {
-        $dir = $app->paths()->temp('rate-limit');
+        $dir = $app->paths->temp('rate-limit');
         Fs::ensureDir($dir);
 
         return new ThrottleRequests(new RateLimiterFactory(
@@ -98,7 +98,7 @@ one, or on the routes it protects:
 ```php
 use Kaly\Http\Middleware\TrustedProxy;
 
-$app->middleware()
+$app->middleware
     ->incoming(TrustedProxy::class, priority: 10)
     ->incoming(ThrottleRequests::class, priority: 20);
 

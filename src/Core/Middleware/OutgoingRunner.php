@@ -25,7 +25,7 @@ use Throwable;
  * can decide on the response produced by an earlier one:
  *
  * ```php
- * $app->middleware()->outgoing(
+ * $app->middleware->outgoing(
  *     WebpResponse::class,
  *     when: static fn(ResponseInterface $response): bool => $response->getStatusCode() === 200,
  * );

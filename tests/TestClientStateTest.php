@@ -81,7 +81,7 @@ class TestClientStateTest extends TestCase
 
         $login = $client->post('/login');
         $login->assertStatus(303)->assertLocation('/me');
-        $this->assertNotSame([], $client->cookies());
+        $this->assertNotSame([], $client->cookies);
 
         $me = $client->followRedirect();
         $me->assertStatus(200)->assertBody('user:42');
@@ -109,7 +109,7 @@ class TestClientStateTest extends TestCase
 
         // Bob is anonymous: a different session, no access to Alice's user
         $bob->get('/me')->assertStatus(401);
-        $this->assertNotSame($alice->cookies(), $bob->cookies());
+        $this->assertNotSame($alice->cookies, $bob->cookies);
     }
 
     public function testRegeneratedIdRotatesWithoutLosingTheSession(): void
@@ -117,11 +117,11 @@ class TestClientStateTest extends TestCase
         $client = TestClient::for($this->app);
 
         $client->post('/login');
-        $first = $client->cookies();
+        $first = $client->cookies;
 
         // A second login rotates the id while the session survives
         $client->post('/login');
-        $second = $client->cookies();
+        $second = $client->cookies;
 
         $this->assertNotSame($first, $second);
         $client->followRedirect()->assertBody('user:42');
@@ -265,12 +265,12 @@ class TestClientStateTest extends TestCase
         $client = TestClient::for($this->app);
         $client->post('/login');
 
-        $stored = $client->cookies();
+        $stored = $client->cookies;
         $name = array_key_first($stored);
         $this->assertIsString($name);
 
         $client->clearCookies();
-        $this->assertSame([], $client->cookies());
+        $this->assertSame([], $client->cookies);
 
         $client->get('/me')->assertStatus(401);
     }
@@ -280,7 +280,7 @@ class TestClientStateTest extends TestCase
         $client = TestClient::for($this->app);
 
         $client->get('/bounce');
-        $this->assertSame([], $client->cookies());
+        $this->assertSame([], $client->cookies);
     }
 
     public function testAnonymousIdentityReadSetsNoCookie(): void
@@ -288,7 +288,7 @@ class TestClientStateTest extends TestCase
         $client = TestClient::for($this->app);
 
         $client->get('/me')->assertStatus(401);
-        $this->assertSame([], $client->cookies());
+        $this->assertSame([], $client->cookies);
     }
 
     public function testMultipart307ReplaysParsedFields(): void

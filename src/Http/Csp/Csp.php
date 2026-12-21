@@ -16,10 +16,12 @@ use Kaly\Util\Base64Url;
  */
 final class Csp
 {
-    private ?string $nonce = null;
+    private ?string $resolvedNonce = null;
 
-    public function nonce(): string
-    {
-        return $this->nonce ??= Base64Url::encode(random_bytes(18));
+    /**
+     * The unpredictable nonce, generated on first read and stable afterwards.
+     */
+    public string $nonce {
+        get => $this->resolvedNonce ??= Base64Url::encode(random_bytes(18));
     }
 }

@@ -26,13 +26,13 @@ class AlwaysOutgoingTest extends TestCase
 
     private function app(): App
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         return $app;
     }
 
     private function finalize(App $app, \Closure $finalize): void
     {
-        $app->middleware()->outgoing($finalize, always: true);
+        $app->middleware->outgoing($finalize, always: true);
     }
 
     public function testAlwaysRunsOnHappyPath(): void
@@ -76,7 +76,7 @@ class AlwaysOutgoingTest extends TestCase
         $app = $this->app();
         $locales = [];
         $this->finalize($app, static function (ResponseInterface $response, HttpContext $ctx) use (&$locales): ResponseInterface {
-            $locales[] = $ctx->locale();
+            $locales[] = $ctx->locale;
             return $response;
         });
 

@@ -43,6 +43,6 @@ abstract class ValidationResultException extends HttpException implements HasVal
     private static function firstMessage(ValidationResult $validation): string
     {
         // Never empty: the constructor throws on an empty result first
-        return $validation->violations()[0]->fallback;
+        return $validation->violations[0]->fallback;
     }
 }

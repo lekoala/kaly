@@ -115,7 +115,7 @@ class IndexController extends AbstractController
 
     public function getip(): string
     {
-        return $this->ctx()->clientIp();
+        return $this->ctx()->clientIp;
     }
 
     public function typedInt(int $value): string
@@ -159,7 +159,7 @@ class IndexController extends AbstractController
 
     public function getipstate(): string
     {
-        return $this->ctx()->clientIp();
+        return $this->ctx()->clientIp;
     }
 
     public function redirect(): never

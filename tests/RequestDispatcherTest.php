@@ -63,7 +63,7 @@ class RequestDispatcherTest extends TestCase
         $injector = new Injector($container);
         $factory = new Psr17Factory();
 
-        $translator = (new Translator('en'))->addPath(__DIR__ . '/data/lang');
+        $translator = new Translator('en')->addPath(__DIR__ . '/data/lang');
 
         $dispatcher = new RequestDispatcher(
             $injector,
@@ -156,7 +156,7 @@ class RequestDispatcherTest extends TestCase
             {
                 $i18n = $shared['i18n'] ?? null;
                 assert($i18n instanceof LocalizedTranslator);
-                return $i18n->locale() . ':' . $i18n->translate('global.test');
+                return $i18n->locale . ':' . $i18n->translate('global.test');
             }
         };
 
@@ -175,7 +175,7 @@ class RequestDispatcherTest extends TestCase
             {
                 $i18n = $shared['i18n'] ?? null;
 
-                return $i18n instanceof LocalizedTranslator ? $i18n->locale() : '';
+                return $i18n instanceof LocalizedTranslator ? $i18n->locale : '';
             }
         };
 

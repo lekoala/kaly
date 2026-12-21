@@ -31,10 +31,10 @@ use Throwable;
  * generic application-state bag: domain state belongs in explicit services and
  * typed values.
  *
- * State is established once and read through strict accessors: behind the
- * routing step `route()`, `locale()` and the contextual `url()`/`urlFor()`
- * are guaranteed, and calling them too early is a programming error rather
- * than a null that contaminates every caller downstream.
+ * State is exposed through native properties: stored properties hold what the
+ * cycle has established, strict get hooks preserve the availability invariants,
+ * and lazy get hooks materialize per-cycle resources on first read. The
+ * contextual url()/urlFor() operations and session() remain methods.
  *
  * The framework specializes this object internally to pilot the cycle. This
  * type remains the application contract: middlewares, controllers and hooks
@@ -50,51 +50,133 @@ class HttpContext
      */
     public const ATTRIBUTE = self::class;
 
-    /** @internal */
-    protected ?ResponseInterface $response = null;
+    /**
+     * The current PSR-7 request.
+     *
+     * It is immutable: to change it, hand a new request to the next handler
+     * and the pipeline will track it.
+     */
+    public protected(set) ServerRequestInterface $request;
 
-    /** @internal */
-    protected ?Route $route = null;
+    /**
+     * The route matched by the routing handler.
+     *
+     * It is guaranteed while executing the routed request phase and the
+     * dispatcher. It is not guaranteed in the outgoing phase, because outgoing
+     * also receives responses produced before routing completed (an incoming
+     * short-circuit or a routing 404): check hasRoute() first.
+     */
+    public Route $route {
+        get => $this->resolvedRoute ?? throw new LogicException('Request has not been routed yet');
+    }
 
-    /** @internal */
-    protected ?RouterInterface $router = null;
+    /**
+     * The locale the request runs with.
+     *
+     * It is guaranteed while executing the routed request phase and the
+     * dispatcher. It is not guaranteed in the outgoing phase, because outgoing
+     * also receives responses produced before the locale was resolved: check
+     * hasLocale() first.
+     */
+    public string $locale {
+        get => $this->resolvedLocale ?? throw new LogicException('Locale has not been resolved yet');
+    }
 
-    private ?string $locale = null;
+    /**
+     * The final response of the request. It is only available once the cycle
+     * is finalized, typically in an onTerminate() hook.
+     */
+    public ResponseInterface $response {
+        get => $this->completedResponse ?? throw new LogicException('Response is not available yet');
+    }
 
-    /** @internal */
-    protected ?SessionInterface $session = null;
+    /**
+     * Null when profiling is disabled; request duration is complete before terminate hooks.
+     */
+    public readonly ?Profile $profile;
 
-    /** @internal */
-    protected ?Cookies $cookies = null;
+    /**
+     * The cookies of this request. The context owns it, so the cookies
+     * received are snapshotted once and changes accumulate over the cycle.
+     */
+    public Cookies $cookies {
+        get => $this->resolvedCookies ??= new Cookies($this->request, $this->cookiePolicy(), $this->clock);
+    }
 
-    private ?Authentication $auth = null;
+    /**
+     * The identity established for this request. The context owns it, so the
+     * same instance is shared for the whole cycle. Nothing is created until
+     * first use.
+     */
+    public Authentication $auth {
+        get => $this->resolvedAuth ??= new Authentication();
+    }
 
-    private ?Csp $csp = null;
+    /**
+     * The Content Security Policy nonce of this response. The context owns
+     * it, so templates and the outgoing CSP header share the same value for
+     * the whole cycle. Nothing is generated until first use.
+     */
+    public Csp $csp {
+        get => $this->resolvedCsp ??= new Csp();
+    }
 
-    private ?string $requestId = null;
+    /**
+     * A random identifier of this HTTP cycle (32 hex characters), stable from
+     * the first use to the terminate hooks, for logs and support reports. An
+     * incoming `X-Request-Id` is client input and never becomes this value.
+     * Expose it with the `RequestIdHeader` outgoing middleware.
+     */
+    public string $requestId {
+        get => $this->resolvedRequestId ??= bin2hex(random_bytes(16));
+    }
+
+    /**
+     * The client ip: REMOTE_ADDR, or the client the TrustedProxy middleware
+     * resolved behind a trusted reverse proxy.
+     */
+    public string $clientIp {
+        get => RequestUtils::getIp($this->request);
+    }
 
     /**
      * Middlewares that actually entered the stack, in execution order.
      * This is diagnostic information: never use it to decide whether a piece
-     * of state is available, read the accessors instead.
+     * of state is available, read the availability probes instead.
      *
      * @var list<class-string>
-     *
-     * @internal
      */
-    protected array $middlewares = [];
+    public protected(set) array $middlewares = [];
 
     /**
      * Exceptions thrown by the callbacks themselves, kept for debugging
      *
      * @var list<Throwable>
-     *
-     * @internal
      */
-    protected array $callbackErrors = [];
+    public protected(set) array $callbackErrors = [];
 
     /** @internal */
-    protected ServerRequestInterface $request;
+    protected ?Route $resolvedRoute = null;
+
+    /** @internal */
+    protected ?RouterInterface $router = null;
+
+    private ?string $resolvedLocale = null;
+
+    /** @internal */
+    protected ?SessionInterface $session = null;
+
+    /** @internal */
+    protected ?Cookies $resolvedCookies = null;
+
+    private ?Authentication $resolvedAuth = null;
+
+    private ?Csp $resolvedCsp = null;
+
+    private ?string $resolvedRequestId = null;
+
+    /** @internal */
+    protected ?ResponseInterface $completedResponse = null;
 
     /** @internal */
     protected readonly ?SessionProviderInterface $sessionProvider;
@@ -105,18 +187,13 @@ class HttpContext
         ServerRequestInterface $request,
         ?SessionProviderInterface $sessionProvider = null,
         ?CookiePolicy $cookiePolicy = null,
-        private ?Profile $profile = null,
+        ?Profile $profile = null,
         private readonly ClockInterface $clock = new SystemClock(),
     ) {
         $this->request = $request;
         $this->sessionProvider = $sessionProvider;
         $this->cookiePolicy = $cookiePolicy;
-    }
-
-    /** Null when profiling is disabled; request duration is complete before terminate hooks. */
-    public function profile(): ?Profile
-    {
-        return $this->profile;
+        $this->profile = $profile;
     }
 
     /**
@@ -148,31 +225,9 @@ class HttpContext
         return $ctx instanceof self ? $ctx : null;
     }
 
-    /**
-     * The current PSR-7 request. It is immutable: to change it, hand a new
-     * request to the next handler and the pipeline will track it.
-     */
-    public function request(): ServerRequestInterface
-    {
-        return $this->request;
-    }
-
-    /**
-     * The route matched by the routing handler.
-     *
-     * It is guaranteed while executing the routed request phase and the
-     * dispatcher. It is not guaranteed in the outgoing phase, because outgoing
-     * also receives responses produced before routing completed (an incoming
-     * short-circuit or a routing 404): check hasRoute() first.
-     */
-    public function route(): Route
-    {
-        return $this->route ?? throw new LogicException('Request has not been routed yet');
-    }
-
     public function hasRoute(): bool
     {
-        return $this->route !== null;
+        return $this->resolvedRoute !== null;
     }
 
     /**
@@ -182,7 +237,7 @@ class HttpContext
      */
     public function url(string $name, array $params = []): string
     {
-        return $this->router()->url($name, $params, $this->locale());
+        return $this->router()->url($name, $params, $this->locale);
     }
 
     /**
@@ -193,7 +248,7 @@ class HttpContext
      */
     public function urlFor(string|array $handler, array $params = []): string
     {
-        return $this->router()->urlFor($handler, $params, $this->locale());
+        return $this->router()->urlFor($handler, $params, $this->locale);
     }
 
     private function router(): RouterInterface
@@ -201,22 +256,9 @@ class HttpContext
         return $this->router ?? throw new LogicException('Router has not been set on the context yet');
     }
 
-    /**
-     * The locale the request runs with.
-     *
-     * It is guaranteed while executing the routed request phase and the
-     * dispatcher. It is not guaranteed in the outgoing phase, because outgoing
-     * also receives responses produced before the locale was resolved: check
-     * hasLocale() first.
-     */
-    public function locale(): string
-    {
-        return $this->locale ?? throw new LogicException('Locale has not been resolved yet');
-    }
-
     public function hasLocale(): bool
     {
-        return $this->locale !== null;
+        return $this->resolvedLocale !== null;
     }
 
     /**
@@ -225,21 +267,12 @@ class HttpContext
      */
     public function useLocale(string $locale): void
     {
-        $this->locale = $locale;
-    }
-
-    /**
-     * The final response of the request. It is only available once the cycle
-     * is finalized, typically in an onTerminate() hook.
-     */
-    public function response(): ResponseInterface
-    {
-        return $this->response ?? throw new LogicException('Response is not available yet');
+        $this->resolvedLocale = $locale;
     }
 
     public function hasResponse(): bool
     {
-        return $this->response !== null;
+        return $this->completedResponse !== null;
     }
 
     /**
@@ -266,45 +299,6 @@ class HttpContext
         $this->session = $session;
     }
 
-    /**
-     * The cookies of this request. The context owns it, so the cookies
-     * received are snapshotted once and changes accumulate over the cycle.
-     */
-    public function cookies(): Cookies
-    {
-        return $this->cookies ??= new Cookies($this->request, $this->cookiePolicy(), $this->clock);
-    }
-
-    /**
-     * The identity established for this request. The context owns it, so the
-     * same instance is shared for the whole cycle.
-     */
-    public function auth(): Authentication
-    {
-        return $this->auth ??= new Authentication();
-    }
-
-    /**
-     * The Content Security Policy nonce of this response. The context owns
-     * it, so templates and the outgoing CSP header share the same value for
-     * the whole cycle. Nothing is generated until first use.
-     */
-    public function csp(): Csp
-    {
-        return $this->csp ??= new Csp();
-    }
-
-    /**
-     * A random identifier of this HTTP cycle (32 hex characters), stable from
-     * the first use to the terminate hooks, for logs and support reports. An
-     * incoming `X-Request-Id` is client input and never becomes this value.
-     * Expose it with the `RequestIdHeader` outgoing middleware.
-     */
-    public function requestId(): string
-    {
-        return $this->requestId ??= bin2hex(random_bytes(16));
-    }
-
     private function sessionProvider(): SessionProviderInterface
     {
         return $this->sessionProvider ?? throw new LogicException('No session provider is configured');
@@ -316,38 +310,10 @@ class HttpContext
     }
 
     /**
-     * The client ip: REMOTE_ADDR, or the client the TrustedProxy middleware
-     * resolved behind a trusted reverse proxy.
-     */
-    public function clientIp(): string
-    {
-        return RequestUtils::getIp($this->request);
-    }
-
-    /**
-     * The middlewares that really ran, not the ones that were merely
-     * registered or whose condition failed.
-     *
-     * @return list<class-string>
-     */
-    public function middlewares(): array
-    {
-        return $this->middlewares;
-    }
-
-    /**
      * @param class-string $class
      */
     public function hasMiddleware(string $class): bool
     {
         return in_array($class, $this->middlewares, true);
-    }
-
-    /**
-     * @return list<Throwable>
-     */
-    public function callbackErrors(): array
-    {
-        return $this->callbackErrors;
     }
 }

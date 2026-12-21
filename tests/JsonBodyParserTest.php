@@ -44,14 +44,14 @@ class JsonBodyParserTest extends TestCase
 
     private function request(string $body, string $type = 'application/json', string $method = 'POST'): ServerRequestInterface
     {
-        return (new ServerRequest($method, '/items'))
+        return new ServerRequest($method, '/items')
             ->withHeader('Content-Type', $type)
             ->withBody(Stream::create($body));
     }
 
     public function testAnObjectBecomesTheParsedBody(): void
     {
-        (new JsonBodyParser())->process($this->request('{"name":"Ada","tags":["a","b"]}'), $this->handler());
+        new JsonBodyParser()->process($this->request('{"name":"Ada","tags":["a","b"]}'), $this->handler());
 
         $this->assertNotNull($this->seen);
         $this->assertSame(['name' => 'Ada', 'tags' => ['a', 'b']], $this->seen->getParsedBody());
@@ -59,7 +59,7 @@ class JsonBodyParserTest extends TestCase
 
     public function testAStructuredSuffixIsJSON(): void
     {
-        (new JsonBodyParser())->process($this->request('{"name":"Ada"}', 'application/vnd.api+json'), $this->handler());
+        new JsonBodyParser()->process($this->request('{"name":"Ada"}', 'application/vnd.api+json'), $this->handler());
 
         $this->assertNotNull($this->seen);
         $this->assertSame(['name' => 'Ada'], $this->seen->getParsedBody());
@@ -68,7 +68,7 @@ class JsonBodyParserTest extends TestCase
     public function testTheRawStreamStaysReadable(): void
     {
         $request = $this->request('{"name":"Ada"}');
-        (new JsonBodyParser())->process($request, $this->handler());
+        new JsonBodyParser()->process($request, $this->handler());
 
         $this->assertSame('{"name":"Ada"}', (string) $request->getBody());
     }
@@ -79,7 +79,7 @@ class JsonBodyParserTest extends TestCase
         $stream->seek(3);
         $request = $this->request('unused')->withBody($stream);
 
-        (new JsonBodyParser())->process($request, $this->handler());
+        new JsonBodyParser()->process($request, $this->handler());
 
         $this->assertNotNull($this->seen);
         $this->assertSame(['name' => 'Ada'], $this->seen->getParsedBody());
@@ -90,7 +90,7 @@ class JsonBodyParserTest extends TestCase
     {
         $request = $this->request('unused')->withBody(new NonSeekableStream('{"name":"Ada"}'));
 
-        (new JsonBodyParser(streams: new Psr17Factory()))->process($request, $this->handler());
+        new JsonBodyParser(streams: new Psr17Factory())->process($request, $this->handler());
 
         $this->assertNotNull($this->seen);
         $this->assertSame(['name' => 'Ada'], $this->seen->getParsedBody());
@@ -103,7 +103,7 @@ class JsonBodyParserTest extends TestCase
         $request = $this->request('unused')->withBody($original);
 
         try {
-            (new JsonBodyParser())->process($request, $this->handler());
+            new JsonBodyParser()->process($request, $this->handler());
             $this->fail('A non-seekable body must not be consumed silently');
         } catch (LogicException $exception) {
             $this->assertStringContainsString('stream factory', $exception->getMessage());
@@ -114,7 +114,7 @@ class JsonBodyParserTest extends TestCase
     public function testANonJSONBodyIsUntouched(): void
     {
         $request = $this->request('name=Ada', 'application/x-www-form-urlencoded');
-        (new JsonBodyParser())->process($request, $this->handler());
+        new JsonBodyParser()->process($request, $this->handler());
 
         $this->assertNotNull($this->seen);
         $this->assertNull($this->seen->getParsedBody());
@@ -123,7 +123,7 @@ class JsonBodyParserTest extends TestCase
     public function testAnAlreadyParsedBodyWins(): void
     {
         $request = $this->request('{"name":"Ada"}')->withParsedBody(['name' => 'Grace']);
-        (new JsonBodyParser())->process($request, $this->handler());
+        new JsonBodyParser()->process($request, $this->handler());
 
         $this->assertNotNull($this->seen);
         $this->assertSame(['name' => 'Grace'], $this->seen->getParsedBody());
@@ -131,7 +131,7 @@ class JsonBodyParserTest extends TestCase
 
     public function testAReadRequestIsNotParsed(): void
     {
-        (new JsonBodyParser())->process($this->request('{"name":"Ada"}', method: 'GET'), $this->handler());
+        new JsonBodyParser()->process($this->request('{"name":"Ada"}', method: 'GET'), $this->handler());
 
         $this->assertNotNull($this->seen);
         $this->assertNull($this->seen->getParsedBody());
@@ -139,7 +139,7 @@ class JsonBodyParserTest extends TestCase
 
     public function testAnEmptyJSONObjectIsAcceptedEvenWhenArraysAreRefused(): void
     {
-        (new JsonBodyParser(allowArrays: false))->process($this->request('{}'), $this->handler());
+        new JsonBodyParser(allowArrays: false)->process($this->request('{}'), $this->handler());
 
         $this->assertNotNull($this->seen);
         $this->assertSame([], $this->seen->getParsedBody());
@@ -150,12 +150,12 @@ class JsonBodyParserTest extends TestCase
         $this->expectException(BadRequestException::class);
         $this->expectExceptionMessage('must be an object');
 
-        (new JsonBodyParser(allowArrays: false))->process($this->request('[]'), $this->handler());
+        new JsonBodyParser(allowArrays: false)->process($this->request('[]'), $this->handler());
     }
 
     public function testArraysAreAcceptedByDefault(): void
     {
-        (new JsonBodyParser())->process($this->request('[{"name":"Ada"}]'), $this->handler());
+        new JsonBodyParser()->process($this->request('[{"name":"Ada"}]'), $this->handler());
 
         $this->assertNotNull($this->seen);
         $this->assertSame([['name' => 'Ada']], $this->seen->getParsedBody());
@@ -164,7 +164,7 @@ class JsonBodyParserTest extends TestCase
     public function testMalformedJSONIsABadRequest(): void
     {
         try {
-            (new JsonBodyParser())->process($this->request('{"name":'), $this->handler());
+            new JsonBodyParser()->process($this->request('{"name":'), $this->handler());
             $this->fail('Malformed JSON must be refused');
         } catch (BadRequestException $exception) {
             $this->assertSame('The request body is not valid JSON', $exception->getMessage());
@@ -177,7 +177,7 @@ class JsonBodyParserTest extends TestCase
         $this->expectException(BadRequestException::class);
         $this->expectExceptionMessage('empty');
 
-        (new JsonBodyParser())->process($this->request(''), $this->handler());
+        new JsonBodyParser()->process($this->request(''), $this->handler());
     }
 
     /**
@@ -199,6 +199,6 @@ class JsonBodyParserTest extends TestCase
         $this->expectException(BadRequestException::class);
         $this->expectExceptionMessage('object or an array');
 
-        (new JsonBodyParser())->process($this->request($body), $this->handler());
+        new JsonBodyParser()->process($this->request($body), $this->handler());
     }
 }

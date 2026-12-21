@@ -120,7 +120,7 @@ class CsrfTest extends TestCase
         $request = $this->requestWithSession('POST', $session);
 
         $this->expectException(InvalidCsrfTokenException::class);
-        (new CsrfMiddleware(new Csrf()))->process($request, new NextHandler());
+        new CsrfMiddleware(new Csrf())->process($request, new NextHandler());
     }
 
     public function testBodyBeatsHeaderEvenWhenHeaderIsValid(): void
@@ -153,7 +153,7 @@ class CsrfTest extends TestCase
             }
         };
         $scope = new StubScope($resolver, [TraceClassMiddleware::class]);
-        $route = (new Router([$scope], null, [], TrailingSlash::Add))->match(new ServerRequest('GET', '/shop/widget/'));
+        $route = new Router([$scope], null, [], TrailingSlash::Add)->match(new ServerRequest('GET', '/shop/widget/'));
 
         $this->assertSame([TraceClassMiddleware::class, TraceMethodMiddleware::class], $route->middlewares);
     }
@@ -167,7 +167,7 @@ class CsrfTest extends TestCase
             }
         };
         $scope = new StubScope($resolver, [TraceClassMiddleware::class]);
-        $route = (new Router([$scope], null, [], TrailingSlash::Add))->match(new ServerRequest('GET', '/shop/widget/'));
+        $route = new Router([$scope], null, [], TrailingSlash::Add)->match(new ServerRequest('GET', '/shop/widget/'));
 
         $this->assertSame([TraceClassMiddleware::class], $route->middlewares);
     }
@@ -205,7 +205,7 @@ class CsrfTest extends TestCase
     ): ServerRequestInterface {
         $ctx = new HttpContext(new ServerRequest($method, '/'));
         $ctx->useSession($session);
-        $request = (new ServerRequest($method, '/'))
+        $request = new ServerRequest($method, '/')
             ->withParsedBody($body)
             ->withAttribute(HttpContext::ATTRIBUTE, $ctx);
 

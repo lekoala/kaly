@@ -25,11 +25,17 @@ use Psr\Http\Message\ServerRequestFactoryInterface;
 final class Preload
 {
     /**
+     * @var list<string>
+     */
+    public readonly array $files;
+
+    /**
      * @param list<string> $files
      */
-    private function __construct(
-        private readonly array $files,
-    ) {}
+    private function __construct(array $files)
+    {
+        $this->files = $files;
+    }
 
     /**
      * Boot the application (unless booted), handle each path as a GET request,
@@ -55,16 +61,6 @@ final class Preload
 
         // The entry script records, it is never part of the application
         return new self(array_slice(get_included_files(), 1));
-    }
-
-    /**
-     * The recorded files, in inclusion order.
-     *
-     * @return list<string>
-     */
-    public function files(): array
-    {
-        return $this->files;
     }
 
     /**

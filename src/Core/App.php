@@ -82,7 +82,7 @@ use Throwable;
  * $app = App::create(__DIR__)
  *     ->configure(fn(Definitions $di) => $di->rebind(ClockInterface::class, new SystemClock('UTC')))
  *     ->onError(fn(Throwable $e, HttpContext $ctx) => $sentry->capture($e));
- * $app->middleware()->routed(Authenticate::class);
+ * $app->middleware->routed(Authenticate::class);
  * ```
  */
 final class App implements RequestHandlerInterface
@@ -116,9 +116,20 @@ final class App implements RequestHandlerInterface
         ResponseEmitterInterface::class => ResponseEmitter::class,
     ];
 
-    private Paths $paths;
+    /** The application paths. */
+    public readonly Paths $paths;
     private Hooks $hooks;
-    private Registry $middleware;
+    /**
+     * The middleware configuration, mutable until boot completes:
+     *
+     * ```php
+     * $app->middleware
+     *     ->incoming(TrustedProxy::class)
+     *     ->routed(AuthMiddleware::class, priority: 100)
+     *     ->outgoing(SecurityHeaders::class, always: true);
+     * ```
+     */
+    public readonly Registry $middleware;
     private bool $debug = false;
     private bool $eagerAssertions = true;
     private bool $profiling = false;
@@ -203,7 +214,7 @@ final class App implements RequestHandlerInterface
      */
     public static function default(string $dir, bool $loadEnv = true): self
     {
-        return (new self($dir, $loadEnv))->routing(TrailingSlash::Remove, true);
+        return new self($dir, $loadEnv)->routing(TrailingSlash::Remove, true);
     }
 
     // #region Configuration
@@ -313,6 +324,8 @@ final class App implements RequestHandlerInterface
     }
 
     /**
+     * The application locales, the first one is the default.
+     *
      * @return list<string>
      */
     public function getLocales(): array
@@ -362,7 +375,7 @@ final class App implements RequestHandlerInterface
 
     /**
      * Runs once the cycle is over, with the final response available as
-     * `$ctx->response()`. Ideal to flush logs or metrics.
+     * `$ctx->response`. Ideal to flush logs or metrics.
      *
      * @param Closure(HttpContext): void $hook
      */
@@ -370,21 +383,6 @@ final class App implements RequestHandlerInterface
     {
         $this->hooks->terminate[] = $hook;
         return $this;
-    }
-
-    /**
-     * The middleware configuration, mutable until boot completes:
-     *
-     * ```php
-     * $app->middleware()
-     *     ->incoming(TrustedProxy::class)
-     *     ->routed(AuthMiddleware::class, priority: 100)
-     *     ->outgoing(SecurityHeaders::class, always: true);
-     * ```
-     */
-    public function middleware(): Registry
-    {
-        return $this->middleware;
     }
 
     // #endregion
@@ -516,11 +514,6 @@ final class App implements RequestHandlerInterface
     // #endregion
 
     // #region Services
-
-    public function paths(): Paths
-    {
-        return $this->paths;
-    }
 
     /**
      * @internal Loaded modules are framework state, not application configuration
@@ -808,7 +801,7 @@ final class App implements RequestHandlerInterface
             if (!$definitions->has(ViewEngine::class)) {
                 $viewsPath = $this->defaultViewsPath();
                 $debug = $this->isDebug();
-                $definitions->factory(ViewEngine::class, static fn(): ViewEngine => (new ViewEngine($viewsPath))->debug($debug));
+                $definitions->factory(ViewEngine::class, static fn(): ViewEngine => new ViewEngine($viewsPath)->debug($debug));
             }
             $definitions->factory(
                 RendererInterface::class,
@@ -1069,12 +1062,12 @@ final class App implements RequestHandlerInterface
             throw new LogicException('No PSR-7 implementation found: run `composer require nyholm/psr7` (or bind the PSR-17 factories)');
         }
 
-        return (new ServerRequestFromGlobals(
+        return new ServerRequestFromGlobals(
             $container->get(ServerRequestFactoryInterface::class),
             $container->get(UriFactoryInterface::class),
             $container->get(UploadedFileFactoryInterface::class),
             $container->get(StreamFactoryInterface::class),
-        ))->create();
+        )->create();
     }
 
     /**

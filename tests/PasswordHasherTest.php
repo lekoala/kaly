@@ -39,7 +39,7 @@ class PasswordHasherTest extends TestCase
 
     public function testDefaultPolicyUsesPhpDefaults(): void
     {
-        $hash = (new PasswordHasher(PASSWORD_BCRYPT, ['cost' => 4]))->hash('secret');
+        $hash = new PasswordHasher(PASSWORD_BCRYPT, ['cost' => 4])->hash('secret');
         $hasher = new PasswordHasher();
 
         $this->assertTrue($hasher->verify('secret', $hash));

@@ -19,7 +19,7 @@ semantics. Kaly provides the rest: the container, route middlewares and
 composer require "symfony/lock:^7.4"
 ```
 
-Symfony 7.4 supports PHP 8.3, like Kaly; Symfony 8 requires PHP 8.4. The
+Symfony 7.4 and Symfony 8 both run on PHP 8.4; this recipe pins 7.4. The
 [rate limiting recipe](rate-limiting.md) already installs it.
 
 ## The factory
@@ -37,7 +37,7 @@ use Symfony\Component\Lock\Store\FlockStore;
 $app = App::create(dirname(__DIR__));
 $app->configure(function (Definitions $definitions) use ($app): void {
     $definitions->factory(LockFactory::class, static function () use ($app): LockFactory {
-        $dir = $app->paths()->temp('locks');
+        $dir = $app->paths->temp('locks');
         Fs::ensureDir($dir);
 
         return new LockFactory(new FlockStore($dir));
@@ -167,7 +167,7 @@ neither receive a `409` nor hold the lock.
 This only protects the requests that go through the route. Prefer locking the use
 case when the same operation is also reachable from the CLI or a task. A per-object
 key needs the route parameters, read from
-`HttpContext::from($request)->route()->params`; the use case usually knows the
+`HttpContext::from($request)->route->params`; the use case usually knows the
 identifier more directly.
 
 A response whose body is produced after the handler returns (a streamed export)

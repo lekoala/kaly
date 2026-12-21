@@ -30,7 +30,7 @@ class OutgoingBandTest extends TestCase
 
     private function app(): App
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         return $app;
     }
 
@@ -47,7 +47,7 @@ class OutgoingBandTest extends TestCase
     public function testOutgoingRunsOnTheHappyPath(): void
     {
         $app = $this->app();
-        $app->middleware()->outgoing($this->auditOutgoing());
+        $app->middleware->outgoing($this->auditOutgoing());
 
         $request = HttpFactory::createRequestFromGlobals()->withUri(new Uri('/test-module/index/foo/'));
         $response = $app->handle($request);
@@ -59,13 +59,13 @@ class OutgoingBandTest extends TestCase
     public function testOutgoingRunsOnAShortCircuitedResponse(): void
     {
         $app = $this->app();
-        $app->middleware()->incoming(new class implements MiddlewareInterface {
+        $app->middleware->incoming(new class implements MiddlewareInterface {
             public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
             {
                 return new Response(202, [], 'short-circuited');
             }
         });
-        $app->middleware()->outgoing($this->auditOutgoing());
+        $app->middleware->outgoing($this->auditOutgoing());
 
         $request = HttpFactory::createRequestFromGlobals()->withUri(new Uri('/test-module/index/foo/'));
         $response = $app->handle($request);
@@ -77,7 +77,7 @@ class OutgoingBandTest extends TestCase
     public function testOutgoingRunsOnAKernelBuiltErrorResponse(): void
     {
         $app = $this->app();
-        $app->middleware()->outgoing($this->auditOutgoing());
+        $app->middleware->outgoing($this->auditOutgoing());
 
         $base = HttpFactory::createRequestFromGlobals();
 
@@ -96,7 +96,7 @@ class OutgoingBandTest extends TestCase
     {
         $app = $this->app();
         $runs = 0;
-        $app->middleware()->outgoing(new class($runs) implements OutgoingInterface {
+        $app->middleware->outgoing(new class($runs) implements OutgoingInterface {
             /**
              * @param int $runs
              */
@@ -121,7 +121,7 @@ class OutgoingBandTest extends TestCase
     public function testReturnedResponseFromOutgoingIsUsedAsIs(): void
     {
         $app = $this->app();
-        $app->middleware()->outgoing(new class implements OutgoingInterface {
+        $app->middleware->outgoing(new class implements OutgoingInterface {
             public function process(ResponseInterface $response, HttpContext $ctx): ResponseInterface
             {
                 return new Response(418, ['X-Replaced' => 'yes'], 'replaced');
@@ -138,14 +138,14 @@ class OutgoingBandTest extends TestCase
     public function testFailureOfOneOutgoingDiscardsEarlierTransformationsButFinalizerStillRuns(): void
     {
         $app = $this->app();
-        $app->middleware()->outgoing(new class implements OutgoingInterface {
+        $app->middleware->outgoing(new class implements OutgoingInterface {
             public function process(ResponseInterface $response, HttpContext $ctx): ResponseInterface
             {
                 return $response->withHeader('X-Before-Failure', 'yes');
             }
         });
         $runs = 0;
-        $app->middleware()->outgoing(new class($runs) implements OutgoingInterface {
+        $app->middleware->outgoing(new class($runs) implements OutgoingInterface {
             /**
              * @param int $runs
              */
@@ -159,7 +159,7 @@ class OutgoingBandTest extends TestCase
                 throw new \RuntimeException('outgoing failed');
             }
         });
-        $app->middleware()->outgoing(always: true, middleware: static fn(
+        $app->middleware->outgoing(always: true, middleware: static fn(
             ResponseInterface $response,
             HttpContext $ctx,
         ): ResponseInterface => $response->withHeader('X-Final', 'kept'));
@@ -200,15 +200,15 @@ class OutgoingBandTest extends TestCase
             }
         };
 
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
         $app->debug(true);
         $app->configure(static function (Definitions $definitions) use ($logger): void {
             $definitions->rebind(App::DEBUG_LOGGER, $logger);
         });
 
-        $app->middleware()->outgoing(TestOutgoing::class);
+        $app->middleware->outgoing(TestOutgoing::class);
         // A finalizer changes the status after the response was produced.
-        $app->middleware()->outgoing(always: true, middleware: static fn(
+        $app->middleware->outgoing(always: true, middleware: static fn(
             ResponseInterface $response,
             HttpContext $ctx,
         ): ResponseInterface => $response->withStatus(418));
@@ -220,8 +220,8 @@ class OutgoingBandTest extends TestCase
 
         $app->onTerminate(static function (HttpContext $ctx) use ($logger): void {
             $logger->debug('pipeline status={status} executed={executed}', [
-                'status' => $ctx->response()->getStatusCode(),
-                'executed' => $ctx->middlewares(),
+                'status' => $ctx->response->getStatusCode(),
+                'executed' => $ctx->middlewares,
             ]);
         });
         $app->handle($request);

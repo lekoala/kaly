@@ -137,7 +137,7 @@ class HierarchicalRoutingTest extends TestCase
     public function testAClaimCannotStealTheSegmentOfAnotherModule(): void
     {
         $shop = new Module(__DIR__ . '/data/apps/routing/modules/Shop');
-        $blog = (new Module(__DIR__ . '/data/apps/routing/modules/Blog'))->claim('/shop/deals', static function (Routes $routes): void {});
+        $blog = new Module(__DIR__ . '/data/apps/routing/modules/Blog')->claim('/shop/deals', static function (Routes $routes): void {});
 
         $this->expectException(Ex::class);
         $this->expectExceptionMessage("Module 'blog' claims '/shop/deals' inside the segment of module 'shop'");
@@ -147,8 +147,8 @@ class HierarchicalRoutingTest extends TestCase
     public function testTwoModulesCannotClaimTheSamePrefix(): void
     {
         $noop = static function (Routes $routes): void {};
-        $shop = (new Module(__DIR__ . '/data/apps/routing/modules/Shop'))->claim('/deals', $noop);
-        $blog = (new Module(__DIR__ . '/data/apps/routing/modules/Blog'))->claim('/deals', $noop);
+        $shop = new Module(__DIR__ . '/data/apps/routing/modules/Shop')->claim('/deals', $noop);
+        $blog = new Module(__DIR__ . '/data/apps/routing/modules/Blog')->claim('/deals', $noop);
 
         $this->expectException(Ex::class);
         $this->expectExceptionMessage("Prefix '/deals' is claimed by both 'shop' and 'blog'");
@@ -157,7 +157,7 @@ class HierarchicalRoutingTest extends TestCase
 
     public function testTheRootBelongsToTheModuleMountedOnSlashWhateverItsNamespace(): void
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->namespace('Site')
             ->mount('/')
             ->routes(static function (Routes $routes): void {
@@ -168,7 +168,7 @@ class HierarchicalRoutingTest extends TestCase
         require_once __DIR__ . '/modules/TestModule/src/Controller/IndexController.php';
         $router = new Router([$module]);
 
-        $this->assertSame('test-module', $router->getDefaultModule());
+        $this->assertSame('test-module', $router->defaultModule);
 
         $route = $router->match(HttpFactory::createRequestFromGlobals()->withUri(new Uri('/')));
         $this->assertSame(IndexController::class, $route->controller);
@@ -191,8 +191,8 @@ class HierarchicalRoutingTest extends TestCase
 
     public function testTwoModulesCannotMountTheRoot(): void
     {
-        $first = (new Module(__DIR__ . '/modules/TestModule'))->mount('/');
-        $second = (new Module(__DIR__ . '/modules/MappedModule'))->mount('/');
+        $first = new Module(__DIR__ . '/modules/TestModule')->mount('/');
+        $second = new Module(__DIR__ . '/modules/MappedModule')->mount('/');
 
         $this->expectException(Ex::class);
         $this->expectExceptionMessage("Module 'mapped-module' mounts '/' but 'test-module' already owns the root");
@@ -201,7 +201,7 @@ class HierarchicalRoutingTest extends TestCase
 
     public function testARootMountCannotMixWithSegments(): void
     {
-        $module = (new Module(__DIR__ . '/modules/LangModule'))
+        $module = new Module(__DIR__ . '/modules/LangModule')
             ->localized()
             ->mount(['fr' => '/', 'en' => 'lang']);
 
@@ -212,7 +212,7 @@ class HierarchicalRoutingTest extends TestCase
 
     public function testAMissingRootSaysWhichModulesExist(): void
     {
-        $shop = (new Module(__DIR__ . '/data/apps/routing/modules/Shop'))
+        $shop = new Module(__DIR__ . '/data/apps/routing/modules/Shop')
             ->localized()
             ->mount(['fr' => 'boutique', 'en' => 'shop']);
         $router = new Router([$shop], null, ['fr', 'en'], TrailingSlash::Add, true);

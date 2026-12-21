@@ -61,7 +61,7 @@ class OutgoingRunnerTest extends TestCase
         $registry->outgoing($this->transform('same-a', $log));
         $registry->outgoing($this->transform('same-b', $log));
 
-        $response = (new OutgoingRunner(null, $registry))->process(new Response(200), $this->context());
+        $response = new OutgoingRunner(null, $registry)->process(new Response(200), $this->context());
 
         $this->assertSame(['first', 'same-a', 'same-b', 'late'], $log);
         $this->assertSame('late', $response->getHeaderLine('X-Trace'), 'each middleware transforms the previous response');
@@ -85,7 +85,7 @@ class OutgoingRunnerTest extends TestCase
             return $response->getStatusCode() === 200;
         });
 
-        $response = (new OutgoingRunner(null, $registry))->process(new Response(200), $this->context());
+        $response = new OutgoingRunner(null, $registry)->process(new Response(200), $this->context());
 
         $this->assertSame(['conditional'], $run);
         $this->assertSame(404, $response->getStatusCode());
@@ -98,9 +98,9 @@ class OutgoingRunnerTest extends TestCase
         $registry = new Registry();
         $registry->outgoing($this->transform('never', $log), when: static fn(): bool => false);
 
-        $response = (new OutgoingRunner(null, $registry))->process(new Response(200), $ctx);
+        $response = new OutgoingRunner(null, $registry)->process(new Response(200), $ctx);
 
-        $this->assertSame([], $ctx->middlewares());
+        $this->assertSame([], $ctx->middlewares);
         $this->assertSame('', $response->getHeaderLine('X-Trace'));
     }
 
@@ -121,7 +121,7 @@ class OutgoingRunnerTest extends TestCase
         $registry = new Registry();
         $registry->outgoing(TestOutgoing::class);
 
-        $response = (new OutgoingRunner($container, $registry))->process(new Response(200), $this->context());
+        $response = new OutgoingRunner($container, $registry)->process(new Response(200), $this->context());
 
         $this->assertSame('done', $response->getHeaderLine(TestOutgoing::HEADER));
     }
@@ -149,7 +149,7 @@ class OutgoingRunnerTest extends TestCase
         $registry->outgoing('Some\Wrong\Outgoing\Class');
 
         $this->expectException(LogicException::class);
-        (new OutgoingRunner($container, $registry))->process(new Response(200), $this->context());
+        new OutgoingRunner($container, $registry)->process(new Response(200), $this->context());
     }
 
     public function testExecutedOutgoingsAreMarkedOnTheContext(): void
@@ -158,9 +158,9 @@ class OutgoingRunnerTest extends TestCase
         $registry = new Registry();
         $registry->outgoing(new TestOutgoing());
 
-        (new OutgoingRunner(null, $registry))->process(new Response(200), $ctx);
+        new OutgoingRunner(null, $registry)->process(new Response(200), $ctx);
 
-        $this->assertSame([TestOutgoing::class], $ctx->middlewares());
+        $this->assertSame([TestOutgoing::class], $ctx->middlewares);
         $this->assertTrue($ctx->hasMiddleware(TestOutgoing::class));
     }
 

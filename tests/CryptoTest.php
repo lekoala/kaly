@@ -155,7 +155,7 @@ class CryptoTest extends TestCase
         $this->assertFalse($hmac->verify('payload ', $signature));
         $this->assertFalse($hmac->verify('payload', ''));
         $this->assertFalse($hmac->verify('payload', strtoupper($signature)));
-        $this->assertFalse((new Hmac($secret, 'auth-verification:v1'))->verify('payload', $signature));
+        $this->assertFalse(new Hmac($secret, 'auth-verification:v1')->verify('payload', $signature));
         $other = new Hmac(Secret::fromBase64Url(Secret::generate()), 'form-protection:v1');
         $this->assertFalse($other->verify('payload', $signature));
     }
@@ -183,7 +183,7 @@ class CryptoTest extends TestCase
     public function testAppResolvesTheSecretFromTheEnvironmentOnDemand(): void
     {
         $_ENV[App::ENV_SECRET] = self::SECRET;
-        $app = (new App(__DIR__, false))
+        $app = new App(__DIR__, false)
             ->routing(TrailingSlash::Add, true)
             ->boot();
 
@@ -206,7 +206,7 @@ class CryptoTest extends TestCase
     private function assertSecretFailure(string $value, string $message): void
     {
         $_ENV[App::ENV_SECRET] = $value;
-        $app = (new App(__DIR__, false))
+        $app = new App(__DIR__, false)
             ->routing(TrailingSlash::Add, true)
             ->boot();
 

@@ -12,14 +12,14 @@ class StateController extends AbstractController
 {
     public function cookie(): string
     {
-        $this->ctx()->cookies()->set('theme', 'dark');
+        $this->ctx()->cookies->set('theme', 'dark');
         return 'ok';
     }
 
     public function login(): never
     {
         $this->ctx()->session()->set('user', 42);
-        $this->ctx()->cookies()->set('remember', 'yes');
+        $this->ctx()->cookies->set('remember', 'yes');
         throw new RedirectException('/', 303);
     }
 

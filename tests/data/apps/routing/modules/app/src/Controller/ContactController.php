@@ -10,6 +10,6 @@ final class ContactController extends AbstractController
 {
     public function index(): string
     {
-        return 'contact:' . $this->ctx()->locale();
+        return 'contact:' . $this->ctx()->locale;
     }
 }

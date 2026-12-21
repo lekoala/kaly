@@ -110,13 +110,14 @@ or a raw `body`. Construct the uploaded objects using your PSR-7 implementation.
 PHPUnit errors with the usual diffs. These methods are a PHPUnit facade and
 require `phpunit/phpunit` in the consuming project's development dependencies.
 
-`response()` is the framework-independent boundary: it goes back to plain
+`response` is the framework-independent boundary: it goes back to plain
 PSR-7. `TestClient`, its request simulation, cookie store, redirect handling
-and `response()` do not require PHPUnit. Another test engine can therefore
-consume the response directly — here one exposing an `expect()` API:
+and the `TestResponse::$response` property do not require PHPUnit. Another test
+engine can therefore consume the response directly - here one exposing an
+`expect()` API:
 
 ```php
-$response = $client->get('/')->response();
+$response = $client->get('/')->response;
 
 expect($response->getStatusCode())->toBe(200);
 ```
@@ -130,7 +131,7 @@ The client keeps the response cookies sufficient for application and session
 testing — not a full HTTP cookie jar (RFC 6265): names and values persist,
 attributes (domain, path, secure, expiry) are neither enforced nor stored.
 Explicit `cookies` win over the stored ones; `clearCookies()` resets the store
-and `cookies()` inspects it.
+and the read-only `cookies` property inspects it.
 
 Cookie values in the store, the `cookies` option and the request's cookie
 parameters are decoded strings. The client URL-encodes values when building

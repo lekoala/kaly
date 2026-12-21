@@ -52,7 +52,7 @@ class RoutingLocaleTest extends TestCase
     {
         $app = App::create($this->base, false)->locales(['fr', 'en', 'nl'])->routing(TrailingSlash::Preserve, false);
         if ($imposed !== null) {
-            $app->middleware()->incoming(new ImposeLocaleMiddleware($imposed));
+            $app->middleware->incoming(new ImposeLocaleMiddleware($imposed));
         }
 
         return $app->boot();

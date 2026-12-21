@@ -33,15 +33,15 @@ class CspTest extends TestCase
     public function testNonceIsStableAndUrlSafe(): void
     {
         $csp = new Csp();
-        $nonce = $csp->nonce();
+        $nonce = $csp->nonce;
 
-        $this->assertSame($nonce, $csp->nonce());
+        $this->assertSame($nonce, $csp->nonce);
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{24}$/', $nonce);
     }
 
     public function testTwoInstancesNeverShareANonce(): void
     {
-        $this->assertNotSame((new Csp())->nonce(), (new Csp())->nonce());
+        $this->assertNotSame(new Csp()->nonce, new Csp()->nonce);
     }
 
     public function testTwoContextsNeverShareANonce(): void
@@ -49,9 +49,9 @@ class CspTest extends TestCase
         $first = new HttpContext(new ServerRequest('GET', '/'));
         $second = new HttpContext(new ServerRequest('GET', '/'));
 
-        $this->assertSame($first->csp(), $first->csp());
-        $this->assertSame($first->csp()->nonce(), $first->csp()->nonce());
-        $this->assertNotSame($first->csp()->nonce(), $second->csp()->nonce());
+        $this->assertSame($first->csp, $first->csp);
+        $this->assertSame($first->csp->nonce, $first->csp->nonce);
+        $this->assertNotSame($first->csp->nonce, $second->csp->nonce);
     }
 
     public function testDispatcherExposesTheSameObject(): void
@@ -76,7 +76,7 @@ class CspTest extends TestCase
         $factory = new Psr17Factory();
         $dispatcher = new RequestDispatcher(
             new Injector(new Container(new Definitions())),
-            new ViewResponder((new Translator('en'))->addPath(__DIR__ . '/data/lang'), $factory, $factory, $router, $renderer),
+            new ViewResponder(new Translator('en')->addPath(__DIR__ . '/data/lang'), $factory, $factory, $router, $renderer),
             $factory,
             $factory,
         );
@@ -86,8 +86,8 @@ class CspTest extends TestCase
         $response = $routing->handle($ctx->bind(new ServerRequest('GET', '/')));
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame($ctx->csp(), $renderer->csp);
-        $this->assertStringContainsString('nonce="' . $ctx->csp()->nonce() . '"', (string) $response->getBody());
+        $this->assertSame($ctx->csp, $renderer->csp);
+        $this->assertStringContainsString('nonce="' . $ctx->csp->nonce . '"', (string) $response->getBody());
     }
 }
 
@@ -106,7 +106,7 @@ final class CapturingRenderer implements RendererInterface
         if ($csp instanceof Csp) {
             $this->csp = $csp;
 
-            return '<script nonce="' . $csp->nonce() . '">';
+            return '<script nonce="' . $csp->nonce . '">';
         }
 
         return '';

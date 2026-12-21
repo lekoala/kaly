@@ -29,7 +29,7 @@ class CookiePolicyTest extends TestCase
     public function testToArrayOnlyExposesExplicitEntries(): void
     {
         $this->assertSame(['lifetime' => 0, 'httponly' => true, 'samesite' => 'Lax'], CookiePolicy::baseline()->toArray());
-        $this->assertSame(['path' => '/app', 'secure' => true], (new CookiePolicy(path: '/app', secure: true))->toArray());
+        $this->assertSame(['path' => '/app', 'secure' => true], new CookiePolicy(path: '/app', secure: true)->toArray());
     }
 
     public function testWithKeepsUnmentionedValues(): void

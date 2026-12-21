@@ -27,17 +27,17 @@ class RequestIdTest extends TestCase
         $ctx = new HttpContext($request);
         $other = new HttpContext($request);
 
-        $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $ctx->requestId());
-        $this->assertSame($ctx->requestId(), $ctx->requestId());
-        $this->assertNotSame($ctx->requestId(), $other->requestId());
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $ctx->requestId);
+        $this->assertSame($ctx->requestId, $ctx->requestId);
+        $this->assertNotSame($ctx->requestId, $other->requestId);
     }
 
     public function testHeaderMatchesTheIdSeenDuringTheCycleAndIgnoresTheClientValue(): void
     {
         $app = $this->app();
         $seen = [];
-        $app->middleware()->outgoing(static function (ResponseInterface $response, HttpContext $ctx) use (&$seen): ResponseInterface {
-            $seen[] = $ctx->requestId();
+        $app->middleware->outgoing(static function (ResponseInterface $response, HttpContext $ctx) use (&$seen): ResponseInterface {
+            $seen[] = $ctx->requestId;
             return $response;
         });
 
@@ -70,8 +70,8 @@ class RequestIdTest extends TestCase
 
     private function app(): App
     {
-        $app = (new App(__DIR__))->routing(TrailingSlash::Add, true);
-        $app->middleware()->outgoing(RequestIdHeader::class, always: true);
+        $app = new App(__DIR__)->routing(TrailingSlash::Add, true);
+        $app->middleware->outgoing(RequestIdHeader::class, always: true);
         return $app;
     }
 }

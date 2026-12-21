@@ -44,7 +44,7 @@ class ModuleConventionTest extends TestCase
         $this->assertInstanceOf(Router::class, $router);
         $this->assertSame(
             ['*' => ['lang-module' => 'lang-module', 'mapped-module' => 'mapped-module', 'test-module' => 'test-module']],
-            $router->getMounts(),
+            $router->mounts,
         );
     }
 
@@ -62,7 +62,7 @@ class ModuleConventionTest extends TestCase
         $this->expectException(Ex::class);
         $this->expectExceptionMessage("Module 'LegacyModule' config.php uses \$this");
 
-        (new Module(__DIR__ . '/data/modules/LegacyModule'))->loadConfig();
+        new Module(__DIR__ . '/data/modules/LegacyModule')->loadConfig();
     }
 
     public function testAConfigMustReturnAClosure(): void
@@ -70,7 +70,7 @@ class ModuleConventionTest extends TestCase
         $this->expectException(Ex::class);
         $this->expectExceptionMessage('config.php must return a function');
 
-        (new Module(__DIR__ . '/data/modules/BadReturnModule'))->loadConfig();
+        new Module(__DIR__ . '/data/modules/BadReturnModule')->loadConfig();
     }
 
     public function testARoutesFileMustReturnAClosure(): void
@@ -78,7 +78,7 @@ class ModuleConventionTest extends TestCase
         $this->expectException(Ex::class);
         $this->expectExceptionMessage("Module 'BadRoutesModule' routes.php failed: routes.php must return a function");
 
-        (new Module(__DIR__ . '/data/modules/BadRoutesModule'))->loadConfig();
+        new Module(__DIR__ . '/data/modules/BadRoutesModule')->loadConfig();
     }
 
     public function testRoutesFilesAreLoadedOnceInModuleOrder(): void
@@ -145,8 +145,8 @@ class ModuleConventionTest extends TestCase
         $this->expectException(Ex::class);
         $this->expectExceptionMessage("Segment 'shared' is mounted by both");
 
-        $a = (new Module(__DIR__ . '/modules/MappedModule'))->mount('shared');
-        $b = (new Module(__DIR__ . '/modules/LangModule'))->mount('shared');
+        $a = new Module(__DIR__ . '/modules/MappedModule')->mount('shared');
+        $b = new Module(__DIR__ . '/modules/LangModule')->mount('shared');
         new Router([$a, $b]);
     }
 

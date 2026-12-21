@@ -35,8 +35,8 @@ use Psr\Log\LoggerInterface;
 $logger = $app->container()->get(App::DEBUG_LOGGER);
 $app->onTerminate(static function (HttpContext $ctx) use ($logger): void {
     $logger->debug('pipeline status={status} executed={executed}', [
-        'status' => $ctx->response()->getStatusCode(),
-        'executed' => $ctx->middlewares(),
+        'status' => $ctx->response->getStatusCode(),
+        'executed' => $ctx->middlewares,
     ]);
 });
 ```
@@ -106,13 +106,13 @@ use Psr\Log\LoggerInterface;
 
 $app = App::create(dirname(__DIR__));
 $app->configure(function (Definitions $definitions) use ($app): void {
-    $definitions->rebind(LoggerInterface::class, new FileLogger($app->paths()->base('app.log')));
+    $definitions->rebind(LoggerInterface::class, new FileLogger($app->paths->base('app.log')));
 });
 ```
 
 ### Request ids
 
-`HttpContext::requestId()` is a random identifier of the current cycle (32 hex
+`$ctx->requestId` is a random identifier of the current cycle (32 hex
 characters), created on first use and stable until the terminate hooks. Add it
 to the log context, and expose it to users so a support report points to the
 exact cycle:
@@ -120,9 +120,9 @@ exact cycle:
 ```php
 use Kaly\Core\Middleware\RequestIdHeader;
 
-$app->middleware()->outgoing(RequestIdHeader::class, always: true);
+$app->middleware->outgoing(RequestIdHeader::class, always: true);
 
-$logger->error('Payment failed', ['request_id' => $ctx->requestId()]);
+$logger->error('Payment failed', ['request_id' => $ctx->requestId]);
 ```
 
 `always: true` puts the `X-Request-Id` header on error responses too. An

@@ -68,7 +68,7 @@ class ExplicitOwnershipTest extends TestCase
 
     public function testAnOwnedInheritedActionHasNoConventionalUrl(): void
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('owned')
             ->routes(static function (Routes $routes): void {
                 $routes->get('/all', [InheritedController::class, 'list'])->name('all');
@@ -84,7 +84,7 @@ class ExplicitOwnershipTest extends TestCase
 
     public function testOwnershipIgnoresLetterCase(): void
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('case-test')
             ->routes(static function (Routes $routes): void {
                 $routes->get('/vitals', [ShopController::class, 'HEALTH'])->name('vitals');
@@ -102,7 +102,7 @@ class ExplicitOwnershipTest extends TestCase
 
     public function testUrlForIgnoresLetterCase(): void
     {
-        $module = (new Module(__DIR__ . '/modules/TestModule'))
+        $module = new Module(__DIR__ . '/modules/TestModule')
             ->mount('case-test')
             ->routes(static function (Routes $routes): void {
                 $routes->get('/vitals', [ShopController::class, 'HEALTH'])->name('vitals');

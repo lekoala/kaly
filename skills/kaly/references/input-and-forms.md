@@ -135,15 +135,15 @@ $result = $this->inputs->mapResult($this->request, CheckoutInput::class);
 
 if (!$result->isValid()) {
     return new View('shop/checkout', [
-        'values' => $result->values(),
-        'errors' => $result->validation(),
+        'values' => $result->values,
+        'errors' => $result->validation,
     ], status: $result->status());
 }
 
 $input = $result->require();
 ```
 
-`values()` are the merged submitted values before coercion, so the form can
+`$result->values` are the merged submitted values before coercion, so the form can
 normally be rebuilt with what the client sent. When the query string and body
 contradict each other for one key, the query value is retained: there is no
 single representation faithful to both sources. `require()` returns the typed
@@ -162,7 +162,7 @@ matching happen before representation parsing:
 ```php
 use Kaly\Http\Middleware\JsonBodyParser;
 
-$app->middleware()->routed(new JsonBodyParser(streams: $streamFactory));
+$app->middleware->routed(new JsonBodyParser(streams: $streamFactory));
 ```
 
 An already parsed body wins and is not rechecked by this middleware. Empty

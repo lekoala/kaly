@@ -127,7 +127,7 @@ class TranslatorTest extends TestCase
         );
         CatalogLoadFixture::$loads = 0;
         try {
-            $translator = (new Translator('en'))->addPath($path);
+            $translator = new Translator('en')->addPath($path);
             $this->assertSame('From file', $translator->translate('shared'));
             $this->assertSame(1, CatalogLoadFixture::$loads);
 
@@ -158,7 +158,7 @@ class TranslatorTest extends TestCase
         $fr = new LocalizedTranslator($translator, 'fr');
         $en = new LocalizedTranslator($translator, 'en');
 
-        $this->assertSame('fr', $fr->locale());
+        $this->assertSame('fr', $fr->locale);
         $this->assertEquals('Message de test', $fr->translate('global.test'));
         $this->assertEquals('Test message', $en->translate('global.test'));
         // The shared engine still answers with its own default locale
@@ -192,7 +192,7 @@ class TranslatorTest extends TestCase
             foreach (['fr-BE', 'FR_be', 'fr-be'] as $fileLocale) {
                 $file = $path . '/messages.' . $fileLocale . '.php';
                 \Kaly\Util\Fs::putFile($file, '<?php return ["regional" => "Belgique"];');
-                $translator = (new Translator('en'))->addPath($path);
+                $translator = new Translator('en')->addPath($path);
                 foreach (['fr-BE', 'fr_be', 'FR-be'] as $locale) {
                     $this->assertSame('Belgique', $translator->translate('regional', locale: $locale));
                 }
@@ -209,7 +209,7 @@ class TranslatorTest extends TestCase
         \Kaly\Util\Fs::ensureDir($path);
         try {
             \Kaly\Util\Fs::putFile($path . '/messages.fr.php', '<?php return ["hello" => "Bonjour"];');
-            $translator = (new Translator('en'))->addPath($path);
+            $translator = new Translator('en')->addPath($path);
             $this->assertSame('Bonjour', $translator->translate('hello', locale: 'fr-BE'));
 
             // The directory index is reused even for another missing locale
@@ -218,7 +218,7 @@ class TranslatorTest extends TestCase
             \Kaly\Util\Fs::putFile($path . '/messages.fr-CA.php', '<?php return ["hello" => "Allo"];');
             $this->assertSame('Bonjour', $translator->translate('hello', locale: 'fr-CA'));
             $this->assertSame('missing', $translator->translate('missing', locale: 'fr-BE'));
-            $this->assertSame('Salut', (new Translator('en'))
+            $this->assertSame('Salut', new Translator('en')
                 ->addPath($path)
                 ->translate('hello', locale: 'fr-BE'));
 
@@ -242,7 +242,7 @@ class TranslatorTest extends TestCase
             \Kaly\Util\Fs::putFile($path . '/messages.fr_be.php', '<?php return [];');
             $this->expectException(\Kaly\Ex::class);
             $this->expectExceptionMessage('Duplicate translation catalogs');
-            (new Translator('fr-be'))
+            new Translator('fr-be')
                 ->addPath($path)
                 ->translate('regional');
         } finally {

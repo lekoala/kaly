@@ -54,7 +54,7 @@ class AdapterTest extends TestCase
         // The locale of the i18n capability selects the formatter of this render
         $this->assertSame('fr:date', trim($bridged->render('date', ['when' => '2026-11-18'], $fr)));
         // Without the callback, the engine default formats the render
-        $this->assertSame('engine:date', trim((new KalyTplRenderer($engine))->render('date', ['when' => '2026-11-18'], $fr)));
+        $this->assertSame('engine:date', trim(new KalyTplRenderer($engine)->render('date', ['when' => '2026-11-18'], $fr)));
         // An unknown locale falls back to the engine default
         $this->assertSame('engine:date', trim($bridged->render('date', ['when' => '2026-11-18'], $de)));
         // A shared bag without a localized translator keeps the engine default

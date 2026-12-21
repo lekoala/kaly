@@ -138,7 +138,7 @@ final class TwigRenderer implements RendererInterface, TemplateLocatorInterface,
     private function readPrivate(object $object, string $property): mixed
     {
         try {
-            return (new ReflectionProperty($object, $property))->getValue($object);
+            return new ReflectionProperty($object, $property)->getValue($object);
         } catch (ReflectionException) {
             return null;
         }

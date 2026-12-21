@@ -101,7 +101,7 @@ class BasicAccessTest extends TestCase
 
     private function request(string $credentials): ServerRequestInterface
     {
-        return (new ServerRequest('GET', '/'))->withHeader('Authorization', 'Basic ' . base64_encode($credentials));
+        return new ServerRequest('GET', '/')->withHeader('Authorization', 'Basic ' . base64_encode($credentials));
     }
 
     private function next(): RequestHandlerInterface

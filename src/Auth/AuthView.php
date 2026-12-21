@@ -13,20 +13,22 @@ use BackedEnum;
  * it: no authenticate() or clear() is reachable from here, and an anonymous
  * request reads as null instead of throwing.
  */
-final readonly class AuthView
+final class AuthView
 {
     public function __construct(
-        private Authentication $auth,
+        private readonly Authentication $auth,
     ) {}
+
+    /**
+     * The authenticated principal, or null for an anonymous request.
+     */
+    public ?object $principal {
+        get => $this->auth->isAuthenticated() ? $this->auth->principal : null;
+    }
 
     public function isAuthenticated(): bool
     {
         return $this->auth->isAuthenticated();
-    }
-
-    public function principal(): ?object
-    {
-        return $this->auth->isAuthenticated() ? $this->auth->principal() : null;
     }
 
     public function allows(string|BackedEnum $permission): bool
