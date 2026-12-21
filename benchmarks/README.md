@@ -7,6 +7,44 @@ results below retain their original scope and workloads.
 Run from the framework checkout with development dependencies installed.
 The scripts and this report are excluded from release archives.
 
+## Lazy conditional core capabilities on 2026-12-21
+
+This probe asks why a shared-nothing PHP-FPM static request costs more than
+the same framework request in a persistent worker. It uses a production-shaped
+minimal application (one module, one string action), PHP 8.6.1, OPcache
+without JIT, `zend.assertions=-1` and Composer's authoritative classmap. The
+baseline is revision `2453515`; the candidate passes factories for the view
+responder, input mapper and exception handler instead of constructing those
+conditional object graphs during boot.
+
+Variants cannot share one PHP process because their classes have the same
+names. The measurement therefore used two otherwise identical PHP-FPM
+containers, one static worker each, then alternated 300 randomized rounds
+after 100 warm-up requests per variant. Values are milliseconds per request
+except counts and memory. The paired delta is the median per-round lazy-minus-
+baseline difference, with the 10th and 90th percentiles in brackets.
+
+| Measure | Baseline median | Lazy median | Paired delta |
+| --- | ---: | ---: | ---: |
+| boot wall time | 0.356 ms | 0.255 ms | -0.098 ms [-0.144, -0.054] |
+| total PHP CPU | 0.626 ms | 0.527 ms | -0.092 ms [-0.186, -0.005] |
+| classes/interfaces after boot | 370 | 352 | -18 exactly |
+| PHP memory after boot | 464.2 KiB | 449.5 KiB | -14.8 KiB exactly |
+
+Autoloading, `App` construction, PSR-7 request creation and request handling
+medians moved by less than about one microsecond. The saving is therefore in
+boot-time composition, not in a changed string action. The exact class count
+and memory reduction are structural evidence; timings are local evidence on
+this host, not a portable throughput prediction. Raw samples are retained in
+[boot-lazy-conditional-core-2026-12-21.json.gz](results/boot-lazy-conditional-core-2026-12-21.json.gz).
+
+The remaining boot cost is not accidental duplication that a cache can simply
+remove: PHP-FPM isolation requires rebuilding userland service objects and
+their per-process reflection state for every request. OPcache and preloading
+share immutable code descriptions, not mutable object instances or request
+state. Lazy factories are a composition plan: they delay construction, while
+the services they eventually return stay container-owned.
+
 ## Compare registration policies
 
 ```sh

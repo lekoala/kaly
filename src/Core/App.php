@@ -20,6 +20,7 @@ use Kaly\Crypto\Secret;
 use Kaly\Di\Container;
 use Kaly\Di\DefinitionException;
 use Kaly\Di\Definitions;
+use Kaly\Di\Injector;
 use Kaly\Ex;
 use Kaly\Http\Cookie\CookiePolicy;
 use Kaly\Http\DebugPageInterface;
@@ -52,6 +53,7 @@ use Kaly\View\RendererInterface;
 use LogicException;
 use Psr\Clock\ClockInterface;
 use Psr\Container\ContainerInterface;
+use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestFactoryInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -423,10 +425,11 @@ final class App implements RequestHandlerInterface
                 $this->paths->ensureAll();
             }
 
-            $this->container = new Container($this->buildDefinitions());
+            $container = new Container($this->buildDefinitions());
+            $this->container = $container;
             $this->kernel = new Kernel(
                 $this->createRequestHandler(),
-                $this->container->get(ExceptionHandlerInterface::class),
+                static fn(): ExceptionHandlerInterface => $container->get(ExceptionHandlerInterface::class),
                 $this->container->get(StreamFactoryInterface::class),
                 $this->hooks,
                 new OutgoingRunner($this->container, $this->middleware, $this->hooks->error(...)),
@@ -673,6 +676,23 @@ final class App implements RequestHandlerInterface
             if (!$definitions->has($interface)) {
                 $definitions->bind($interface, $className);
             }
+        }
+
+        // The dispatcher is needed by every request, but its conditional
+        // capabilities are not: factories keep a string or JSON action from
+        // paying for the view-rendering and input-mapping object graphs. This
+        // is an immutable composition plan, not cached request state: the
+        // services they return remain container-owned once they are needed.
+        if (!$definitions->has(RequestDispatcher::class)) {
+            $definitions->factory(RequestDispatcher::class, static function (Container $container): RequestDispatcher {
+                return new RequestDispatcher(
+                    new Injector($container),
+                    static fn(): ViewResponder => $container->get(ViewResponder::class),
+                    $container->get(ResponseFactoryInterface::class),
+                    $container->get(StreamFactoryInterface::class),
+                    static fn(): InputMapperInterface => $container->get(InputMapperInterface::class),
+                );
+            });
         }
 
         $definitions->defaults(Translator::class, defaultLocale: $this->locales[0] ?? 'en');

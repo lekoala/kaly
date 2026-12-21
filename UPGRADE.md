@@ -4,6 +4,35 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
+## 0.22: conditional core capabilities are lazy
+
+`RequestDispatcher` no longer takes a constructed `ViewResponder` or
+`InputMapperInterface`. It takes factories so a string or JSON action does not
+pay for the rendering or input-mapping object graphs in a shared-nothing PHP
+request. These factories are immutable composition descriptions: the services
+they return remain container-owned once needed and no request state is shared.
+
+Applications using `App` do not need any migration. Tests or integrations
+constructing the dispatcher directly wrap the services they previously passed:
+
+```php
+// before
+new RequestDispatcher($injector, $views, $responses, $streams, $inputMapper);
+
+// after
+new RequestDispatcher(
+    $injector,
+    static fn(): ViewResponder => $views,
+    $responses,
+    $streams,
+    static fn(): InputMapperInterface => $inputMapper,
+);
+```
+
+`Kernel` remains internal plumbing; its exception handler is likewise passed as
+a factory so successful requests do not build the localized error-response
+object graph.
+
 ## 0.21 dependency updates
 
 Update explicit `lekoala/kaly-di` requirements to `^0.8` alongside Kaly.

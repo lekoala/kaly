@@ -507,7 +507,7 @@
             "Psr\\Http\\Server\\RequestHandlerInterface"
         ],
         "methods": {
-            "__construct": "public function __construct(Kaly\\Di\\Injector $injector, Kaly\\Core\\ViewResponder $views, Psr\\Http\\Message\\ResponseFactoryInterface $responseFactory, Psr\\Http\\Message\\StreamFactoryInterface $streamFactory, ?Kaly\\Http\\Input\\InputMapperInterface $inputMapper = null)",
+            "__construct": "public function __construct(Kaly\\Di\\Injector $injector, Closure $viewResponderFactory, Psr\\Http\\Message\\ResponseFactoryInterface $responseFactory, Psr\\Http\\Message\\StreamFactoryInterface $streamFactory, ?Closure $inputMapperFactory = null)",
             "handle": "public function handle(Psr\\Http\\Message\\ServerRequestInterface $request): Psr\\Http\\Message\\ResponseInterface"
         }
     },

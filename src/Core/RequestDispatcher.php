@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kaly\Core;
 
+use Closure;
 use Kaly\Di\Injector;
 use Kaly\Di\Reflection;
 use Kaly\Ex;
@@ -42,12 +43,20 @@ final class RequestDispatcher implements RequestHandlerInterface
      */
     private static array $contextParams = [];
 
+    /**
+     * View rendering and input mapping are conditional capabilities. Their
+     * factories keep a string or JSON action from paying for services it
+     * never uses; the container still owns the services once a factory runs.
+     *
+     * @param Closure(): ViewResponder $viewResponderFactory
+     * @param null|Closure(): ?InputMapperInterface $inputMapperFactory
+     */
     public function __construct(
         protected Injector $injector,
-        protected ViewResponder $views,
+        protected Closure $viewResponderFactory,
         protected ResponseFactoryInterface $responseFactory,
         protected StreamFactoryInterface $streamFactory,
-        protected ?InputMapperInterface $inputMapper = null,
+        protected ?Closure $inputMapperFactory = null,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -214,11 +223,12 @@ final class RequestDispatcher implements RequestHandlerInterface
      */
     protected function mapInput(ServerRequestInterface $request, string $inputClass): RequestInput
     {
-        if ($this->inputMapper === null) {
+        $inputMapper = $this->inputMapperFactory === null ? null : ($this->inputMapperFactory)();
+        if (!$inputMapper instanceof InputMapperInterface) {
             throw new Ex("Action input '{$inputClass}' cannot be built: bind a " . InputMapperInterface::class);
         }
 
-        return $this->inputMapper->map($request, $inputClass);
+        return $inputMapper->map($request, $inputClass);
     }
 
     /**
@@ -233,7 +243,7 @@ final class RequestDispatcher implements RequestHandlerInterface
             return $this->createResponse($this->serializeJson($result->data, $ctx), ContentType::JSON, $result->status, $result->headers);
         }
         if ($result instanceof View) {
-            return $this->views->respond($result, $ctx);
+            return ($this->viewResponderFactory)()->respond($result, $ctx);
         }
         if (is_array($result)) {
             return $this->createResponse($this->serializeJson($result, $ctx), ContentType::JSON);

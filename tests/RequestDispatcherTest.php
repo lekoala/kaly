@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kaly\Tests;
 
+use Closure;
 use Kaly\Core\HttpCycle;
 use Kaly\Core\RequestDispatcher;
 use Kaly\Core\RoutingHandler;
@@ -13,6 +14,7 @@ use Kaly\Di\Definitions;
 use Kaly\Di\Injector;
 use Kaly\Ex;
 use Kaly\Http\Exception\RedirectException;
+use Kaly\Http\Input\InputMapperInterface;
 use Kaly\I18n\LocaleResolver;
 use Kaly\I18n\LocalizedTranslator;
 use Kaly\I18n\Translator;
@@ -36,6 +38,8 @@ class RequestDispatcherTest extends TestCase
         ?RendererInterface $renderer = null,
         ?string $routeLocale = null,
         ?LocaleResolver $localeResolver = null,
+        ?Closure $viewResponderFactory = null,
+        ?Closure $inputMapperFactory = null,
     ): RoutingHandler {
         $router = new class($action, $routeLocale) implements RouterInterface {
             public function __construct(
@@ -65,12 +69,8 @@ class RequestDispatcherTest extends TestCase
 
         $translator = (new Translator('en'))->addPath(__DIR__ . '/data/lang');
 
-        $dispatcher = new RequestDispatcher(
-            $injector,
-            new ViewResponder($translator, $factory, $factory, $router, $renderer),
-            $factory,
-            $factory,
-        );
+        $viewResponderFactory ??= static fn(): ViewResponder => new ViewResponder($translator, $factory, $factory, $router, $renderer);
+        $dispatcher = new RequestDispatcher($injector, $viewResponderFactory, $factory, $factory, $inputMapperFactory);
 
         // The dispatcher only runs behind the routing step
         return new RoutingHandler($router, $localeResolver ?? new LocaleResolver('en', ['en', 'fr']), $dispatcher);
@@ -99,6 +99,30 @@ class RequestDispatcherTest extends TestCase
         $response = $this->dispatch($this->dispatcher('arrayResult'));
         $this->assertSame('application/json', $response->getHeaderLine('Content-Type'));
         $this->assertSame('{"a":1}', (string) $response->getBody());
+    }
+
+    public function testStringResultDoesNotRunConditionalFactories(): void
+    {
+        $viewBuilds = 0;
+        $inputBuilds = 0;
+        $viewFactory = static function () use (&$viewBuilds): ViewResponder {
+            $viewBuilds++;
+            throw new \LogicException('the view factory must not run');
+        };
+        $inputFactory = static function () use (&$inputBuilds): InputMapperInterface {
+            $inputBuilds++;
+            throw new \LogicException('the input factory must not run');
+        };
+
+        $response = $this->dispatch($this->dispatcher(
+            'stringResult',
+            viewResponderFactory: $viewFactory,
+            inputMapperFactory: $inputFactory,
+        ));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(0, $viewBuilds);
+        $this->assertSame(0, $inputBuilds);
     }
 
     public function testNullResultIsAProgrammingError(): void

@@ -266,7 +266,7 @@ class RequestInputTest extends TestCase
         $factory = new Psr17Factory();
         $dispatcher = new RequestDispatcher(
             new Injector(new Container(new Definitions())),
-            new ViewResponder(new Translator('en'), $factory, $factory, $router),
+            static fn(): ViewResponder => new ViewResponder(new Translator('en'), $factory, $factory, $router),
             $factory,
             $factory,
         );

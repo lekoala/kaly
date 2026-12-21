@@ -76,7 +76,13 @@ class CspTest extends TestCase
         $factory = new Psr17Factory();
         $dispatcher = new RequestDispatcher(
             new Injector(new Container(new Definitions())),
-            new ViewResponder((new Translator('en'))->addPath(__DIR__ . '/data/lang'), $factory, $factory, $router, $renderer),
+            static fn(): ViewResponder => new ViewResponder(
+                (new Translator('en'))->addPath(__DIR__ . '/data/lang'),
+                $factory,
+                $factory,
+                $router,
+                $renderer,
+            ),
             $factory,
             $factory,
         );

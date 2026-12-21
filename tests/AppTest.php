@@ -11,9 +11,15 @@ use Kaly\Core\App;
 use Kaly\Core\ErrorHandler;
 use Kaly\Core\HttpContext;
 use Kaly\Core\Paths;
+use Kaly\Core\ViewResponder;
+use Kaly\Di\Container;
 use Kaly\Di\Definitions;
 use Kaly\Http\ConditionalRequest;
 use Kaly\Http\ContentType;
+use Kaly\Http\ExceptionHandler;
+use Kaly\Http\ExceptionHandlerInterface;
+use Kaly\Http\Input\InputMapper;
+use Kaly\Http\Input\InputMapperInterface;
 use Kaly\Http\Middleware\FileServer;
 use Kaly\Http\ResponseEmitterInterface;
 use Kaly\I18n\Translator;
@@ -31,7 +37,9 @@ use Nyholm\Psr7\Request;
 use Nyholm\Psr7\Uri;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
+use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Log\NullLogger;
 use TestModule\Controller\DemoController;
 use TestModule\Controller\IndexController;
@@ -95,6 +103,45 @@ class AppTest extends TestCase
 
         $this->assertInstanceOf(FileLogger::class, $app->container()->get(App::DEBUG_LOGGER));
         $this->assertDirectoryExists($app->paths()->logs());
+    }
+
+    public function testSuccessfulStringRequestDoesNotBuildConditionalCoreCapabilities(): void
+    {
+        $builds = ['view' => 0, 'input' => 0, 'exception' => 0];
+        $app = App::create(__DIR__)
+            ->routing(TrailingSlash::Add, true)
+            ->configure(static function (Definitions $di) use (&$builds): void {
+                $di->factory(ViewResponder::class, static function (Container $container) use (&$builds): ViewResponder {
+                    $builds['view']++;
+                    return new ViewResponder(
+                        $container->get(TranslatorInterface::class),
+                        $container->get(ResponseFactoryInterface::class),
+                        $container->get(StreamFactoryInterface::class),
+                        $container->get(RouterInterface::class),
+                    );
+                });
+                $di->remove(InputMapperInterface::class);
+                $di->factory(InputMapperInterface::class, static function () use (&$builds): InputMapperInterface {
+                    $builds['input']++;
+                    return new InputMapper();
+                });
+                $di->remove(ExceptionHandlerInterface::class);
+                $di->factory(ExceptionHandlerInterface::class, static function (Container $container) use (
+                    &$builds,
+                ): ExceptionHandlerInterface {
+                    $builds['exception']++;
+                    return new ExceptionHandler(
+                        $container->get(ResponseFactoryInterface::class),
+                        $container->get(StreamFactoryInterface::class),
+                    );
+                });
+            })
+            ->boot();
+
+        $response = $app->handle(HttpFactory::createRequestFromGlobals()->withUri(new Uri('/test-module/index/foo/')));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['view' => 0, 'input' => 0, 'exception' => 0], $builds);
     }
 
     public function testHandleBootsTheAppWhenNeeded(): void

@@ -29,6 +29,24 @@ worker removes the boot. Without a shared opcache, as in the CLI or with
 a 20-module boot then takes ~4.7 ms instead of well under a millisecond. With
 classes already linked, the boot grows by about 15 µs per module.
 
+### What the repeated boot pays
+
+PHP's shared-nothing isolation is deliberate: userland service objects,
+reflection caches and request state cannot persist across PHP-FPM request
+boundaries. OPcache and preloading share immutable code descriptions, never
+mutable objects. The useful optimization is therefore not blind object reuse;
+it is removing construction work that the current request cannot use.
+
+Kaly's core composition follows that rule. View rendering, input mapping and
+exception rendering are conditional capabilities: their factories are kept as
+an immutable composition plan and run only when the action or failure path
+needs them. In the paired PHP 8.6 probe recorded in
+[the benchmark notes](../benchmarks/README.md#lazy-conditional-core-capabilities-on-2026-12-21),
+this reduced a minimal string request from 370 to 352 loaded classes/interfaces
+at boot and its median total PHP CPU from 0.626 to 0.527 ms. Treat those
+timings as local evidence, not a deployment guarantee; the structural point is
+that less unused service graph is constructed before the action runs.
+
 ## Composer
 
 ```bash

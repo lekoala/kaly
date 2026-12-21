@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kaly\Core;
 
+use Closure;
 use Kaly\Clock\SystemClock;
 use Kaly\Core\Middleware\OutgoingRunner;
 use Kaly\Debug\Profile;
@@ -45,9 +46,15 @@ use Throwable;
  */
 final class Kernel implements RequestHandlerInterface
 {
+    /**
+     * The exception handler is only needed when the cycle fails: a successful
+     * request must not pay for the localized error-response object graph.
+     *
+     * @param Closure(): ExceptionHandlerInterface $exceptionHandlerFactory
+     */
     public function __construct(
         private RequestHandlerInterface $handler,
-        private ExceptionHandlerInterface $exceptionHandler,
+        private Closure $exceptionHandlerFactory,
         private StreamFactoryInterface $streams,
         private Hooks $hooks = new Hooks(),
         private ?OutgoingRunner $outgoing = null,
@@ -152,6 +159,6 @@ final class Kernel implements RequestHandlerInterface
     {
         $this->hooks->error($ex, $ctx);
 
-        return $this->exceptionHandler->toResponse($ex, $ctx->request());
+        return ($this->exceptionHandlerFactory)()->toResponse($ex, $ctx->request());
     }
 }
