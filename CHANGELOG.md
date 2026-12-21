@@ -15,8 +15,10 @@
   `LocaleResolver` configuration, `TestResponse::$response`,
   `TestClient::$cookies`, `Routes::$definitions`, `Args::$positionals`,
   `Preload::$files` and `RecordingTaskDispatcher::$tasks`. Boolean questions
-  remain `is*()`/`has*()` methods and no property shares a method name. There
-  are no aliases. See the [upgrade guide](UPGRADE.md) and the
+  remain `is*()`/`has*()` methods and no property shares a method name, except
+  `RouteDefinition`'s fluent declaration setters (`name()`, `defaults()`,
+  `priority()`) that configure its public declaration fields. There are no
+  aliases. See the [upgrade guide](UPGRADE.md) and the
   [property-oriented APIs note](docs/design/property-oriented-apis.md).
   CI and development tooling now use PHP 8.6 as the reference runtime while
   keeping PHP 8.4 as the compatibility floor; the public API snapshot records

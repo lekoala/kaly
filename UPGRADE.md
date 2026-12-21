@@ -77,7 +77,9 @@ nullable for templates. Exceptions implementing `HasValidationResult` keep their
 `isDebug()`, `isBooted()` and `getLocales()` remain methods: a boolean question
 stays an `is*()` or `has*()` method, and the fluent `debug()` and `locales()`
 setters keep their names. The migrated APIs avoid exposing a property and a
-method with the same name.
+method with the same name; `RouteDefinition` keeps its fluent `name()`,
+`defaults()` and `priority()` declaration setters alongside the fields they
+configure.
 
 ### Routing, translation, test and utility values
 

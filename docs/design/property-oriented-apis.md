@@ -29,9 +29,13 @@ explicit name so their intent and side effects stay visible.
 
 ### Naming rules
 
-- **No property and method share a name on one class.** A forgotten pair of
-  parentheses must not turn a read into a fluent setter: `$app->debug()` would
-  enable debug mode and return the app, not read its state.
+- **No property and method share a name on one class**, except fluent
+  declaration builders whose public properties hold the declared state and
+  whose same-named methods configure it: `RouteDefinition` exposes `name`,
+  `defaults` and `priority` alongside `name()`, `defaults()` and `priority()`.
+  Outside such a builder, a forgotten pair of parentheses must not turn a read
+  into a fluent setter: `$app->debug()` would enable debug mode and return the
+  app, not read its state.
 - **A boolean question remains a method**, named `is*()` or `has*()` for
   example: `isValid()`, `isAuthenticated()`, `isBooted()`, `isDebug()`,
   `hasRoute()`. A property exposes data; it does not ask a question.
