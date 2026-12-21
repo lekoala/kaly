@@ -45,6 +45,10 @@
   container also exposes `Router::class` as an alias of the same instance; an
   application-owned `Router::class` service or configuration always wins. See the
   [routing inspection recipe](docs/recipes/routing-inspection.md).
+- Record callback signatures and public PHPDoc type aliases in the public API
+  snapshot. `Router` now owns the `RouterDescriptionData` and nested aliases
+  used by `Router::describe()`, and `Routes::group()`/`ErrorHandler::handle()`
+  document their callback signatures.
 
 ## 0.21.0 - 2026-12-17
 

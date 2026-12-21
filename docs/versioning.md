@@ -62,9 +62,10 @@ are excluded. It captures class kind and modifiers, inheritance and interfaces,
 public members (and protected members of classes that can be extended), constant
 values, enum cases, parameter names and order, types and nullability, default
 values, and by-reference or variadic parameters. It also captures contractual
-PHPDoc generics: `@template`, generic `@param`/`@return`/`@var`,
-`@extends` and `@implements`, normalized without their descriptions. It does not
-capture method bodies or private members. The opt-in global functions of
+PHPDoc contracts: `@template`, generic `@param`/`@return`/`@var`, callback
+signatures (`Closure(...)`/`callable(...)`), `@extends`, `@implements` and
+public `@phpstan-type` aliases, normalized without their descriptions. It does
+not capture method bodies or private members. The opt-in global functions of
 `Debug/functions.php` (`d()`/`dd()`) are not reflected: loading that file would
 collide with Symfony VarDumper, and a dedicated test guards their signatures
 instead.

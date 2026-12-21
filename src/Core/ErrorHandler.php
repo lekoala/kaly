@@ -77,7 +77,7 @@ final class ErrorHandler
      * Wrap code to handle any exception. Can be used in index.php
      * to catch errors during boot process
      *
-     * @param Closure $closure
+     * @param Closure(): void $closure
      * @return void
      */
     public static function handle(Closure $closure): void

@@ -49,12 +49,12 @@ class PublicApiSnapshotTest extends TestCase
 
     /**
      * @param array<string, mixed> $symbol
-     * @return array{templates: list<string>, extends: ?string, implements: ?string}
+     * @return array{templates: list<string>, extends: ?string, implements: ?string, typeAliases: array<string, string>}
      */
     private static function phpdoc(array $symbol): array
     {
         $phpdoc = $symbol['phpdoc'] ?? [];
-        $contract = ['templates' => [], 'extends' => null, 'implements' => null];
+        $contract = ['templates' => [], 'extends' => null, 'implements' => null, 'typeAliases' => []];
         if (!is_array($phpdoc)) {
             return $contract;
         }
@@ -70,6 +70,14 @@ class PublicApiSnapshotTest extends TestCase
             $value = $phpdoc[$key] ?? null;
             if (is_string($value)) {
                 $contract[$key] = $value;
+            }
+        }
+        $typeAliases = $phpdoc['typeAliases'] ?? null;
+        if (is_array($typeAliases)) {
+            foreach ($typeAliases as $name => $type) {
+                if (is_string($name) && is_string($type)) {
+                    $contract['typeAliases'][$name] = $type;
+                }
             }
         }
         return $contract;
@@ -182,6 +190,13 @@ class PublicApiSnapshotTest extends TestCase
         $phpdoc = self::phpdoc($doc);
         $this->assertSame(['T of object'], $phpdoc['templates']);
         $this->assertSame('IteratorAggregate<int, T>', $phpdoc['implements']);
+        $this->assertSame(
+            [
+                'ItemList' => 'list<T>',
+                'ItemShape' => 'array{ id: int, label: string }',
+            ],
+            $phpdoc['typeAliases'],
+        );
 
         $properties = self::section($doc, 'properties');
         $this->assertStringEndsWith('// @var list<T>', $properties['items']);
@@ -189,6 +204,12 @@ class PublicApiSnapshotTest extends TestCase
         $methods = self::section($doc, 'methods');
         $this->assertStringEndsWith('// @param list<T> $items; @return list<T>', $methods['fill']);
         $this->assertStringEndsWith('// @return ArrayIterator<int, T>', $methods['getIterator']);
+        $this->assertStringEndsWith('// @param ItemList $items; @param ItemShape $shape; @return ItemList', $methods['aliases']);
+        $this->assertStringEndsWith(
+            '// @param Closure(RuntimeException, string): void $hook; @param null|callable(string): int $predicate; '
+            . '@param array<string, Closure(int): string> $formatters; @return Closure(bool): string',
+            $methods['callbacks'],
+        );
     }
 
     public function testGenericAncestryIsCaptured(): void
