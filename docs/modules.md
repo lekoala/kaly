@@ -296,6 +296,9 @@ Declare your modules in `composer.json` — this is the recommended setup:
 If a module `src/` directory is not covered by a psr-4 entry, Kaly registers a small
 fallback autoloader for that module only (`Namespace\Some\Class` →
 `modules/Name/src/Some/Class.php`). It is a convenience, not a discovery mechanism.
+Production should map every module in `composer.json` so
+`--classmap-authoritative` covers its classes; otherwise the fallback still
+reads the filesystem on each lookup. See [Production](production.md#composer).
 
 ## Routing a module
 

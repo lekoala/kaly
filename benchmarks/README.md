@@ -5,7 +5,10 @@ including raw measurements and commands. The earlier preview and prototype
 results below retain their original scope and workloads.
 
 Run from the framework checkout with development dependencies installed.
-The scripts and this report are excluded from release archives.
+The scripts and this report are excluded from release archives. Unless noted,
+the scripts use the checkout's normal PSR-4 development autoloader; see
+[Production](../docs/production.md#composer) for the measured
+`--classmap-authoritative` difference.
 
 ## Compare registration policies
 

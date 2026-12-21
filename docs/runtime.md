@@ -52,17 +52,18 @@ compiled on their first use, controller reflection is kept per class. It dies wi
 process, and the code cannot change under a running process, so there is nothing to
 invalidate.
 
-With a shared opcache, a classic request pays a boot of a fraction of a
-millisecond; booting once removes it. Measured over HTTP by the Kaly
-performance lab (FrankenPHP, PHP 8.4, 1 CPU, a JSON endpoint without I/O,
-median round trip):
+With an authoritative Composer classmap and a shared opcache, a classic request
+pays a boot of a fraction of a millisecond; booting once removes it. The lab
+figures below used a normal PSR-4 autoloader, so production's classmap lowers
+the classic boot further. Measured over HTTP by the Kaly performance lab
+(FrankenPHP, PHP 8.4, 1 CPU, a JSON endpoint without I/O, median round trip):
 
 | | per request |
 | --- | ---: |
 | classic, shared opcache | ~0.73 ms |
 | worker | ~0.31 ms |
 
-See [Production](production.md) for the opcache setup. Boot does not grow with
+See [Production](production.md#composer) for the Composer and opcache setup. Boot does not grow with
 the number of routes: a url only compiles the routes of the module it reaches.
 It grows by about 15 µs per module.
 

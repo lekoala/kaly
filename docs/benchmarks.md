@@ -36,6 +36,11 @@ Windows 11, PHP 8.3, 2026-09-29.
 | synthetic, 100 controllers                              | 2.8 ms       | 6.8 ms   | 2.6 ms      | 0.022 ms       |
 | synthetic, 100 controllers, before hierarchical routing | 2.6 ms       | 21.5 ms  | 2.1 ms      | 0.07 ms        |
 
+These figures use the checkout's normal PSR-4 autoloader (no optimized class
+map). Production `--classmap-authoritative` removes per-class filesystem
+lookups and lowers classic boot further; see
+[Production](production.md#composer) for the measured difference.
+
 Before hierarchical routing, the boot scanned every controller of every module for
 route attributes. It now only depends on the modules and their `config.php`, never on
 the number of controllers. See [Runtime](runtime.md#no-cache-a-worker-instead) for why

@@ -6,9 +6,9 @@ nav_order: 20
 # Production
 
 A classic request (PHP-FPM, FrankenPHP without a worker: one boot per
-request) pays the boot of the application each time. With a shared opcache,
-that boot is a fraction of a millisecond: opcache keeps every file compiled
-and its classes linked across requests. Kaly itself has no cache to warm.
+request) pays the boot of the application each time. Kaly itself has no cache
+to warm: production preparation is Composer and PHP deployment configuration.
+Start with an authoritative Composer classmap and a shared opcache.
 Measured over HTTP by the Kaly performance lab (FrankenPHP, PHP 8.4, 1 CPU,
 JSON endpoints without I/O, sequential requests, median round trip), for a
 request loading Kaly's own ~140 classes and for a larger application loading
@@ -20,8 +20,10 @@ request loading Kaly's own ~140 classes and for a larger application loading
 | classic, shared opcache and preloading | ~0.69 ms | ~1.5 ms |
 | [worker](runtime.md#worker-mode) | ~0.31 ms | ~1.3 ms |
 
-The setting that matters first is a shared opcache sized for the application
-(below; the measure checks no file timestamps). Preloading then saves about
+The lab figures above use a normal Composer autoloader: the authoritative
+classmap below adds its own saving. A shared opcache then keeps every file
+compiled and its classes linked across requests; size it for the application
+(the measure checks no file timestamps). Preloading then saves about
 0.45 µs per class a request loads: little for Kaly alone, a third of the
 request for the larger application, which it brings close to a worker. A
 worker removes the boot. Without a shared opcache, as in the CLI or with
@@ -37,8 +39,29 @@ composer install --no-dev --classmap-authoritative
 
 `--no-dev` also drops the `files` autoload entries of development packages,
 which every request would otherwise include. `--classmap-authoritative` answers
-every class from the generated classmap without touching the filesystem: declare
-the modules under `autoload.psr-4` so their classes are part of it.
+every class from the generated classmap instead of probing the filesystem
+through PSR-4 rules. The saving grows with the number of classes a request
+loads, and a classic request pays it on every boot; a worker pays it only at
+startup.
+
+Measured with `benchmarks/boot.php` (Linux, PHP 8.4.26, warm OPcache file
+cache, `zend.assertions=-1`; FPM columns are medians of 50 processes, worker
+boot is the script's single startup measurement) for an application loading
+about 1,750 classes during boot:
+
+| Autoloader | boot | worker boot | first request |
+| --- | ---: | ---: | ---: |
+| PSR-4 (default) | 9.87 ms | 13.74 ms | 0.49 ms |
+| optimized classmap | 8.32 ms | 12.87 ms | 0.46 ms |
+| classmap-authoritative | 8.11 ms | 11.43 ms | 0.44 ms |
+
+For a ~50-class application the same measurement saves about 0.1 ms of boot
+(1.40 ms to 1.28 ms): the smaller the loaded graph, the smaller the gain.
+These are local baselines, not CI thresholds.
+
+Declare the modules under `autoload.psr-4` in the root `composer.json` so their
+classes are part of the classmap. Kaly's fallback module autoloader still works
+for an unmapped module, but that path uses the filesystem and loses the gain.
 
 ## Assertions
 
