@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Kaly\Router;
 
-use Closure;
 use Kaly\Ex;
 use Kaly\Http\Method;
 use Psr\Http\Server\MiddlewareInterface;
@@ -121,8 +120,8 @@ final class Routes
      * Or with a scoped builder for shared middlewares:
      * `$routes->prefix('/staff')->middleware(Staff::class)->group(function (Routes $routes): void {...});`
      *
-     * @param string|Closure(Routes): void $prefixOrCallback A route declaration callback, or a path prefix with $callback
-     * @param ?Closure(Routes): void $callback
+     * @param string|callable(Routes): void $prefixOrCallback A route declaration callback, or a path prefix with $callback
+     * @param (callable(Routes): void)|null $callback
      */
     public function group(string|callable $prefixOrCallback, ?callable $callback = null): void
     {

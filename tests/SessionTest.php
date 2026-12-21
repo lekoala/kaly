@@ -25,6 +25,9 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
+/**
+ * @phpstan-import-type SessionOptions from NativePhpSessionProvider
+ */
 class SessionTest extends TestCase
 {
     private string $savePath;
@@ -64,7 +67,7 @@ class SessionTest extends TestCase
     }
 
     /**
-     * @param array<string,mixed> $options
+     * @param SessionOptions $options
      */
     private function provider(array $options = []): NativePhpSessionProvider
     {

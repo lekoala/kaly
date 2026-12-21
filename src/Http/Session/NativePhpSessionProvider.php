@@ -26,6 +26,8 @@ use Psr\Http\Message\ServerRequestInterface;
  * strict mode, no cache limiter) travels in the start options of each
  * NativePhpSession, so building the DI graph can never break a boot that
  * follows earlier output.
+ *
+ * @phpstan-type SessionOptions array{name?:string,save_path?:string,lifetime?:int|numeric-string,path?:string,domain?:string,secure?:bool,httponly?:bool,samesite?:string,partitioned?:bool, ...}
  */
 final class NativePhpSessionProvider implements SessionProviderInterface
 {
@@ -36,7 +38,7 @@ final class NativePhpSessionProvider implements SessionProviderInterface
     private array $options;
 
     /**
-     * @param array<string,mixed> $options Passed to NativePhpSession: 'name',
+     * @param SessionOptions $options Passed to NativePhpSession: 'name',
      *  'save_path', cookie overrides (lifetime, path, domain, secure,
      *  httponly, samesite, partitioned).
      */
