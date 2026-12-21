@@ -19,6 +19,8 @@ use Twig\TwigFunction;
  * not on their concrete domain types, so View stays a peer of those domains.
  *
  * Installing it is a decision of {@see \Kaly\View\Adapter\TwigRenderer}.
+ *
+ * @internal Installed by TwigRenderer on the Twig environment
  */
 final class KalyExtension extends AbstractExtension
 {

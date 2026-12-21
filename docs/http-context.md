@@ -344,7 +344,7 @@ App
 ```
 
 `RoutingHandler` is not configurable: it is what guarantees that anything registered
-as routed already knows its route. `RequestDispatcher` is a plain
+as routed already knows its route. The internal `RequestDispatcher` is a plain
 `RequestHandlerInterface` that no longer routes, it only goes from a resolved route to
 a response. Because storing that route is cycle piloting rather than application
 behavior, tests exercise the dispatcher through the routing step or through the

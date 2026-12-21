@@ -15,6 +15,8 @@ use Latte\TemplateNotFoundException;
  *
  * Installed automatically by LatteRenderer::setPath(): plain template names
  * keep flowing to the engine loader untouched.
+ *
+ * @internal Installed by LatteRenderer around the engine loader
  */
 final class LatteNamespacedLoader implements Loader
 {

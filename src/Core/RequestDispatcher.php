@@ -29,6 +29,8 @@ use ReflectionNamedType;
  * It no longer routes: the route and the locale are established by the
  * RoutingHandler and read from the context. It only goes from a resolved route
  * to a PSR-7 response.
+ *
+ * @internal Assembled by App as the terminal pipeline handler
  */
 final class RequestDispatcher implements RequestHandlerInterface
 {

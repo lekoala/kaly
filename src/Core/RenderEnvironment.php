@@ -23,6 +23,8 @@ use Kaly\Router\UrlView;
  * It holds references, not deep copies: CSRF and CSP stay lazy and AuthView
  * observes the request authentication. An environment is built per render and
  * is never stored on a shared engine.
+ *
+ * @internal Composed by ViewResponder from the reserved render capabilities
  */
 final readonly class RenderEnvironment
 {

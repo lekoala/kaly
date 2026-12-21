@@ -26,6 +26,8 @@ use Psr\Http\Server\RequestHandlerInterface;
  * rebound on every step and the middlewares that really entered are marked.
  * The response is not mirrored during the unwind, a middleware already owns
  * the one returned by its own handler.
+ *
+ * @internal Executes one ordered middleware band; applications configure Registry
  */
 final class Runner implements RequestHandlerInterface
 {
