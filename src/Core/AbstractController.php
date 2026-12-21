@@ -10,13 +10,19 @@ use Psr\Http\Message\ServerRequestInterface;
 /**
  * Convenience base class for controllers.
  *
+ * This is the controller inheritance API: subclasses may use the protected
+ * request, ctx() and redirectToRoute() helpers and add their own constructor
+ * dependencies.
+ *
  * Controllers are instantiated per request by the injector: any extra
- * constructor dependency is autowired from the container.
+ * constructor dependency is autowired from the container. The request is
+ * readonly so a subclass cannot replace it and desynchronize ctx() from the
+ * request cycle.
  */
 abstract class AbstractController
 {
     public function __construct(
-        protected ServerRequestInterface $request,
+        protected readonly ServerRequestInterface $request,
     ) {}
 
     /**

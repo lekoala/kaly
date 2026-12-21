@@ -33,6 +33,11 @@
   replacing `getUrl()` and `getAllowedMethods()`. `RedirectException` accepts
   `string|UriInterface`, and the leaf framework HTTP exceptions are final; see
   the [upgrade guide](UPGRADE.md).
+- **Breaking:** seal `Kaly\Ex` to its direct framework subclasses
+  (`HttpException`, `RouteGenerationException`, `ArgsInputException`), make
+  `RouteGenerationException` final, and make `AbstractController::$request`
+  readonly. `NotFoundException` and `ForbiddenException` remain open semantic
+  bases for application 404/403 exceptions; see the [upgrade guide](UPGRADE.md).
 - Mark framework pipeline plumbing as `@internal`: `RequestDispatcher`,
   `RenderEnvironment`, `Runner`, `Psr17Discovery`, `LatteNamespacedLoader` and
   `Twig\KalyExtension` leave the stable public API surface without runtime

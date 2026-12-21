@@ -345,6 +345,18 @@ final class ConflictException extends HttpException
 }
 ```
 
+For a domain-specific 404 or 403, extend the semantic base instead: the
+subclass inherits the status, the empty body and catches on the family while
+carrying an identifiable domain meaning.
+
+```php
+use Kaly\Http\Exception\ForbiddenException;
+use Kaly\Http\Exception\NotFoundException;
+
+final class ArticleNotFound extends NotFoundException {}
+final class AccountSuspended extends ForbiddenException {}
+```
+
 The decorator handles one mapping and delegates everything else:
 
 ```php

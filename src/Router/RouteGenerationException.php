@@ -16,7 +16,7 @@ use Throwable;
  * asked for a url that does not exist. Because it extends `Ex`, one
  * `catch (Ex)` covers both a broken config and a broken url.
  */
-class RouteGenerationException extends Ex
+final class RouteGenerationException extends Ex
 {
     public function __construct(string $message, ?Throwable $previous = null)
     {
