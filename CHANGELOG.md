@@ -24,7 +24,8 @@
 - Mark framework pipeline plumbing as `@internal`: `RequestDispatcher`,
   `RenderEnvironment`, `Runner`, `Psr17Discovery`, `LatteNamespacedLoader` and
   `Twig\KalyExtension` leave the stable public API surface without runtime
-  behavior changes.
+  behavior changes. The default `DebugPage` implementation is also `@internal`;
+  applications replace it through `DebugPageInterface`.
 - Add `Router::describe()` for a serializable inspection snapshot of module
   mounts, namespaces, module middlewares, effective resolver order, explicit
   route tables and claims — each localized claim filtered to the routes actually
