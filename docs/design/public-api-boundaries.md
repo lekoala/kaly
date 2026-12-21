@@ -113,6 +113,21 @@ resources, and explicit methods for operations (`session()`, `url()`, `urlFor()`
 availability probes and mutations). See [Http context](http-context.md) and the
 [property-oriented APIs note](property-oriented-apis.md).
 
+### Inheritance boundaries
+
+The public non-final classes are deliberate:
+
+- `AbstractController` and `HttpException` are abstract application extension
+  bases;
+- `NotFoundException` and `ForbiddenException` are concrete semantic bases for
+  domain-specific 404 and 403 exceptions, preserving the status, empty body and
+  family catches;
+- `HttpContext` and `Kaly\Ex` are sealed to their framework specializations.
+
+Every other stable public class is final. `AbstractController` exposes its
+protected request as readonly so a subclass cannot replace it and desynchronize
+`ctx()` from the request cycle.
+
 ### Paths and filesystem effects
 
 `Paths` builds paths; `Fs` performs filesystem effects. `Paths::base()` is the

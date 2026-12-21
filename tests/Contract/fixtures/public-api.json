@@ -211,7 +211,7 @@
             "abstract"
         ],
         "properties": {
-            "request": "protected Psr\\Http\\Message\\ServerRequestInterface $request"
+            "request": "protected readonly Psr\\Http\\Message\\ServerRequestInterface $request"
         },
         "methods": {
             "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request)",
@@ -1663,6 +1663,9 @@
     },
     "Kaly\\Router\\RouteGenerationException": {
         "kind": "class",
+        "modifiers": [
+            "final"
+        ],
         "extends": "Kaly\\Ex",
         "implements": [
             "Stringable",

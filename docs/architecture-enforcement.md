@@ -36,11 +36,14 @@ The library only declares contracts where the boundary already exists in the des
 | Boundary | Contract | Reason |
 |---|---|---|
 | `HttpContext` / `HttpCycle` | `#[Sealed(HttpCycle::class)]` | `HttpContext` is the application-facing request state. `HttpCycle` is the only framework specialization allowed to pilot it. Application specialization is not an extension point. |
+| `Kaly\Ex` | `#[Sealed(HttpException::class, RouteGenerationException::class, ArgsInputException::class)]` | `Ex` is the framework error marker. Applications extend `RuntimeException`, `DomainException` or `HttpException` instead of deriving from the marker directly. |
 | `Registry::lock()` | `#[RestrictedTo(App::class)]` | locking the middleware registry is part of application boot, not a middleware or runner operation |
 | `HttpCycle::commit()` / `closeSession()` | `#[RestrictedTo(Kernel::class)]` | response commit and session release are owned by the kernel lifecycle |
 | `Kaly\Test\*` | `#[TestOnly]` | the test client, test response, memory session provider, predefined handler and recording task dispatcher are test tooling, not production runtime services |
 
 `ModuleConfig` remains the application-facing module configuration contract while concrete `Module` is internal loading machinery. `RouterInterface` remains the consumption surface and `ResolverInterface` remains intentionally open: neither is closed by a contract, because applications are supposed to implement custom resolvers.
+
+`NotFoundException` and `ForbiddenException` remain open semantic bases: an application-specific 404 or 403 extends them to inherit the status, the empty body and catches on the family. Extending `HttpException` directly remains the path for another status or a custom response body.
 
 ## Why these are not duplicates of Guard
 
@@ -54,7 +57,7 @@ This is also why `Kaly\Test` is explicitly categorized as test-support in Kaly's
 
 A consumer that exposes Kaly's vendor sources to Mago must apply the same explicit boundary, for example by classifying `vendor/lekoala/kaly/src/Test/` as test-support. Without that classification, references inside the shipped test toolkit are intentionally treated like any other foreign caller; `TestOnly` never guesses test support from a class name or attribute.
 
-`Sealed` is used rather than native `@inheritors` because the intended guarantee is stricter than “no unauthorized concrete class eventually appears”. There is exactly one direct framework specialization. Unauthorized intermediate branches are not part of the design either. Where a looser inheritance permission is enough, native `@inheritors` remains the simpler choice.
+`Sealed` is used rather than native `@inheritors` because the intended guarantee is stricter than "no unauthorized concrete class eventually appears". Each sealed boundary names its allowed direct framework specializations; unauthorized intermediate branches are not part of the design either. Where a looser inheritance permission is enough, native `@inheritors` remains the simpler choice.
 
 ## Activation and validation loop
 

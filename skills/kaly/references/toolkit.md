@@ -125,7 +125,9 @@ calendar operations beyond the primitive.
 - Client failures are `Kaly\Http\Exception\*`: `NotFoundException`,
   `ForbiddenException`, `UnauthorizedException`, `TooManyRequestsException`
   (with `Retry-After`), `RedirectException`. Throw them rather than building
-  error responses by hand.
+  error responses by hand. Extend `NotFoundException` or `ForbiddenException`
+  for a domain-specific 404/403; extend `HttpException` directly for another
+  status or body.
 - Downloads go through `Kaly\Http\FileResponseFactory`.
 - Rate limiting is not bundled: follow the rate limiting recipe.
 

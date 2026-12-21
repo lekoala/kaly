@@ -4,10 +4,21 @@ declare(strict_types=1);
 
 namespace Kaly\Tests\Contract;
 
+use Kaly\Core\AbstractController;
+use Kaly\Core\HttpContext;
+use Kaly\Core\HttpCycle;
+use Kaly\Ex;
+use Kaly\Http\Exception\ForbiddenException;
+use Kaly\Http\Exception\HttpException;
+use Kaly\Http\Exception\NotFoundException;
+use Kaly\Mago\Attribute\Sealed;
+use Kaly\Router\RouteGenerationException;
+use Kaly\Util\ArgsInputException;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionParameter;
+use ReflectionProperty;
 
 /**
  * The committed snapshot is the shape of the promised public API. A diff here
@@ -25,6 +36,26 @@ class PublicApiTest extends TestCase
      */
     private const FLUENT_DECLARATION_COLLISIONS = [
         \Kaly\Router\RouteDefinition::class => ['defaults', 'name', 'priority'],
+    ];
+
+    /**
+     * Stable public classes that are intentionally not final, by inheritance role.
+     *
+     * @var array<string, list<class-string>>
+     */
+    private const INHERITANCE_SURFACE = [
+        'application abstract extension' => [
+            AbstractController::class,
+            HttpException::class,
+        ],
+        'application concrete specialization' => [
+            ForbiddenException::class,
+            NotFoundException::class,
+        ],
+        'controlled framework inheritance' => [
+            Ex::class,
+            HttpContext::class,
+        ],
     ];
 
     public function testOnlyDeclarationBuildersSharePropertyAndMethodNames(): void
@@ -89,6 +120,55 @@ class PublicApiTest extends TestCase
                 }
             }
         }
+    }
+
+    public function testPublicInheritanceSurfaceIsExplicit(): void
+    {
+        $symbols = PublicApiSnapshot::collect(dirname(__DIR__, 2) . '/src');
+        $nonFinal = [];
+        foreach ($symbols as $name => $description) {
+            if (($description['kind'] ?? null) !== 'class') {
+                continue;
+            }
+            $modifiers = $description['modifiers'] ?? [];
+            if (!is_array($modifiers) || in_array('final', $modifiers, true)) {
+                continue;
+            }
+            $nonFinal[] = $name;
+        }
+        $expected = array_merge(...array_values(self::INHERITANCE_SURFACE));
+        sort($expected);
+        sort($nonFinal);
+        $this->assertSame($expected, $nonFinal);
+
+        $this->assertSealed(HttpContext::class, [HttpCycle::class]);
+        $this->assertSealed(Ex::class, [
+            HttpException::class,
+            RouteGenerationException::class,
+            ArgsInputException::class,
+        ]);
+        foreach ([AbstractController::class, HttpException::class, NotFoundException::class, ForbiddenException::class] as $open) {
+            $this->assertSame(
+                [],
+                new ReflectionClass($open)->getAttributes(Sealed::class),
+                "{$open} is an application extension base and must stay open",
+            );
+        }
+        $this->assertTrue(new ReflectionProperty(AbstractController::class, 'request')->isReadOnly());
+    }
+
+    /**
+     * @param class-string $class
+     * @param list<class-string> $expected
+     */
+    private function assertSealed(string $class, array $expected): void
+    {
+        $attributes = new ReflectionClass($class)->getAttributes(Sealed::class);
+        $this->assertCount(1, $attributes, "{$class} must declare one Sealed contract");
+        $actual = $attributes[0]->newInstance()->classes;
+        sort($expected);
+        sort($actual);
+        $this->assertSame($expected, $actual, "{$class} Sealed contract must match its framework specializations");
     }
 
     public function testTheCommittedSnapshotMatchesTheSource(): void

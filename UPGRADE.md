@@ -124,6 +124,19 @@ calling:
 - `Dates::compareDate(left:, right:)` replaces `a:` and `b:`.
 - `ErrorHandler::generateError(exception:)` replaces `ex:`.
 
+### Inheritance boundaries
+
+`Kaly\Ex` is sealed to its direct framework subclasses: `HttpException`,
+`RouteGenerationException` and `ArgsInputException`. Application non-HTTP
+errors extend `RuntimeException` or `DomainException`; custom HTTP failures
+extend `HttpException`, `NotFoundException` or `ForbiddenException`.
+`NotFoundException` and `ForbiddenException` remain open semantic bases for
+application-specific 404 and 403 exceptions.
+
+`RouteGenerationException` is final. `AbstractController::$request` is protected
+readonly: subclasses read it and pass the request to `parent::__construct()`,
+but cannot replace it.
+
 ### HTTP exception payloads
 
 `RedirectException::$url` and `MethodNotAllowedException::$allowedMethods` are
