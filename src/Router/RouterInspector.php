@@ -12,13 +12,8 @@ namespace Kaly\Router;
  *
  * @internal Router plumbing, not an application extension point
  *
- * @phpstan-type DescribedRoute array{path:string,locale:?string,methods:list<string>,name:?string,controller:class-string,action:string,priority:int,middlewares:list<class-string>}
- * @phpstan-type DescribedTableResolver array{type:'table',class:string,routes:list<DescribedRoute>}
- * @phpstan-type DescribedPassiveResolver array{type:'convention'|'custom',class:string}
- * @phpstan-type DescribedResolver DescribedTableResolver|DescribedPassiveResolver
- * @phpstan-type DescribedModule array{namespace:string,mount:array<string,string>,localized:bool,middlewares:list<class-string>,resolvers:list<DescribedResolver>}
- * @phpstan-type DescribedClaim array{module:string,prefix:string,locale:?string,routes:list<DescribedRoute>}
- * @phpstan-type RouterDescriptionData array{defaultModule:?string,locales:list<string>,localePrefixes:bool,trailingSlash:string,modules:array<string,DescribedModule>,claims:list<DescribedClaim>}
+ * @phpstan-import-type DescribedResolver from Router
+ * @phpstan-import-type RouterDescriptionData from Router
  */
 final class RouterInspector
 {

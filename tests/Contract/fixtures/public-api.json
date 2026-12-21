@@ -244,7 +244,7 @@
             "__construct": "public function __construct(string $dir, bool $loadEnv = true)",
             "addAssetSource": "public function addAssetSource(string $namespace, string $dir): Kaly\\Core\\App",
             "boot": "public function boot(): Kaly\\Core\\App",
-            "configure": "public function configure(Closure $configure): Kaly\\Core\\App",
+            "configure": "public function configure(Closure $configure): Kaly\\Core\\App // @param Closure(Definitions): void $configure",
             "container": "public function container(): Kaly\\Di\\Container",
             "create": "public static function create(string $dir, bool $loadEnv = true): Kaly\\Core\\App",
             "debug": "public function debug(bool $debug = true): Kaly\\Core\\App",
@@ -256,9 +256,9 @@
             "isBooted": "public function isBooted(): bool",
             "isDebug": "public function isDebug(): bool",
             "locales": "public function locales(array $locales): Kaly\\Core\\App // @param list<string> $locales",
-            "onBoot": "public function onBoot(Closure $hook): Kaly\\Core\\App",
-            "onError": "public function onError(Closure $hook): Kaly\\Core\\App",
-            "onTerminate": "public function onTerminate(Closure $hook): Kaly\\Core\\App",
+            "onBoot": "public function onBoot(Closure $hook): Kaly\\Core\\App // @param Closure(App): void $hook",
+            "onError": "public function onError(Closure $hook): Kaly\\Core\\App // @param Closure(Throwable, HttpContext): void $hook",
+            "onTerminate": "public function onTerminate(Closure $hook): Kaly\\Core\\App // @param Closure(HttpContext): void $hook",
             "profiling": "public function profiling(bool $enabled = true, bool $serverTiming = false): Kaly\\Core\\App",
             "routing": "public function routing(Kaly\\Router\\TrailingSlash $trailingSlash = Kaly\\Router\\TrailingSlash::Preserve, bool $localePrefixes = false): Kaly\\Core\\App",
             "run": "public function run(?Psr\\Http\\Message\\ServerRequestInterface $request = null): void",
@@ -273,7 +273,7 @@
         "methods": {
             "configureDefaults": "public static function configureDefaults(?bool $debug = null): void",
             "generateError": "public static function generateError(Throwable $ex, ?Psr\\Log\\LoggerInterface $logger = null): string",
-            "handle": "public static function handle(Closure $closure): void",
+            "handle": "public static function handle(Closure $closure): void // @param Closure(): void $closure",
             "isDebug": "public static function isDebug(): bool",
             "restoreDefaults": "public static function restoreDefaults(): void",
             "setServerErrorCode": "public static function setServerErrorCode(int $code = 500): void"
@@ -384,9 +384,9 @@
         "methods": {
             "clear": "public function clear(?Kaly\\Core\\Middleware\\Band $band = null): Kaly\\Core\\Middleware\\Registry",
             "has": "public function has(string $middlewareClass, ?Kaly\\Core\\Middleware\\Band $band = null): bool // @param class-string $middlewareClass",
-            "incoming": "public function incoming(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Registry // @param class-string|MiddlewareInterface $middleware",
-            "outgoing": "public function outgoing(Kaly\\Core\\Middleware\\OutgoingInterface|Closure|string $middleware, int $priority = 0, ?Closure $when = null, bool $always = false): Kaly\\Core\\Middleware\\Registry",
-            "routed": "public function routed(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Registry // @param class-string|MiddlewareInterface $middleware"
+            "incoming": "public function incoming(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Registry // @param class-string|MiddlewareInterface $middleware; @param Closure(\\Kaly\\Core\\HttpContext, ?\\Psr\\Container\\ContainerInterface): bool|null $when",
+            "outgoing": "public function outgoing(Kaly\\Core\\Middleware\\OutgoingInterface|Closure|string $middleware, int $priority = 0, ?Closure $when = null, bool $always = false): Kaly\\Core\\Middleware\\Registry // @param class-string|OutgoingInterface|Closure(\\Psr\\Http\\Message\\ResponseInterface, \\Kaly\\Core\\HttpContext): \\Psr\\Http\\Message\\ResponseInterface $middleware; @param Closure(\\Psr\\Http\\Message\\ResponseInterface, \\Kaly\\Core\\HttpContext, ?\\Psr\\Container\\ContainerInterface): bool|null $when",
+            "routed": "public function routed(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Registry // @param class-string|MiddlewareInterface $middleware; @param Closure(\\Kaly\\Core\\HttpContext, ?\\Psr\\Container\\ContainerInterface): bool|null $when"
         }
     },
     "Kaly\\Core\\Middleware\\RequestIdHeader": {
@@ -423,7 +423,7 @@
         "kind": "interface",
         "extends": [],
         "methods": {
-            "claim": "abstract public function claim(array|string $prefix, Closure $routes): Kaly\\Core\\ModuleConfig // @param string|array<string,string> $prefix",
+            "claim": "abstract public function claim(array|string $prefix, Closure $routes): Kaly\\Core\\ModuleConfig // @param string|array<string,string> $prefix; @param Closure(Routes): void $routes",
             "localized": "abstract public function localized(bool $localized = true): Kaly\\Core\\ModuleConfig",
             "middleware": "abstract public function middleware(string ...$middlewares): Kaly\\Core\\ModuleConfig",
             "mount": "abstract public function mount(array|string $segment): Kaly\\Core\\ModuleConfig // @param string|array<string,string> $segment",
@@ -431,8 +431,8 @@
             "paths": "abstract public function paths(): Kaly\\Core\\Paths",
             "priority": "abstract public function priority(int $priority): Kaly\\Core\\ModuleConfig",
             "resolver": "abstract public function resolver(Kaly\\Router\\ResolverInterface|string $resolver, int $priority = 0): Kaly\\Core\\ModuleConfig // @param ResolverInterface|class-string<ResolverInterface> $resolver",
-            "routes": "abstract public function routes(Closure $routes): Kaly\\Core\\ModuleConfig",
-            "whenAllLoaded": "abstract public function whenAllLoaded(Closure $callback): Kaly\\Core\\ModuleConfig",
+            "routes": "abstract public function routes(Closure $routes): Kaly\\Core\\ModuleConfig // @param Closure(Routes): void $routes",
+            "whenAllLoaded": "abstract public function whenAllLoaded(Closure $callback): Kaly\\Core\\ModuleConfig // @param Closure(Definitions): void $callback",
             "withoutConventionRouting": "abstract public function withoutConventionRouting(): Kaly\\Core\\ModuleConfig"
         }
     },
@@ -674,6 +674,11 @@
         "implements": [
             "JsonSerializable"
         ],
+        "phpdoc": {
+            "typeAliases": {
+                "CookieParams": "array{lifetime?:int,path?:string,domain?:string,secure?:bool,httponly?:bool,samesite?:string,partitioned?:bool}"
+            }
+        },
         "methods": {
             "__construct": "public function __construct(Psr\\Http\\Message\\ServerRequestInterface $request, Kaly\\Http\\Cookie\\CookiePolicy $policy, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock)",
             "addToResponse": "public function addToResponse(Psr\\Http\\Message\\ResponseInterface $response): Psr\\Http\\Message\\ResponseInterface",
@@ -681,15 +686,15 @@
             "clear": "public function clear(): void",
             "get": "public function get(string $key, ?string $default = null): ?string",
             "getChanges": "public function getChanges(): array // @return array<string,array{0:?string,1:?string}>",
-            "getParams": "public function getParams(string $k): ?array",
+            "getParams": "public function getParams(string $k): ?array // @return CookieParams|null",
             "has": "public function has(string $key): bool",
             "hasChanged": "public function hasChanged(): bool",
             "isEmpty": "public function isEmpty(): bool",
             "jsonSerialize": "public function jsonSerialize(): object",
             "remove": "public function remove(string $key): void",
             "set": "public function set(string $key, mixed $value): void",
-            "setParams": "public function setParams(string $k, array $params = []): void",
-            "setWithParams": "public function setWithParams(string $k, string $v, array $params = []): void"
+            "setParams": "public function setParams(string $k, array $params = []): void // @param CookieParams $params",
+            "setWithParams": "public function setWithParams(string $k, string $v, array $params = []): void // @param CookieParams $params"
         }
     },
     "Kaly\\Http\\Cookie\\SetCookieHeader": {
@@ -745,7 +750,7 @@
             "headerName": "virtual; hooks: get"
         },
         "methods": {
-            "__construct": "public function __construct(Kaly\\Http\\Csrf\\Csrf $csrf, Kaly\\Http\\Session\\SessionInterface|Closure $session)",
+            "__construct": "public function __construct(Kaly\\Http\\Csrf\\Csrf $csrf, Kaly\\Http\\Session\\SessionInterface|Closure $session) // @param SessionInterface|(\\Closure(): SessionInterface) $session",
             "token": "public function token(): string"
         }
     },
@@ -1385,6 +1390,11 @@
             "Kaly\\Http\\Session\\CookieSessionInterface",
             "Kaly\\Http\\Session\\SessionInterface"
         ],
+        "phpdoc": {
+            "typeAliases": {
+                "SessionOptions": "array{name?:string,save_path?:string,lifetime?:int|numeric-string,path?:string,domain?:string,secure?:bool,httponly?:bool,samesite?:string,partitioned?:bool}"
+            }
+        },
         "methods": {
             "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null) // @param array<string,mixed> $options",
             "all": "public function all(): array",
@@ -1721,6 +1731,17 @@
         "implements": [
             "Kaly\\Router\\RouterInterface"
         ],
+        "phpdoc": {
+            "typeAliases": {
+                "DescribedClaim": "array{module:string,prefix:string,locale:?string,routes:list<DescribedRoute>}",
+                "DescribedModule": "array{namespace:string,mount:array<string,string>,localized:bool,middlewares:list<class-string>,resolvers:list<DescribedResolver>}",
+                "DescribedPassiveResolver": "array{type:'convention'|'custom',class:string}",
+                "DescribedResolver": "DescribedTableResolver|DescribedPassiveResolver",
+                "DescribedRoute": "array{path:string,locale:?string,methods:list<string>,name:?string,controller:class-string,action:string,priority:int,middlewares:list<class-string>}",
+                "DescribedTableResolver": "array{type:'table',class:string,routes:list<DescribedRoute>}",
+                "RouterDescriptionData": "array{defaultModule:?string,locales:list<string>,localePrefixes:bool,trailingSlash:string,modules:array<string,DescribedModule>,claims:list<DescribedClaim>}"
+            }
+        },
         "properties": {
             "defaultModule": "public private(set) ?string $defaultModule = null",
             "locales": "public readonly array $locales // @var list<string>",
@@ -1728,7 +1749,7 @@
         },
         "methods": {
             "compile": "public function compile(): void",
-            "describe": "public function describe(): array",
+            "describe": "public function describe(): array // @return RouterDescriptionData",
             "match": "public function match(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Router\\Route",
             "url": "public function url(string $name, array $params = [], ?string $locale = null): string",
             "urlFor": "public function urlFor(array|string $handler, array $params = [], ?string $locale = null): string"
@@ -1759,7 +1780,7 @@
             "addDefinition": "public function addDefinition(Kaly\\Router\\RouteDefinition $definition): void",
             "delete": "public function delete(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition // @param string|array<string,string> $path; @param string|array<mixed> $handler",
             "get": "public function get(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition // @param string|array<string,string> $path; @param string|array<mixed> $handler",
-            "group": "public function group(callable|string $prefixOrCallback, ?callable $callback = null): void",
+            "group": "public function group(callable|string $prefixOrCallback, ?callable $callback = null): void // @param string|Closure(Routes): void $prefixOrCallback; @param ?Closure(Routes): void $callback",
             "map": "public function map(array $methods, array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition // @param string|array<string,string> $path; @param string|array<mixed> $handler",
             "mergeMiddlewares": "public static function mergeMiddlewares(array ...$lists): array // @return list<class-string>",
             "middleware": "public function middleware(string ...$middlewares): Kaly\\Router\\Routes",
@@ -2250,7 +2271,7 @@
             "Kaly\\View\\TemplatePathRegistryInterface"
         ],
         "methods": {
-            "__construct": "public function __construct(Kaly\\Tpl\\ViewEngine $engine, ?Closure $formatterFor = null)",
+            "__construct": "public function __construct(Kaly\\Tpl\\ViewEngine $engine, ?Closure $formatterFor = null) // @param ?Closure(string): ?ValueFormatter $formatterFor",
             "has": "public function has(string $template): bool",
             "render": "public function render(string $template, array $data = [], array $shared = []): string // @param array<string,mixed> $data; @param array<string,mixed> $shared",
             "setPath": "public function setPath(string $namespace, string $path): void"

@@ -78,11 +78,14 @@ final class PublicApiSnapshot
         foreach ($symbols as $owner => $description) {
             // Ancestry through an internal base is allowed: the public class
             // keeps its own contract and can be used without naming the base.
-            // What must not leak is a type in a member signature.
+            // What must not leak is a type in a member signature or type alias.
+            $phpdoc = $description['phpdoc'] ?? [];
+            $typeAliases = is_array($phpdoc) ? $phpdoc['typeAliases'] ?? [] : [];
             $shape = self::flatten([
                 'methods' => $description['methods'] ?? [],
                 'properties' => $description['properties'] ?? [],
                 'constants' => $description['constants'] ?? [],
+                'typeAliases' => $typeAliases,
             ]);
             foreach ($excluded as $symbol) {
                 $pattern = '/(?<![A-Za-z0-9_\\\\])' . preg_quote($symbol, '/') . '(?![A-Za-z0-9_])/';
@@ -199,6 +202,7 @@ final class PublicApiSnapshot
             $description['phpdoc'] = $phpdoc;
         }
         $templates = PublicApiDoc::templateNames($phpdoc['templates'] ?? []);
+        $typeAliases = array_keys($phpdoc['typeAliases'] ?? []);
 
         if ($class instanceof ReflectionEnum) {
             if ($class->isBacked()) {
@@ -217,12 +221,12 @@ final class PublicApiSnapshot
             }
         }
 
-        $constants = self::constants($class, $templates);
+        $constants = self::constants($class, $templates, $typeAliases);
         if ($constants !== []) {
             $description['constants'] = $constants;
         }
 
-        $properties = self::properties($class, $templates);
+        $properties = self::properties($class, $templates, $typeAliases);
         if ($properties !== []) {
             $description['properties'] = $properties;
         }
@@ -234,7 +238,7 @@ final class PublicApiSnapshot
             $description['propertyImplementation'] = $propertyImplementation;
         }
 
-        $methods = self::methods($class, $templates);
+        $methods = self::methods($class, $templates, $typeAliases);
         if ($methods !== []) {
             $description['methods'] = $methods;
         }
@@ -262,9 +266,10 @@ final class PublicApiSnapshot
     /**
      * @param ReflectionClass<object> $class
      * @param list<string> $templates
+     * @param list<string> $typeAliases
      * @return array<string, string>
      */
-    private static function constants(ReflectionClass $class, array $templates): array
+    private static function constants(ReflectionClass $class, array $templates, array $typeAliases): array
     {
         $constants = [];
         foreach ($class->getReflectionConstants() as $constant) {
@@ -274,7 +279,7 @@ final class PublicApiSnapshot
             if (!self::isRecorded($class, $constant)) {
                 continue;
             }
-            $constants[$constant->getName()] = self::constantSignature($constant, $templates);
+            $constants[$constant->getName()] = self::constantSignature($constant, $templates, $typeAliases);
         }
         ksort($constants);
         return $constants;
@@ -283,9 +288,10 @@ final class PublicApiSnapshot
     /**
      * @param ReflectionClass<object> $class
      * @param list<string> $templates
+     * @param list<string> $typeAliases
      * @return array<string, string>
      */
-    private static function properties(ReflectionClass $class, array $templates): array
+    private static function properties(ReflectionClass $class, array $templates, array $typeAliases): array
     {
         $properties = [];
         foreach ($class->getProperties() as $property) {
@@ -299,7 +305,7 @@ final class PublicApiSnapshot
             if (!self::isRecorded($class, $property)) {
                 continue;
             }
-            $properties[$property->getName()] = self::propertySignature($property, $templates);
+            $properties[$property->getName()] = self::propertySignature($property, $templates, $typeAliases);
         }
         ksort($properties);
         return $properties;
@@ -308,9 +314,10 @@ final class PublicApiSnapshot
     /**
      * @param ReflectionClass<object> $class
      * @param list<string> $templates
+     * @param list<string> $typeAliases
      * @return array<string, string>
      */
-    private static function methods(ReflectionClass $class, array $templates): array
+    private static function methods(ReflectionClass $class, array $templates, array $typeAliases): array
     {
         $methods = [];
         foreach ($class->getMethods() as $method) {
@@ -324,7 +331,7 @@ final class PublicApiSnapshot
             if (!self::isRecorded($class, $method)) {
                 continue;
             }
-            $methods[$method->getName()] = self::methodSignature($method, $templates);
+            $methods[$method->getName()] = self::methodSignature($method, $templates, $typeAliases);
         }
         ksort($methods);
         return $methods;
@@ -393,8 +400,9 @@ final class PublicApiSnapshot
 
     /**
      * @param list<string> $templates
+     * @param list<string> $typeAliases
      */
-    private static function constantSignature(ReflectionClassConstant $constant, array $templates): string
+    private static function constantSignature(ReflectionClassConstant $constant, array $templates, array $typeAliases): string
     {
         $parts = [];
         if ($constant->isFinal()) {
@@ -411,14 +419,15 @@ final class PublicApiSnapshot
             . $constant->getName()
             . ' = '
             . self::value($constant->getValue())
-            . PublicApiDoc::varContract($constant->getDocComment(), $templates)
+            . PublicApiDoc::varContract($constant->getDocComment(), $templates, $typeAliases)
         );
     }
 
     /**
      * @param list<string> $templates
+     * @param list<string> $typeAliases
      */
-    private static function propertySignature(ReflectionProperty $property, array $templates): string
+    private static function propertySignature(ReflectionProperty $property, array $templates, array $typeAliases): string
     {
         $parts = [self::visibility($property)];
         if ($property->isStatic()) {
@@ -444,13 +453,14 @@ final class PublicApiSnapshot
         if ($property->isVirtual() && !$property->hasHook(\PropertyHookType::Set)) {
             $signature .= ' { get; }';
         }
-        return $signature . PublicApiDoc::varContract($property->getDocComment(), $templates);
+        return $signature . PublicApiDoc::varContract($property->getDocComment(), $templates, $typeAliases);
     }
 
     /**
      * @param list<string> $templates
+     * @param list<string> $typeAliases
      */
-    private static function methodSignature(ReflectionMethod $method, array $templates): string
+    private static function methodSignature(ReflectionMethod $method, array $templates, array $typeAliases): string
     {
         $parts = [];
         if ($method->isAbstract()) {
@@ -479,7 +489,7 @@ final class PublicApiSnapshot
         if ($return !== null) {
             $signature .= ': ' . self::type($return, $method->getDeclaringClass());
         }
-        $phpdoc = PublicApiDoc::methodContract($method->getDocComment(), $templates);
+        $phpdoc = PublicApiDoc::methodContract($method->getDocComment(), $templates, $typeAliases);
         if ($phpdoc !== '') {
             $signature .= ' // ' . $phpdoc;
         }
