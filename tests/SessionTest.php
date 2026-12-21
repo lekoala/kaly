@@ -136,7 +136,7 @@ class SessionTest extends TestCase
         $session->close();
 
         $restored = new NativePhpSession();
-        $restored->setId($id);
+        $restored->setId(id: $id);
         $this->assertSame([], $restored->all());
         $this->assertSame($id, $restored->getId());
         $restored->destroy();
@@ -156,7 +156,7 @@ class SessionTest extends TestCase
         $this->assertFileDoesNotExist($this->savePath . '/sess_' . $id);
 
         $restored = new NativePhpSession(['save_path' => $customPath]);
-        $restored->setId($id);
+        $restored->setId(id: $id);
         $this->assertSame('AUDIT-USER-A', $restored->get('user'));
         $restored->destroy();
     }
@@ -364,7 +364,7 @@ class SessionTest extends TestCase
         $second = new NativePhpSession();
         $id = $first->getId();
         assert($id !== null);
-        $second->setId($id);
+        $second->setId(id: $id);
         $this->expectException(Ex::class);
         $this->expectExceptionMessage('already started by PHP');
         $second->get('_auth');
@@ -412,7 +412,7 @@ class SessionTest extends TestCase
         $this->assertFileDoesNotExist($this->savePath . '/sess_' . $id);
         $replayed = new NativePhpSession();
         assert($id !== null);
-        $replayed->setId($id);
+        $replayed->setId(id: $id);
         $this->assertNull($replayed->get('_auth'));
         $replayed->destroy();
     }

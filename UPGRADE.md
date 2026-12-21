@@ -112,6 +112,18 @@ The public API snapshot records property hooks separately as implementation
 detail under `propertyImplementation`; see the
 [property-oriented APIs note](docs/design/property-oriented-apis.md).
 
+### Named argument parameter names
+
+Parameter names are part of the callable contract. Rename named arguments when
+calling:
+
+- `Cookies::setWithParams(key:, value:, params:)`, `Cookies::getParams(key:)`
+  and `Cookies::setParams(key:, params:)` replace `k:` and `v:`.
+- `ArraySession::setId(id:)` and `NativePhpSession::setId(id:)` match
+  `CookieSessionInterface`.
+- `Dates::compareDate(left:, right:)` replaces `a:` and `b:`.
+- `ErrorHandler::generateError(exception:)` replaces `ex:`.
+
 ### HTTP exception payloads
 
 `RedirectException::$url` and `MethodNotAllowedException::$allowedMethods` are

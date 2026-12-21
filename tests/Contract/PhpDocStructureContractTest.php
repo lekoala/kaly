@@ -85,13 +85,13 @@ class PhpDocStructureContractTest extends TestCase
         $this->assertSame($params, $policy->toArray());
 
         $cookies = new Cookies(new ServerRequest('GET', '/'), $policy);
-        $cookies->setWithParams('session', 'value', $params);
-        $this->assertSame($params, $cookies->getParams('session'));
+        $cookies->setWithParams(key: 'session', value: 'value', params: $params);
+        $this->assertSame($params, $cookies->getParams(key: 'session'));
 
         $partial = ['path' => '/shop', 'secure' => false];
-        $cookies->setParams('theme', $partial);
-        $this->assertSame($partial, $cookies->getParams('theme'));
-        $this->assertNull($cookies->getParams('missing'));
+        $cookies->setParams(key: 'theme', params: $partial);
+        $this->assertSame($partial, $cookies->getParams(key: 'theme'));
+        $this->assertNull($cookies->getParams(key: 'missing'));
     }
 
     /**

@@ -148,36 +148,36 @@ final class Cookies implements JsonSerializable
     }
 
     /**
-     * @param string $k
-     * @param string $v
+     * @param string $key
+     * @param string $value
      * @param CookieParams $params
      * @return void
      */
-    public function setWithParams(string $k, string $v, array $params = []): void
+    public function setWithParams(string $key, string $value, array $params = []): void
     {
-        $this->set($k, $v);
+        $this->set($key, $value);
         if (!empty($params)) {
-            $this->params[$k] = $params;
+            $this->params[$key] = $params;
         }
     }
 
     /**
-     * @param string $k
+     * @param string $key
      * @return CookieParams|null
      */
-    public function getParams(string $k): ?array
+    public function getParams(string $key): ?array
     {
-        return $this->params[$k] ?? null;
+        return $this->params[$key] ?? null;
     }
 
     /**
-     * @param string $k
+     * @param string $key
      * @param CookieParams $params
      * @return void
      */
-    public function setParams(string $k, array $params = []): void
+    public function setParams(string $key, array $params = []): void
     {
-        $this->params[$k] = $params;
+        $this->params[$key] = $params;
     }
 
     /**

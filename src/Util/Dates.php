@@ -48,13 +48,13 @@ final class Dates
      * Returns -1, 0 or 1 without converting timezones or modifying either
      * object. Do not use this to compare instants.
      */
-    public static function compareDate(DateTimeInterface $a, DateTimeInterface $b): int
+    public static function compareDate(DateTimeInterface $left, DateTimeInterface $right): int
     {
         return (
-            [(int) $a->format('Y'), (int) $a->format('m'), (int) $a->format('d')] <=> [
-                (int) $b->format('Y'),
-                (int) $b->format('m'),
-                (int) $b->format('d'),
+            [(int) $left->format('Y'), (int) $left->format('m'), (int) $left->format('d')] <=> [
+                (int) $right->format('Y'),
+                (int) $right->format('m'),
+                (int) $right->format('d'),
             ]
         );
     }

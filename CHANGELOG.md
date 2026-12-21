@@ -23,6 +23,11 @@
   CI and development tooling now use PHP 8.6 as the reference runtime while
   keeping PHP 8.4 as the compatibility floor; the public API snapshot records
   property hooks separately from the public property contract.
+- **Breaking:** align named arguments with interface contracts and clearer
+  placeholders: `Cookies` uses `$key`/`$value`, `ArraySession::setId()` and
+  `NativePhpSession::setId()` use `$id`, `Dates::compareDate()` uses
+  `$left`/`$right`, and `ErrorHandler::generateError()` uses `$exception`; see
+  the [upgrade guide](UPGRADE.md).
 - **Breaking:** `RedirectException::$url` and
   `MethodNotAllowedException::$allowedMethods` are public readonly properties,
   replacing `getUrl()` and `getAllowedMethods()`. `RedirectException` accepts

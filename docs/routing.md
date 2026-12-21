@@ -24,7 +24,7 @@ $app->routing(TrailingSlash::Preserve, localePrefixes: false);
 The defaults are `Preserve` (no slash redirect) and no locale prefixes: the
 framework canonicalizes nothing the application did not ask for. The
 recommended profile is `App::default()` (`Remove` with locale prefixes); to
-keep legacy urls, use `routing(TrailingSlash::Add, true)` explicitly.
+keep legacy urls, use `routing(TrailingSlash::Add, localePrefixes: true)` explicitly.
 
 ## How a url is resolved
 
@@ -498,7 +498,7 @@ The policy is explicit, via `Kaly\Router\TrailingSlash`:
   resources: such a collision fails when the table compiles.
 
 In short: `App::create()` is neutral (`Preserve`), `App::default()` is the
-recommended profile (`Remove` with locale prefixes), `routing(Add, true)` is
+recommended profile (`Remove` with locale prefixes), `routing(Add, localePrefixes: true)` is
 the explicit legacy choice.
 
 `TrailingSlash` is a bidirectional contract, not just an inbound redirect
