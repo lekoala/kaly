@@ -8,7 +8,7 @@ use InvalidArgumentException;
 use Psr\Http\Message\UriInterface;
 use Throwable;
 
-class RedirectException extends HttpException
+final class RedirectException extends HttpException
 {
     /**
      * The URL of the requested resource has been changed permanently.
@@ -50,30 +50,22 @@ class RedirectException extends HttpException
      */
     public const REDIRECT_CODES = [301, 302, 303, 307, 308];
 
-    protected string $url;
+    public readonly string $url;
 
     /**
-     * @param string|UriInterface $url
      * @param int $code One of REDIRECT_CODES
      */
-    public function __construct($url, int $code = 307, ?Throwable $previous = null)
+    public function __construct(string|UriInterface $url, int $code = 307, ?Throwable $previous = null)
     {
         if (!in_array($code, self::REDIRECT_CODES, true)) {
             throw new InvalidArgumentException("{$code} is not a redirect status, expected one of " . implode(', ', self::REDIRECT_CODES));
         }
-        $this->url = (string) $url;
-        if (preg_match('/[\x00-\x08\x0A-\x1F\x7F]/', $this->url) === 1) {
+        $url = (string) $url;
+        if (preg_match('/[\x00-\x08\x0A-\x1F\x7F]/', $url) === 1) {
             throw new InvalidArgumentException('Redirect URL must not contain control characters');
         }
+        $this->url = $url;
 
         parent::__construct('You are being redirected to ' . $url, $code, ['Location' => $this->url], $previous);
-    }
-
-    /**
-     * Get the value of url
-     */
-    public function getUrl(): string
-    {
-        return $this->url;
     }
 }

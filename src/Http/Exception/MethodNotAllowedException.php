@@ -11,12 +11,12 @@ use Throwable;
  * Thrown when a route exists but not for the request HTTP method.
  * Results in a 405 response with an Allow header listing valid methods.
  */
-class MethodNotAllowedException extends HttpException
+final class MethodNotAllowedException extends HttpException
 {
     /**
      * @var string[]
      */
-    protected array $allowedMethods;
+    public readonly array $allowedMethods;
 
     /**
      * @param string[] $allowedMethods
@@ -27,14 +27,6 @@ class MethodNotAllowedException extends HttpException
         $headers = $this->allowedMethods === [] ? [] : ['Allow' => implode(', ', $this->allowedMethods)];
 
         parent::__construct($message ?: 'Method not allowed', 405, $headers, $previous);
-    }
-
-    /**
-     * @return string[]
-     */
-    public function getAllowedMethods(): array
-    {
-        return $this->allowedMethods;
     }
 
     public function getResponseBody(): string

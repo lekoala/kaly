@@ -110,6 +110,16 @@ The public API snapshot records property hooks separately as implementation
 detail under `propertyImplementation`; see the
 [property-oriented APIs note](docs/design/property-oriented-apis.md).
 
+### HTTP exception payloads
+
+`RedirectException::$url` and `MethodNotAllowedException::$allowedMethods` are
+public readonly properties and replace `getUrl()` and `getAllowedMethods()`.
+`RedirectException` now accepts `string|UriInterface` for its URL.
+`RedirectException`, `MethodNotAllowedException`, `TooManyRequestsException`
+and `RouteNotFoundException` are final. Extend `HttpException` for custom HTTP
+failures; for a resolver miss, throw `RouteNotFoundException` itself or return
+`null` when no reason is needed so the next resolver gets a chance.
+
 ### Framework plumbing becomes internal
 
 `RequestDispatcher`, `RenderEnvironment`, `Runner`, `Psr17Discovery`,

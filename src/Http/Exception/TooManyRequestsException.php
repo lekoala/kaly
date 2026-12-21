@@ -15,7 +15,7 @@ use Throwable;
  * decision. The optional retry hint becomes a `Retry-After` header, either as
  * a number of seconds or as an absolute date.
  */
-class TooManyRequestsException extends HttpException
+final class TooManyRequestsException extends HttpException
 {
     public function __construct(int|DateTimeInterface|null $retryAfter = null, string $message = '', ?Throwable $previous = null)
     {
