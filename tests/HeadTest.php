@@ -64,7 +64,7 @@ class HeadTest extends TestCase
             }
         };
         $psr17 = new Psr17Factory();
-        return new Kernel($handler, static fn(): ExceptionHandler => new ExceptionHandler($psr17, $psr17), $psr17, $hooks);
+        return new Kernel($handler, new ExceptionHandler($psr17, $psr17), $psr17, $hooks);
     }
 
     public function testTheContentIsDroppedAndContentLengthKept(): void

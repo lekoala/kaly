@@ -20,7 +20,6 @@ use Kaly\Crypto\Secret;
 use Kaly\Di\Container;
 use Kaly\Di\DefinitionException;
 use Kaly\Di\Definitions;
-use Kaly\Di\Injector;
 use Kaly\Ex;
 use Kaly\Http\Cookie\CookiePolicy;
 use Kaly\Http\DebugPageInterface;
@@ -53,7 +52,6 @@ use Kaly\View\RendererInterface;
 use LogicException;
 use Psr\Clock\ClockInterface;
 use Psr\Container\ContainerInterface;
-use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestFactoryInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -425,11 +423,10 @@ final class App implements RequestHandlerInterface
                 $this->paths->ensureAll();
             }
 
-            $container = new Container($this->buildDefinitions());
-            $this->container = $container;
+            $this->container = new Container($this->buildDefinitions());
             $this->kernel = new Kernel(
                 $this->createRequestHandler(),
-                static fn(): ExceptionHandlerInterface => $container->get(ExceptionHandlerInterface::class),
+                $this->container->get(ExceptionHandlerInterface::class),
                 $this->container->get(StreamFactoryInterface::class),
                 $this->hooks,
                 new OutgoingRunner($this->container, $this->middleware, $this->hooks->error(...)),
@@ -678,23 +675,6 @@ final class App implements RequestHandlerInterface
             }
         }
 
-        // The dispatcher is needed by every request, but its conditional
-        // capabilities are not: factories keep a string or JSON action from
-        // paying for the view-rendering and input-mapping object graphs. This
-        // is an immutable composition plan, not cached request state: the
-        // services they return remain container-owned once they are needed.
-        if (!$definitions->has(RequestDispatcher::class)) {
-            $definitions->factory(RequestDispatcher::class, static function (Container $container): RequestDispatcher {
-                return new RequestDispatcher(
-                    new Injector($container),
-                    static fn(): ViewResponder => $container->get(ViewResponder::class),
-                    $container->get(ResponseFactoryInterface::class),
-                    $container->get(StreamFactoryInterface::class),
-                    static fn(): InputMapperInterface => $container->get(InputMapperInterface::class),
-                );
-            });
-        }
-
         $definitions->defaults(Translator::class, defaultLocale: $this->locales[0] ?? 'en');
 
         // A timezone is configuration, not an autowired DateTimeZone service.
@@ -807,6 +787,8 @@ final class App implements RequestHandlerInterface
         // while instance(), factory(), bind() and alias() declare something new.
         $this->hooks->configure($definitions);
 
+        $this->configureDefaultDispatcherCapabilities($definitions);
+
         // Diagnostics reach the default router through its concrete class: the
         // same shared instance as the interface. Registered after the configure
         // hooks, and only when the id is entirely free: an application-owned
@@ -843,6 +825,35 @@ final class App implements RequestHandlerInterface
         }
 
         return $definitions;
+    }
+
+    /**
+     * The dispatcher is needed by every request, but its conditional
+     * capabilities are not. These defaults are evaluated while the container
+     * autowires the dispatcher, so ordinary constructor parameter overrides,
+     * callbacks and a custom Injector keep their documented meaning. The
+     * closures they produce are an immutable composition plan, not cached
+     * request state: the services they return remain container-owned once they
+     * are needed.
+     */
+    private function configureDefaultDispatcherCapabilities(Definitions $definitions): void
+    {
+        if ($definitions->has(RequestDispatcher::class)) {
+            return;
+        }
+
+        $definitions->defaults(
+            RequestDispatcher::class,
+            viewResponderFactory: static fn(Container $container): Closure => static fn(): ViewResponder => $container->get(
+                ViewResponder::class,
+            ),
+            inputMapperFactory: static fn(Container $container): Closure => static function () use ($container): ?InputMapperInterface {
+                if (!$container->has(InputMapperInterface::class)) {
+                    return null;
+                }
+                return $container->get(InputMapperInterface::class);
+            },
+        );
     }
 
     /**

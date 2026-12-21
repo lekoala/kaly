@@ -37,15 +37,18 @@ boundaries. OPcache and preloading share immutable code descriptions, never
 mutable objects. The useful optimization is therefore not blind object reuse;
 it is removing construction work that the current request cannot use.
 
-Kaly's core composition follows that rule. View rendering, input mapping and
-exception rendering are conditional capabilities: their factories are kept as
-an immutable composition plan and run only when the action or failure path
-needs them. In the paired PHP 8.6 probe recorded in
-[the benchmark notes](../benchmarks/README.md#lazy-conditional-core-capabilities-on-2026-12-21),
-this reduced a minimal string request from 370 to 352 loaded classes/interfaces
-at boot and its median total PHP CPU from 0.626 to 0.527 ms. Treat those
-timings as local evidence, not a deployment guarantee; the structural point is
-that less unused service graph is constructed before the action runs.
+Kaly's core composition follows that rule. View rendering and input mapping
+are conditional capabilities: their factories are kept as an immutable
+composition plan and run only when the action needs them. The exception
+handler deliberately stays boot-critical, so a broken recovery service rejects
+the application before request work can change session or cookie state. In the
+paired PHP 8.6 probe recorded in
+[the benchmark notes](https://github.com/lekoala/kaly/blob/master/benchmarks/README.md#lazy-conditional-view-and-input-capabilities-on-2026-12-21),
+this reduced a minimal string request from 370 to 363 loaded classes/interfaces
+at boot and its median total PHP CPU from 0.562 to 0.534 ms in the local
+paired probe. Treat those timings as local evidence, not a deployment
+guarantee; the structural point is that less unused service graph is
+constructed before the action runs.
 
 ## Composer
 

@@ -45,8 +45,9 @@ final class RequestDispatcher implements RequestHandlerInterface
 
     /**
      * View rendering and input mapping are conditional capabilities. Their
-     * factories keep a string or JSON action from paying for services it
-     * never uses; the container still owns the services once a factory runs.
+     * factories keep an action that neither renders a view nor declares input
+     * from paying for services it never uses; the container still owns the
+     * services once a factory runs.
      *
      * @param Closure(): ViewResponder $viewResponderFactory
      * @param null|Closure(): ?InputMapperInterface $inputMapperFactory

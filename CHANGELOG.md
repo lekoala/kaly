@@ -4,11 +4,10 @@
 
 - **Breaking:** `RequestDispatcher` receives factories for its conditional
   view-rendering and input-mapping capabilities instead of constructed
-  services, and the internal kernel receives its exception handler lazily.
-  Applications using `App` need no migration; direct dispatcher construction
-  must wrap the services as shown in [the upgrade guide](UPGRADE.md). This
-  avoids building unused object graphs for string and JSON actions in
-  shared-nothing PHP requests.
+  services. Applications using `App` need no migration; direct dispatcher
+  construction must wrap the services as shown in [the upgrade guide](UPGRADE.md).
+  Actions that neither render a view nor declare input no longer build those
+  object graphs in shared-nothing PHP requests.
 
 - Add `Router::describe()` for a serializable inspection snapshot of module
   mounts, namespaces, module middlewares, effective resolver order, explicit

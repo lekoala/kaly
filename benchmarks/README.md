@@ -7,35 +7,42 @@ results below retain their original scope and workloads.
 Run from the framework checkout with development dependencies installed.
 The scripts and this report are excluded from release archives.
 
-## Lazy conditional core capabilities on 2026-12-21
+## Lazy conditional view and input capabilities on 2026-12-21
 
 This probe asks why a shared-nothing PHP-FPM static request costs more than
 the same framework request in a persistent worker. It uses a production-shaped
 minimal application (one module, one string action), PHP 8.6.1, OPcache
 without JIT, `zend.assertions=-1` and Composer's authoritative classmap. The
 baseline is revision `2453515`; the candidate passes factories for the view
-responder, input mapper and exception handler instead of constructing those
-conditional object graphs during boot.
+responder and input mapper instead of constructing those conditional object
+graphs during boot. The exception handler deliberately remains boot-critical:
+a broken recovery service must reject the application before request work can
+change session or cookie state.
 
 Variants cannot share one PHP process because their classes have the same
 names. The measurement therefore used two otherwise identical PHP-FPM
-containers, one static worker each, then alternated 300 randomized rounds
-after 100 warm-up requests per variant. Values are milliseconds per request
-except counts and memory. The paired delta is the median per-round lazy-minus-
-baseline difference, with the 10th and 90th percentiles in brackets.
+containers, one static worker each, pinned to the same host CPU, then
+alternated 500 randomized rounds after 100 warm-up requests per variant.
+Values are milliseconds per request except counts and memory. The paired
+delta is the median per-round lazy-minus-baseline difference, with the 10th
+and 90th percentiles in brackets.
 
 | Measure | Baseline median | Lazy median | Paired delta |
 | --- | ---: | ---: | ---: |
-| boot wall time | 0.356 ms | 0.255 ms | -0.098 ms [-0.144, -0.054] |
-| total PHP CPU | 0.626 ms | 0.527 ms | -0.092 ms [-0.186, -0.005] |
-| classes/interfaces after boot | 370 | 352 | -18 exactly |
-| PHP memory after boot | 464.2 KiB | 449.5 KiB | -14.8 KiB exactly |
+| boot wall time | 0.320 ms | 0.291 ms | -0.028 ms [-0.065, 0.017] |
+| total PHP CPU | 0.562 ms | 0.534 ms | -0.028 ms [-0.104, 0.056] |
+| classes/interfaces after boot | 370 | 363 | -7 exactly |
+| PHP memory after boot | 468.2 KiB | 466.1 KiB | -2.1 KiB exactly |
 
-Autoloading, `App` construction, PSR-7 request creation and request handling
-medians moved by less than about one microsecond. The saving is therefore in
-boot-time composition, not in a changed string action. The exact class count
-and memory reduction are structural evidence; timings are local evidence on
-this host, not a portable throughput prediction. Raw samples are retained in
+Per-round timings remain noisy because the effect is small; both upper
+percentiles cross zero. The batch structure is nevertheless consistent: each
+of the five 100-round batch medians reduced boot time by 0.027–0.034 ms and
+total PHP CPU by 0.019–0.033 ms. Autoloading, `App` construction, PSR-7
+request creation and request handling medians did not move consistently. The
+saving is therefore a modest boot-time composition reduction, not a changed
+string action. The exact class count and memory reduction are structural
+evidence; timings are local evidence on this host, not a portable throughput
+prediction. Raw samples are retained in
 [boot-lazy-conditional-core-2026-12-21.json.gz](results/boot-lazy-conditional-core-2026-12-21.json.gz).
 
 The remaining boot cost is not accidental duplication that a cache can simply

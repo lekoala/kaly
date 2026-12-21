@@ -11,9 +11,11 @@ use Kaly\Core\App;
 use Kaly\Core\ErrorHandler;
 use Kaly\Core\HttpContext;
 use Kaly\Core\Paths;
+use Kaly\Core\RequestDispatcher;
 use Kaly\Core\ViewResponder;
 use Kaly\Di\Container;
 use Kaly\Di\Definitions;
+use Kaly\Di\Injector;
 use Kaly\Http\ConditionalRequest;
 use Kaly\Http\ContentType;
 use Kaly\Http\ExceptionHandler;
@@ -33,6 +35,7 @@ use Kaly\Tests\Mocks\ContextProbeMiddleware;
 use Kaly\Tests\Mocks\TestMiddleware;
 use Kaly\Tests\Support\HttpFactory;
 use Kaly\Util\Dates;
+use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Request;
 use Nyholm\Psr7\Uri;
 use PHPUnit\Framework\TestCase;
@@ -105,7 +108,7 @@ class AppTest extends TestCase
         $this->assertDirectoryExists($app->paths()->logs());
     }
 
-    public function testSuccessfulStringRequestDoesNotBuildConditionalCoreCapabilities(): void
+    public function testSuccessfulStringRequestDoesNotBuildConditionalViewAndInputCapabilities(): void
     {
         $builds = ['view' => 0, 'input' => 0, 'exception' => 0];
         $app = App::create(__DIR__)
@@ -141,7 +144,33 @@ class AppTest extends TestCase
         $response = $app->handle(HttpFactory::createRequestFromGlobals()->withUri(new Uri('/test-module/index/foo/')));
 
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame(['view' => 0, 'input' => 0, 'exception' => 0], $builds);
+        // The exception handler is deliberately boot-critical: construction
+        // failures must reject the app before request work can change state.
+        $this->assertSame(['view' => 0, 'input' => 0, 'exception' => 1], $builds);
+    }
+
+    public function testTheDefaultDispatcherKeepsContainerConstructorComposition(): void
+    {
+        $injector = new Injector(new Container(new Definitions()));
+        $responseFactory = new Psr17Factory();
+        $streamFactory = new Psr17Factory();
+        $app = App::create(__DIR__)
+            ->routing(TrailingSlash::Add, true)
+            ->configure(static function (Definitions $di) use ($injector, $responseFactory, $streamFactory): void {
+                $di->instance(Injector::class, $injector);
+                $di->parameter(RequestDispatcher::class, 'responseFactory', $responseFactory);
+                $di->parameter(RequestDispatcher::class, 'streamFactory', $streamFactory);
+            })
+            ->boot();
+
+        $dispatcher = $app->container()->get(RequestDispatcher::class);
+        $injectorProperty = new \ReflectionProperty(RequestDispatcher::class, 'injector');
+        $responseFactoryProperty = new \ReflectionProperty(RequestDispatcher::class, 'responseFactory');
+        $streamFactoryProperty = new \ReflectionProperty(RequestDispatcher::class, 'streamFactory');
+
+        $this->assertSame($injector, $injectorProperty->getValue($dispatcher));
+        $this->assertSame($responseFactory, $responseFactoryProperty->getValue($dispatcher));
+        $this->assertSame($streamFactory, $streamFactoryProperty->getValue($dispatcher));
     }
 
     public function testHandleBootsTheAppWhenNeeded(): void

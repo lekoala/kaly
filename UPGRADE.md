@@ -7,10 +7,12 @@ how to migrate.
 ## 0.22: conditional core capabilities are lazy
 
 `RequestDispatcher` no longer takes a constructed `ViewResponder` or
-`InputMapperInterface`. It takes factories so a string or JSON action does not
-pay for the rendering or input-mapping object graphs in a shared-nothing PHP
-request. These factories are immutable composition descriptions: the services
-they return remain container-owned once needed and no request state is shared.
+`InputMapperInterface`. It takes factories so an action that neither renders a
+view nor declares input does not pay for those object graphs in a
+shared-nothing PHP request. Mapping is deferred until an action needs input,
+independently of its return type. These factories are immutable composition
+descriptions: the services they return remain container-owned once needed and
+no request state is shared.
 
 Applications using `App` do not need any migration. Tests or integrations
 constructing the dispatcher directly wrap the services they previously passed:
@@ -25,13 +27,18 @@ new RequestDispatcher(
     static fn(): ViewResponder => $views,
     $responses,
     $streams,
-    static fn(): InputMapperInterface => $inputMapper,
+    static fn(): ?InputMapperInterface => $inputMapper,
 );
 ```
 
-`Kernel` remains internal plumbing; its exception handler is likewise passed as
-a factory so successful requests do not build the localized error-response
-object graph.
+When configuring those constructor parameters through `Definitions`, remember
+that kaly-di evaluates closure parameter values with the container: return the
+factory from an outer closure, as `App` does, or wrap the factory itself in
+`Kaly\Di\Literal`.
+
+The exception handler deliberately remains boot-critical: a failure to build
+the recovery service rejects the application before request work can change
+session or cookie state.
 
 ## 0.21 dependency updates
 
