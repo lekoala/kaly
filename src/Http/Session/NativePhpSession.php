@@ -29,8 +29,6 @@ use Throwable;
  * Concurrent runtimes must bind a SessionProviderInterface returning a
  * request-scoped SessionInterface implementation instead.
  *
- * @phpstan-type SessionOptions array{name?:string,save_path?:string,lifetime?:int|numeric-string,path?:string,domain?:string,secure?:bool,httponly?:bool,samesite?:string,partitioned?:bool}
- *
  * @link https://github.com/upscalesoftware/swoole-session
  * @link https://github.com/yiisoft/session
  * @link https://github.com/psr7-sessions/storageless

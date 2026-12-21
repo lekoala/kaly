@@ -89,15 +89,16 @@ class PublicApiTest extends TestCase
             $class = new ReflectionClass($name);
             $ancestors = $class->getInterfaces();
             $parent = $class->getParentClass();
-            if ($parent !== false) {
+            while ($parent !== false) {
                 $ancestors[$parent->getName()] = $parent;
+                $parent = $parent->getParentClass();
             }
             foreach ($class->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
                 if ($method->getDeclaringClass()->getName() !== $name || $method->isConstructor()) {
                     continue;
                 }
                 foreach ($ancestors as $ancestorName => $ancestor) {
-                    if (!isset($symbols[$ancestorName]) || !$ancestor->hasMethod($method->getName())) {
+                    if (!$ancestor->hasMethod($method->getName())) {
                         continue;
                     }
                     $inherited = $ancestor->getMethod($method->getName());

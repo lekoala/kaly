@@ -1390,11 +1390,6 @@
             "Kaly\\Http\\Session\\CookieSessionInterface",
             "Kaly\\Http\\Session\\SessionInterface"
         ],
-        "phpdoc": {
-            "typeAliases": {
-                "SessionOptions": "array{name?:string,save_path?:string,lifetime?:int|numeric-string,path?:string,domain?:string,secure?:bool,httponly?:bool,samesite?:string,partitioned?:bool}"
-            }
-        },
         "methods": {
             "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null) // @param array<string,mixed> $options",
             "all": "public function all(): array",
@@ -1424,8 +1419,13 @@
         "implements": [
             "Kaly\\Http\\Session\\SessionProviderInterface"
         ],
+        "phpdoc": {
+            "typeAliases": {
+                "SessionOptions": "array{name?:string,save_path?:string,lifetime?:int|numeric-string,path?:string,domain?:string,secure?:bool,httponly?:bool,samesite?:string,partitioned?:bool, ...}"
+            }
+        },
         "methods": {
-            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock) // @param array<string,mixed> $options",
+            "__construct": "public function __construct(array $options = [], ?Kaly\\Http\\Cookie\\CookiePolicy $policy = null, Psr\\Clock\\ClockInterface $clock = Kaly\\Clock\\SystemClock) // @param SessionOptions $options",
             "commit": "public function commit(Kaly\\Http\\Session\\SessionInterface $session, Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Message\\ResponseInterface $response): Psr\\Http\\Message\\ResponseInterface",
             "create": "public function create(Psr\\Http\\Message\\ServerRequestInterface $request): Kaly\\Http\\Session\\SessionInterface"
         }
@@ -1783,7 +1783,7 @@
             "addDefinition": "public function addDefinition(Kaly\\Router\\RouteDefinition $definition): void",
             "delete": "public function delete(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition // @param string|array<string,string> $path; @param string|array<mixed> $handler",
             "get": "public function get(array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition // @param string|array<string,string> $path; @param string|array<mixed> $handler",
-            "group": "public function group(callable|string $prefixOrCallback, ?callable $callback = null): void // @param string|Closure(Routes): void $prefixOrCallback; @param ?Closure(Routes): void $callback",
+            "group": "public function group(callable|string $prefixOrCallback, ?callable $callback = null): void // @param string|callable(Routes): void $prefixOrCallback; @param (callable(Routes): void)|null $callback",
             "map": "public function map(array $methods, array|string $path, array|string $handler): Kaly\\Router\\RouteDefinition // @param string|array<string,string> $path; @param string|array<mixed> $handler",
             "mergeMiddlewares": "public static function mergeMiddlewares(array ...$lists): array // @return list<class-string>",
             "middleware": "public function middleware(string ...$middlewares): Kaly\\Router\\Routes",
