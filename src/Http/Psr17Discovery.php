@@ -17,6 +17,8 @@ use Psr\Http\Message\UriFactoryInterface;
  * The core only depends on the PSR interfaces: apps just `composer require`
  * an implementation and Kaly binds it, no `bind()` boilerplate needed. An
  * explicit binding always wins over discovery.
+ *
+ * @internal Automatic PSR-17 factory discovery used by App and scaffolding
  */
 final class Psr17Discovery
 {

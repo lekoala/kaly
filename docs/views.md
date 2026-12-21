@@ -58,7 +58,7 @@ The six capabilities are reserved for the whole render:
 
 `ViewResponder` rejects page data containing one of these names with a
 `Kaly\Ex` before the engine runs. The reserved names are simply the keys of the
-shared array: the typed `Kaly\Core\RenderEnvironment` is built by `ViewResponder`
+shared array: the internal `Kaly\Core\RenderEnvironment` is built by `ViewResponder`
 and composes the domains; it holds references, not copies, so CSRF and CSP stay
 lazy and `auth` observes the request authentication. Each render gets its own
 capabilities, and an adapter never stores them on a shared engine: two renders

@@ -21,6 +21,10 @@
   CI and development tooling now use PHP 8.6 as the reference runtime while
   keeping PHP 8.4 as the compatibility floor; the public API snapshot records
   property hooks separately from the public property contract.
+- Mark framework pipeline plumbing as `@internal`: `RequestDispatcher`,
+  `RenderEnvironment`, `Runner`, `Psr17Discovery`, `LatteNamespacedLoader` and
+  `Twig\KalyExtension` leave the stable public API surface without runtime
+  behavior changes.
 - Add `Router::describe()` for a serializable inspection snapshot of module
   mounts, namespaces, module middlewares, effective resolver order, explicit
   route tables and claims — each localized claim filtered to the routes actually

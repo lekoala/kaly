@@ -110,6 +110,14 @@ The public API snapshot records property hooks separately as implementation
 detail under `propertyImplementation`; see the
 [property-oriented APIs note](docs/design/property-oriented-apis.md).
 
+### Framework plumbing becomes internal
+
+`RequestDispatcher`, `RenderEnvironment`, `Runner`, `Psr17Discovery`,
+`LatteNamespacedLoader` and `Twig\KalyExtension` are now `@internal` and
+excluded from the public API snapshot. They remain callable, but are not
+extension points: use `App`, `Registry`, `ViewResponder` and the renderer
+contracts instead.
+
 ## 0.21 dependency updates
 
 Update explicit `lekoala/kaly-di` requirements to `^0.8` alongside Kaly.

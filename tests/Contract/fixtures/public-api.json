@@ -444,21 +444,6 @@
             "process": "public function process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
         }
     },
-    "Kaly\\Core\\Middleware\\Runner": {
-        "kind": "class",
-        "modifiers": [
-            "final"
-        ],
-        "implements": [
-            "Psr\\Http\\Server\\RequestHandlerInterface"
-        ],
-        "methods": {
-            "__construct": "public function __construct(Psr\\Http\\Server\\RequestHandlerInterface|Psr\\Http\\Server\\MiddlewareInterface|callable|string $requestHandler, ?Psr\\Container\\ContainerInterface $container = null, ?Kaly\\Core\\Middleware\\Registry $registry = null, Kaly\\Core\\Middleware\\Band $band = Kaly\\Core\\Middleware\\Band::Incoming) // @param class-string|callable|RequestHandlerInterface|MiddlewareInterface $requestHandler",
-            "add": "public function add(Psr\\Http\\Server\\MiddlewareInterface|string $middleware, int $priority = 0, ?Closure $when = null): Kaly\\Core\\Middleware\\Runner // @param class-string|MiddlewareInterface $middleware",
-            "handle": "public function handle(Psr\\Http\\Message\\ServerRequestInterface $request): Psr\\Http\\Message\\ResponseInterface",
-            "has": "public function has(string $middlewareClass): bool // @param class-string $middlewareClass"
-        }
-    },
     "Kaly\\Core\\ModuleConfig": {
         "kind": "interface",
         "extends": [],
@@ -500,38 +485,6 @@
             "public": "public function public(string ...$segments): string",
             "resources": "public function resources(string ...$segments): string",
             "temp": "public function temp(string ...$segments): string"
-        }
-    },
-    "Kaly\\Core\\RenderEnvironment": {
-        "kind": "class",
-        "modifiers": [
-            "final",
-            "readonly"
-        ],
-        "properties": {
-            "asset": "public readonly Kaly\\Asset\\AssetView $asset",
-            "auth": "public readonly Kaly\\Auth\\AuthView $auth",
-            "csp": "public readonly Kaly\\Http\\Csp\\Csp $csp",
-            "csrf": "public readonly Kaly\\Http\\Csrf\\CsrfView $csrf",
-            "i18n": "public readonly Kaly\\I18n\\LocalizedTranslator $i18n",
-            "url": "public readonly Kaly\\Router\\UrlView $url"
-        },
-        "methods": {
-            "__construct": "public function __construct(Kaly\\I18n\\LocalizedTranslator $i18n, Kaly\\Router\\UrlView $url, Kaly\\Asset\\AssetView $asset, Kaly\\Auth\\AuthView $auth, Kaly\\Http\\Csrf\\CsrfView $csrf, Kaly\\Http\\Csp\\Csp $csp)",
-            "variables": "public function variables(): array // @return array<string,mixed>"
-        }
-    },
-    "Kaly\\Core\\RequestDispatcher": {
-        "kind": "class",
-        "modifiers": [
-            "final"
-        ],
-        "implements": [
-            "Psr\\Http\\Server\\RequestHandlerInterface"
-        ],
-        "methods": {
-            "__construct": "public function __construct(Kaly\\Di\\Injector $injector, Kaly\\Core\\ViewResponder $views, Psr\\Http\\Message\\ResponseFactoryInterface $responseFactory, Psr\\Http\\Message\\StreamFactoryInterface $streamFactory, ?Kaly\\Http\\Input\\InputMapperInterface $inputMapper = null)",
-            "handle": "public function handle(Psr\\Http\\Message\\ServerRequestInterface $request): Psr\\Http\\Message\\ResponseInterface"
         }
     },
     "Kaly\\Core\\ViewResponder": {
@@ -1291,18 +1244,6 @@
         "methods": {
             "__construct": "public function __construct(array $proxies) // @param list<string> $proxies",
             "process": "public function process(Psr\\Http\\Message\\ServerRequestInterface $request, Psr\\Http\\Server\\RequestHandlerInterface $handler): Psr\\Http\\Message\\ResponseInterface"
-        }
-    },
-    "Kaly\\Http\\Psr17Discovery": {
-        "kind": "class",
-        "modifiers": [
-            "final"
-        ],
-        "constants": {
-            "INTERFACES": "public const INTERFACES = ['Psr\\\\Http\\\\Message\\\\RequestFactoryInterface', 'Psr\\\\Http\\\\Message\\\\ResponseFactoryInterface', 'Psr\\\\Http\\\\Message\\\\ServerRequestFactoryInterface', 'Psr\\\\Http\\\\Message\\\\StreamFactoryInterface', 'Psr\\\\Http\\\\Message\\\\UploadedFileFactoryInterface', 'Psr\\\\Http\\\\Message\\\\UriFactoryInterface'] // @var list<class-string>"
-        },
-        "methods": {
-            "find": "public static function find(): array // @return array<class-string,class-string>"
         }
     },
     "Kaly\\Http\\PublicFilePolicy": {
@@ -2332,22 +2273,6 @@
             "setPath": "public function setPath(string $namespace, string $path): void"
         }
     },
-    "Kaly\\View\\Adapter\\LatteNamespacedLoader": {
-        "kind": "class",
-        "modifiers": [
-            "final"
-        ],
-        "implements": [
-            "Latte\\Loader"
-        ],
-        "methods": {
-            "__construct": "public function __construct(Latte\\Loader $inner)",
-            "getContent": "public function getContent(string $name): string",
-            "getReferredName": "public function getReferredName(string $name, string $referringName): string",
-            "getUniqueId": "public function getUniqueId(string $name): string",
-            "setPath": "public function setPath(string $namespace, string $path): void"
-        }
-    },
     "Kaly\\View\\Adapter\\LatteRenderer": {
         "kind": "class",
         "modifiers": [
@@ -2380,24 +2305,6 @@
             "has": "public function has(string $template): bool",
             "render": "public function render(string $template, array $data = [], array $shared = []): string // @param array<string,mixed> $data; @param array<string,mixed> $shared",
             "setPath": "public function setPath(string $namespace, string $path): void"
-        }
-    },
-    "Kaly\\View\\Adapter\\Twig\\KalyExtension": {
-        "kind": "class",
-        "modifiers": [
-            "final"
-        ],
-        "extends": "Twig\\Extension\\AbstractExtension",
-        "implements": [
-            "Twig\\Extension\\ExtensionInterface",
-            "Twig\\Extension\\LastModifiedExtensionInterface"
-        ],
-        "methods": {
-            "asset": "public function asset(array $context, string $asset): string // @param array<string,mixed> $context",
-            "getFilters": "public function getFilters(): array // @return list<TwigFilter>",
-            "getFunctions": "public function getFunctions(): array // @return list<TwigFunction>",
-            "trans": "public function trans(array $context, string $message, array $parameters = [], ?string $domain = null): string // @param array<string,mixed> $context; @param array<string,mixed> $parameters",
-            "url": "public function url(array $context, string $name, array $params = []): string // @param array<string,mixed> $context; @param array<string,mixed> $params"
         }
     },
     "Kaly\\View\\View": {
