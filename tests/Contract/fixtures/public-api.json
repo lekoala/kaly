@@ -272,7 +272,7 @@
         ],
         "methods": {
             "configureDefaults": "public static function configureDefaults(?bool $debug = null): void",
-            "generateError": "public static function generateError(Throwable $ex, ?Psr\\Log\\LoggerInterface $logger = null): string",
+            "generateError": "public static function generateError(Throwable $exception, ?Psr\\Log\\LoggerInterface $logger = null): string",
             "handle": "public static function handle(Closure $closure): void // @param Closure(): void $closure",
             "isDebug": "public static function isDebug(): bool",
             "restoreDefaults": "public static function restoreDefaults(): void",
@@ -686,15 +686,15 @@
             "clear": "public function clear(): void",
             "get": "public function get(string $key, ?string $default = null): ?string",
             "getChanges": "public function getChanges(): array // @return array<string,array{0:?string,1:?string}>",
-            "getParams": "public function getParams(string $k): ?array // @return CookieParams|null",
+            "getParams": "public function getParams(string $key): ?array // @return CookieParams|null",
             "has": "public function has(string $key): bool",
             "hasChanged": "public function hasChanged(): bool",
             "isEmpty": "public function isEmpty(): bool",
             "jsonSerialize": "public function jsonSerialize(): object",
             "remove": "public function remove(string $key): void",
             "set": "public function set(string $key, mixed $value): void",
-            "setParams": "public function setParams(string $k, array $params = []): void // @param CookieParams $params",
-            "setWithParams": "public function setWithParams(string $k, string $v, array $params = []): void // @param CookieParams $params"
+            "setParams": "public function setParams(string $key, array $params = []): void // @param CookieParams $params",
+            "setWithParams": "public function setWithParams(string $key, string $value, array $params = []): void // @param CookieParams $params"
         }
     },
     "Kaly\\Http\\Cookie\\SetCookieHeader": {
@@ -1350,7 +1350,7 @@
             "regenerateId": "public function regenerateId(): void",
             "remove": "public function remove(string $key): void",
             "set": "public function set(string $key, mixed $value): void",
-            "setId": "public function setId(string $sessionId): void"
+            "setId": "public function setId(string $id): void"
         }
     },
     "Kaly\\Http\\Session\\ArraySessionProvider": {
@@ -1413,7 +1413,7 @@
             "regenerateId": "public function regenerateId(): void",
             "remove": "public function remove(string $key): void",
             "set": "public function set(string $key, mixed $value): void",
-            "setId": "public function setId(string $sessionId): void"
+            "setId": "public function setId(string $id): void"
         }
     },
     "Kaly\\Http\\Session\\NativePhpSessionProvider": {
@@ -2078,7 +2078,7 @@
         },
         "methods": {
             "at": "public static function at(string $date, string $time, DateTimeZone|string|null $timezone = null): DateTimeImmutable",
-            "compareDate": "public static function compareDate(DateTimeInterface $a, DateTimeInterface $b): int",
+            "compareDate": "public static function compareDate(DateTimeInterface $left, DateTimeInterface $right): int",
             "date": "public static function date(string $value, DateTimeZone|string|null $timezone = null): DateTimeImmutable",
             "instant": "public static function instant(string $value): DateTimeImmutable",
             "isDate": "public static function isDate(string $value): bool",

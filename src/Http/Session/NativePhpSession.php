@@ -207,12 +207,12 @@ final class NativePhpSession implements CookieSessionInterface
         return $this->sessionId === '' ? null : $this->sessionId;
     }
 
-    public function setId(string $sessionId): void
+    public function setId(string $id): void
     {
         if ($this->isActive()) {
             throw new Ex('Cannot replace the id of an active session');
         }
-        $this->sessionId = $sessionId;
+        $this->sessionId = $id;
     }
 
     public function getName(): string

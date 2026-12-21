@@ -118,16 +118,16 @@ final class ErrorHandler
      * Details are only shown in debug mode: HTML for a browser, text in a
      * terminal.
      */
-    public static function generateError(Throwable $ex, ?LoggerInterface $logger = null): string
+    public static function generateError(Throwable $exception, ?LoggerInterface $logger = null): string
     {
-        $logger?->error($ex->getMessage(), ['exception' => $ex]);
+        $logger?->error($exception->getMessage(), ['exception' => $exception]);
 
         if (!self::isDebug()) {
             return 'Server error';
         }
 
         $page = new DebugPage();
-        return self::isCli() ? $page->text($ex) : $page->html($ex);
+        return self::isCli() ? $page->text($exception) : $page->html($exception);
     }
 
     /**

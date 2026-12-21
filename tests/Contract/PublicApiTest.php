@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Kaly\Tests\Contract;
 
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+use ReflectionMethod;
+use ReflectionParameter;
 
 /**
  * The committed snapshot is the shape of the promised public API. A diff here
@@ -46,6 +49,46 @@ class PublicApiTest extends TestCase
         $expected = self::FLUENT_DECLARATION_COLLISIONS;
 
         $this->assertSame($expected, $collisions);
+    }
+
+    public function testImplementationsKeepTheirAncestorParameterNames(): void
+    {
+        $symbols = PublicApiSnapshot::collect(dirname(__DIR__, 2) . '/src');
+        foreach (array_keys($symbols) as $name) {
+            $class = new ReflectionClass($name);
+            $ancestors = $class->getInterfaces();
+            $parent = $class->getParentClass();
+            if ($parent !== false) {
+                $ancestors[$parent->getName()] = $parent;
+            }
+            foreach ($class->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+                if ($method->getDeclaringClass()->getName() !== $name || $method->isConstructor()) {
+                    continue;
+                }
+                foreach ($ancestors as $ancestorName => $ancestor) {
+                    if (!isset($symbols[$ancestorName]) || !$ancestor->hasMethod($method->getName())) {
+                        continue;
+                    }
+                    $inherited = $ancestor->getMethod($method->getName());
+                    if (!$inherited->isPublic()) {
+                        continue;
+                    }
+                    $expected = array_map(
+                        static fn(ReflectionParameter $parameter): string => $parameter->getName(),
+                        $inherited->getParameters(),
+                    );
+                    $actual = array_map(
+                        static fn(ReflectionParameter $parameter): string => $parameter->getName(),
+                        $method->getParameters(),
+                    );
+                    $this->assertSame(
+                        $expected,
+                        array_slice($actual, 0, count($expected)),
+                        "{$name}::{$method->getName()} must keep the parameter names of {$ancestorName}",
+                    );
+                }
+            }
+        }
     }
 
     public function testTheCommittedSnapshotMatchesTheSource(): void

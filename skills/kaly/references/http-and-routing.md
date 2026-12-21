@@ -208,7 +208,7 @@ explicit route; a policy for the whole module belongs on `$module->middleware(..
 Kaly canonicalizes only what the application configures via
 `App::routing(TrailingSlash, localePrefixes)` (defaults: `Preserve`, no
 prefixes). The recommended profile is `App::default()` (`Remove` with locale
-prefixes); `routing(Add, true)` is the explicit legacy choice.
+prefixes); `routing(Add, localePrefixes: true)` is the explicit legacy choice.
 
 Depending on the configured route/module this includes behavior such as:
 

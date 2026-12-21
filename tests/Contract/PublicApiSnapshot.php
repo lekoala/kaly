@@ -50,7 +50,7 @@ final class PublicApiSnapshot
     ];
 
     /**
-     * @return array<string, array<string, mixed>>
+     * @return array<class-string, array<string, mixed>>
      */
     public static function collect(string $srcDir): array
     {
@@ -98,7 +98,7 @@ final class PublicApiSnapshot
     }
 
     /**
-     * @return array{array<string, array<string, mixed>>, list<string>}
+     * @return array{array<class-string, array<string, mixed>>, list<string>}
      */
     private static function surface(string $srcDir): array
     {

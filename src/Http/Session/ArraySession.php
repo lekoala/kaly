@@ -149,9 +149,9 @@ final class ArraySession implements CookieSessionInterface
         return $this->sessionId === '' ? null : $this->sessionId;
     }
 
-    public function setId(string $sessionId): void
+    public function setId(string $id): void
     {
-        $this->sessionId = $sessionId;
+        $this->sessionId = $id;
     }
 
     public function getName(): string
