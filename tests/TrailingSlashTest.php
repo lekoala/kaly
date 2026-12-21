@@ -33,7 +33,7 @@ class TrailingSlashTest extends TestCase
         try {
             return $router->match(HttpFactory::createRequestFromGlobals()->withUri(new Uri($path)))->controller;
         } catch (RedirectException $e) {
-            return 'redirect:' . $e->getUrl();
+            return 'redirect:' . $e->url;
         }
     }
 

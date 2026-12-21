@@ -17,4 +17,4 @@ use Kaly\Http\Exception\NotFoundException;
  * here is why": the router moves on to the next resolver and keeps the
  * reason for the final 404.
  */
-class RouteNotFoundException extends NotFoundException {}
+final class RouteNotFoundException extends NotFoundException {}

@@ -270,7 +270,7 @@ class AuditRegressionTest extends TestCase
             $resolver->resolve(new RouteRequest($request, ['demo', 'index'], '/index', 'TestModule'));
             $this->fail('Expected a canonical redirect');
         } catch (RedirectException $exception) {
-            $this->assertSame('/index/demo', $exception->getUrl());
+            $this->assertSame('/index/demo', $exception->url);
         }
     }
 

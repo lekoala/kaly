@@ -33,7 +33,7 @@ class TrailingSlashCanonicalTest extends TestCase
         try {
             return $router->match(HttpFactory::createRequestFromGlobals()->withUri(new Uri($url)))->controller;
         } catch (RedirectException $e) {
-            $this->fail("Generated url '{$url}' triggered a canonical redirect to '{$e->getUrl()}'");
+            $this->fail("Generated url '{$url}' triggered a canonical redirect to '{$e->url}'");
         }
     }
 
@@ -134,14 +134,14 @@ class TrailingSlashCanonicalTest extends TestCase
                 $router->match(HttpFactory::createRequestFromGlobals()->withUri(new Uri('/fr')));
                 $this->fail("'/fr' should redirect under {$policy->name}");
             } catch (RedirectException $e) {
-                $this->assertSame($expectedLocation, $e->getUrl());
+                $this->assertSame($expectedLocation, $e->url);
             }
             if ($policy === TrailingSlash::Add) {
                 try {
                     $router->match(HttpFactory::createRequestFromGlobals()->withUri(new Uri('/fr/')));
                     $this->fail("'/fr/' should redirect to '/' under Add");
                 } catch (RedirectException $e) {
-                    $this->assertSame('/', $e->getUrl());
+                    $this->assertSame('/', $e->url);
                 }
             }
         }

@@ -20,6 +20,7 @@ use Kaly\Http\Input\InputException;
 use Kaly\Http\Input\ValidationException;
 use Kaly\Router\RouteNotFoundException;
 use Kaly\Validation\Validator;
+use Nyholm\Psr7\Uri;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -112,6 +113,19 @@ class HttpExceptionTest extends TestCase
             ['Retry-After' => 'Fri, 02 Jan 2026 03:04:05 GMT'],
             new TooManyRequestsException(new DateTimeImmutable('2026-01-02 03:04:05', new DateTimeZone('UTC')))->getResponseHeaders(),
         );
+    }
+
+    public function testPayloadPropertiesAreReadonlyAndMatchHeaders(): void
+    {
+        $redirect = new RedirectException(new Uri('https://example.test/next'));
+        $this->assertSame('https://example.test/next', $redirect->url);
+        $this->assertSame(['Location' => $redirect->url], $redirect->getResponseHeaders());
+        $this->assertTrue(new \ReflectionProperty(RedirectException::class, 'url')->isReadOnly());
+
+        $method = new MethodNotAllowedException(['GET', 'POST', 'GET']);
+        $this->assertSame(['GET', 'POST'], $method->allowedMethods);
+        $this->assertSame(['Allow' => implode(', ', $method->allowedMethods)], $method->getResponseHeaders());
+        $this->assertTrue(new \ReflectionProperty(MethodNotAllowedException::class, 'allowedMethods')->isReadOnly());
     }
 
     /**

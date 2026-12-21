@@ -871,6 +871,9 @@
     },
     "Kaly\\Http\\Exception\\MethodNotAllowedException": {
         "kind": "class",
+        "modifiers": [
+            "final"
+        ],
         "extends": "Kaly\\Http\\Exception\\HttpException",
         "implements": [
             "Kaly\\Http\\Exception\\HttpExceptionInterface",
@@ -878,11 +881,10 @@
             "Throwable"
         ],
         "properties": {
-            "allowedMethods": "protected array $allowedMethods"
+            "allowedMethods": "public readonly array $allowedMethods"
         },
         "methods": {
             "__construct": "public function __construct(array $allowedMethods = [], string $message = '', ?Throwable $previous = null)",
-            "getAllowedMethods": "public function getAllowedMethods(): array",
             "getResponseBody": "public function getResponseBody(): string"
         }
     },
@@ -916,6 +918,9 @@
     },
     "Kaly\\Http\\Exception\\RedirectException": {
         "kind": "class",
+        "modifiers": [
+            "final"
+        ],
         "extends": "Kaly\\Http\\Exception\\HttpException",
         "implements": [
             "Kaly\\Http\\Exception\\HttpExceptionInterface",
@@ -931,15 +936,17 @@
             "TEMPORARY_REDIRECT": "public const TEMPORARY_REDIRECT = 307"
         },
         "properties": {
-            "url": "protected string $url"
+            "url": "public readonly string $url"
         },
         "methods": {
-            "__construct": "public function __construct($url, int $code = 307, ?Throwable $previous = null)",
-            "getUrl": "public function getUrl(): string"
+            "__construct": "public function __construct(Psr\\Http\\Message\\UriInterface|string $url, int $code = 307, ?Throwable $previous = null)"
         }
     },
     "Kaly\\Http\\Exception\\TooManyRequestsException": {
         "kind": "class",
+        "modifiers": [
+            "final"
+        ],
         "extends": "Kaly\\Http\\Exception\\HttpException",
         "implements": [
             "Kaly\\Http\\Exception\\HttpExceptionInterface",
@@ -1657,6 +1664,9 @@
     },
     "Kaly\\Router\\RouteNotFoundException": {
         "kind": "class",
+        "modifiers": [
+            "final"
+        ],
         "extends": "Kaly\\Http\\Exception\\NotFoundException",
         "implements": [
             "Kaly\\Http\\Exception\\HttpExceptionInterface",

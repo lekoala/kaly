@@ -20,7 +20,7 @@ class RedirectUrisTest extends TestCase
             RedirectUris::ensureTrailingSlash($request, TrailingSlash::Add);
             $this->fail('A redirect was expected');
         } catch (RedirectException $e) {
-            $this->assertSame('/foo/', $e->getUrl());
+            $this->assertSame('/foo/', $e->url);
         }
     }
 
@@ -41,7 +41,7 @@ class RedirectUrisTest extends TestCase
             RedirectUris::ensureTrailingSlash($request, TrailingSlash::Remove);
             $this->fail('A redirect was expected');
         } catch (RedirectException $e) {
-            $this->assertSame('/foo', $e->getUrl());
+            $this->assertSame('/foo', $e->url);
         }
     }
 
@@ -96,7 +96,7 @@ class RedirectUrisTest extends TestCase
             RedirectUris::ensureTrailingSlash($request, TrailingSlash::Add);
             $this->fail('A redirect was expected');
         } catch (RedirectException $e) {
-            $this->assertSame('/Index/x/?a=1', $e->getUrl());
+            $this->assertSame('/Index/x/?a=1', $e->url);
         }
     }
 
@@ -111,7 +111,7 @@ class RedirectUrisTest extends TestCase
             RedirectUris::ensureTrailingSlash(new BaseServerRequest('GET', 'https://example.test//evil.test'), TrailingSlash::Add);
             $this->fail('A redirect was expected');
         } catch (RedirectException $e) {
-            $this->assertSame('/evil.test/', $e->getUrl());
+            $this->assertSame('/evil.test/', $e->url);
         }
     }
 }

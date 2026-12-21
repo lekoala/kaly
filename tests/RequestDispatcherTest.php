@@ -282,7 +282,7 @@ class RequestDispatcherTest extends TestCase
         } catch (RedirectException $e) {
             // The stub router echoes the locale it receives
             $this->assertSame(303, $e->getCode());
-            $this->assertSame('en:shop:product', $e->getUrl());
+            $this->assertSame('en:shop:product', $e->url);
         }
     }
 }

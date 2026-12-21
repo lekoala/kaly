@@ -139,8 +139,8 @@ class RouterPrefixTest extends TestCase
             $this->fail('The resolver must redirect to its own entry point');
         } catch (RedirectException $redirect) {
             $this->assertSame(307, $redirect->status());
-            $this->assertSame($prefix . '/finish?ref=home', $redirect->getUrl());
-            $route = $router->match(new ServerRequest('POST', $redirect->getUrl()));
+            $this->assertSame($prefix . '/finish?ref=home', $redirect->url);
+            $route = $router->match(new ServerRequest('POST', $redirect->url));
             $this->assertSame('MappedModule', $route->module);
             $this->assertSame('fr', $route->locale);
             $this->assertSame($localized, $route->localeExplicit);
@@ -198,8 +198,8 @@ class RouterPrefixTest extends TestCase
             $router->match(new ServerRequest('GET', '/fr/shop/index/typedInt/7/?ref=home'));
             $this->fail('The action spelling must be canonicalized');
         } catch (RedirectException $redirect) {
-            $this->assertSame('/fr/shop/index/typed-int/7/?ref=home', $redirect->getUrl());
-            $route = $router->match(new ServerRequest('GET', $redirect->getUrl()));
+            $this->assertSame('/fr/shop/index/typed-int/7/?ref=home', $redirect->url);
+            $route = $router->match(new ServerRequest('GET', $redirect->url));
             $this->assertSame(IndexController::class, $route->controller);
             $this->assertSame([7], $route->params);
             $this->assertSame('fr', $route->locale);

@@ -65,7 +65,7 @@ class RouterHierarchyFixesTest extends TestCase
             $this->match($router, '/shop/same/', 'PUT');
             $this->fail('A 405 was expected');
         } catch (MethodNotAllowedException $e) {
-            $this->assertEqualsCanonicalizing(['GET', 'HEAD', 'POST'], $e->getAllowedMethods());
+            $this->assertEqualsCanonicalizing(['GET', 'HEAD', 'POST'], $e->allowedMethods);
         }
     }
 
@@ -229,7 +229,7 @@ class RouterHierarchyFixesTest extends TestCase
             $this->match($router, '/boutique/produit/7/');
             $this->fail('A redirect was expected');
         } catch (RedirectException $e) {
-            $this->assertSame('/fr/boutique/produit/7/', $e->getUrl());
+            $this->assertSame('/fr/boutique/produit/7/', $e->url);
         }
     }
 
@@ -247,7 +247,7 @@ class RouterHierarchyFixesTest extends TestCase
             $this->match($router, '/FR/shop/item/');
             $this->fail('A redirect was expected');
         } catch (RedirectException $e) {
-            $this->assertSame('/fr/shop/item/', $e->getUrl());
+            $this->assertSame('/fr/shop/item/', $e->url);
         }
     }
 
@@ -272,7 +272,7 @@ class RouterHierarchyFixesTest extends TestCase
             $this->match($router, '/test-module/alias/hello/', 'POST');
             $this->fail('A 405 was expected');
         } catch (MethodNotAllowedException $e) {
-            $this->assertSame(['GET', 'HEAD'], $e->getAllowedMethods());
+            $this->assertSame(['GET', 'HEAD'], $e->allowedMethods);
         }
     }
 
@@ -301,7 +301,7 @@ class RouterHierarchyFixesTest extends TestCase
             $this->match($router, '/shop/item/42/', 'POST');
             $this->fail('A 405 was expected');
         } catch (MethodNotAllowedException $e) {
-            $this->assertSame(['GET', 'HEAD'], $e->getAllowedMethods());
+            $this->assertSame(['GET', 'HEAD'], $e->allowedMethods);
         }
 
         // /item/draft is not an int parameter: the GET route is a 404 and
@@ -336,7 +336,7 @@ class RouterHierarchyFixesTest extends TestCase
             $this->match($router, '/shop/item/', 'PATCH');
             $this->fail('A 405 was expected');
         } catch (MethodNotAllowedException $e) {
-            $this->assertEqualsCanonicalizing(['GET', 'HEAD', 'POST'], $e->getAllowedMethods());
+            $this->assertEqualsCanonicalizing(['GET', 'HEAD', 'POST'], $e->allowedMethods);
         }
         $this->assertSame(0, DefaultValueFixture::$constructed);
 

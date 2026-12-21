@@ -304,7 +304,7 @@ class HeadTest extends TestCase
             $this->match($router, '/page/', 'POST');
             $this->fail('A 405 was expected');
         } catch (MethodNotAllowedException $e) {
-            $this->assertSame(['GET', 'HEAD'], $e->getAllowedMethods());
+            $this->assertSame(['GET', 'HEAD'], $e->allowedMethods);
         }
     }
 
