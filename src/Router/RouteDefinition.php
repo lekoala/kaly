@@ -103,6 +103,8 @@ final class RouteDefinition
     /**
      * The paths of the route by locale, '*' when the same path serves every locale
      *
+     * @internal Router introspection helper
+     *
      * @return array<string,string>
      */
     public function paths(): array
@@ -114,6 +116,8 @@ final class RouteDefinition
      * The path for a locale, or the first one when the route has no variant for it.
      * Introspection fallback only: url generation (TableResolver::path) refuses
      * to guess and fails when the route has no variant for the locale.
+     *
+     * @internal Router inspection and resolution helper
      */
     public function pathFor(?string $locale): string
     {

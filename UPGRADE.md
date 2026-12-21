@@ -113,10 +113,12 @@ detail under `propertyImplementation`; see the
 ### Framework plumbing becomes internal
 
 `RequestDispatcher`, `RenderEnvironment`, `Runner`, `Psr17Discovery`,
-`LatteNamespacedLoader`, `Twig\KalyExtension` and `DebugPage` are now
-`@internal` and excluded from the public API snapshot. They remain callable,
-but are not extension points: use `App`, `Registry`, `ViewResponder`, the
-renderer contracts and `DebugPageInterface` instead.
+`LatteNamespacedLoader`, `Twig\KalyExtension`, `DebugPage`, `NullAssets` and the
+`RouteDefinition::paths()`/`pathFor()` helpers are now `@internal` and excluded
+from the public API snapshot. They remain callable, but are not extension
+points: use `App`, `Registry`, `ViewResponder`, the renderer contracts,
+`DebugPageInterface`, `AssetsInterface` and `RouteDefinition`'s public route
+fields instead.
 
 ## 0.21 dependency updates
 
