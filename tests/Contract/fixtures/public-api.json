@@ -277,19 +277,6 @@
             "shutdown": "public function shutdown(): void"
         }
     },
-    "Kaly\\Core\\DebugPage": {
-        "kind": "class",
-        "modifiers": [
-            "final"
-        ],
-        "implements": [
-            "Kaly\\Http\\DebugPageInterface"
-        ],
-        "methods": {
-            "html": "public function html(Throwable $exception, ?Psr\\Http\\Message\\ServerRequestInterface $request = null, int $status = 500): string",
-            "text": "public function text(Throwable $exception): string"
-        }
-    },
     "Kaly\\Core\\ErrorHandler": {
         "kind": "class",
         "modifiers": [

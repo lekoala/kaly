@@ -81,6 +81,10 @@ The pipeline assembly, render composition and PSR-17 discovery are internal:
 explain the cycle or rendering, but applications use `App`, `Registry`,
 `ViewResponder` and the renderer contracts.
 
+The default error and debug page renderers are internal too: `ViewErrorPage`
+and `DebugPage`. Applications extend error rendering through `ErrorPageInterface`,
+`ErrorViewInterface` and `DebugPageInterface`.
+
 ### HTTP context and cycle
 
 Three options were compared for `HttpContext`:
@@ -127,7 +131,13 @@ time:
 
 - `RouteRequest`, because it is the input of `ResolverInterface::resolve()`;
 - `ServerRequestFromGlobals`, because a custom SAPI entry point may need it;
-- `ArraySession`, because applications and test providers can use it directly.
+- `ArraySession`, because applications and test providers can use it directly;
+- `AcceptLanguage`, because custom negotiation middleware can parse a header and
+  query weights without reimplementing it;
+- `SetCookieHeader`, `CookieSessionInterface` and `SessionCookie`, because
+  custom cookie builders and session providers share their transport rules;
+- `HttpPath`, `PublicFilePolicy` and `SensitivePathPolicy`, because custom
+  serving or guard middleware can apply the same fail-closed policies.
 
 `ResponseEmitterInterface` is also the SAPI integration contract and should
 remain public even when most applications use the default runner.
@@ -158,16 +168,9 @@ witness migration.
 
 | Symbol or group | Question |
 |---|---|
-| `SetCookieHeader` | Is the stateless cookie-header builder a supported public primitive or only `Cookies`/`SessionCookie` plumbing? |
 | `RouteDefinition::paths()` and `pathFor()` | Are these resolver introspection methods rather than declaration DSL? |
 | `AssetView`, `AuthView`, `CsrfView`, `UrlView` | Are they the contract offered to custom renderers, or implementation objects behind `$shared`? |
 | `NullAssets` | Is the null strategy a supported bindable implementation or only a framework default detail? |
-| `AcceptLanguage` | Is negotiation parsing a reusable public helper or part of `RequestUtils`? |
-| `HttpPath`, `PublicFilePolicy`, `SensitivePathPolicy` | Are these reusable security policies for custom middleware, or details of the bundled guards? |
-| `CookieSessionInterface`, `SessionCookie` | Which parts are storage implementation contracts and which are transport details? |
-| `DebugPage` | Is the debug-page implementation a supported replacement point beyond `DebugPageInterface`? |
-
-`ViewErrorPage` is already `@internal` and absent from the snapshot.
 
 Keeping these questions explicit is preferable to treating accidental PHP
 visibility as a promise. When one is answered, the snapshot, documentation and

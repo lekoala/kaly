@@ -16,6 +16,8 @@ use Throwable;
  * chain, the code around each location (with an IDE link), the trace, and
  * what the cycle had established (route, locale, middlewares that ran).
  * Everything coming from the exception or the request is escaped.
+ *
+ * @internal Default implementation of DebugPageInterface
  */
 final class DebugPage implements DebugPageInterface
 {
