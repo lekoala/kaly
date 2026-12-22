@@ -31,12 +31,13 @@ design a supported contract deliberately.
 
 ### Application lifecycle
 
-`App` keeps application lifecycle and configuration operations public:
-creation, configuration, middleware registration, hooks, boot, request
-handling, shutdown, paths and container access. Loaded modules and the kernel
-are framework state rather than application configuration, so `App::modules()`
-and `App::kernel()` are internal. Composer metadata reading was an internal
-implementation detail and is private.
+`App` keeps application lifecycle and configuration operations public: creation,
+configuration, middleware registration, hooks, boot, request handling, shutdown,
+paths and container access. Loaded modules and the kernel are framework state
+rather than application configuration, so `App::modules()` and `App::kernel()`
+are internal. `App::getLocales()` is internal too: it has no known application
+use, and `locales()` is the configuration entry point. Composer metadata reading
+was an internal implementation detail and is private.
 
 ### Module phases
 
@@ -107,7 +108,7 @@ concrete consumers, but this boundary is stricter because unauthorized
 intermediate branches are not part of the design either. `useLocale()` and
 `useSession()` remain application operations.
 
-The PHP 8.4 experiment exposes the context state through native properties:
+`HttpContext` exposes the context state through native properties:
 stored state, strict `get` hooks for invariants, lazy `get` hooks for per-cycle
 resources, and explicit methods for operations (`session()`, `url()`, `urlFor()`,
 availability probes and mutations). See [Http context](http-context.md) and the
@@ -134,12 +135,11 @@ protected request as readonly so a subclass cannot replace it and desynchronize
 single base-path contract, and creating a directory is explicit through
 `Fs::ensureDir()` rather than hidden in a path helper.
 
-## Unreleased PHP baseline and context experiment
+## PHP baseline and property convention
 
-Kaly now has a PHP 8.4 minimum compatibility floor and treats PHP 8.6 as its
-reference runtime. The `HttpContext` migration to native properties and hooks
-is the first application of the convention; other packages and automated style
-rules are intentionally out of scope until the experiment is reviewed.
+Kaly requires PHP 8.4 and uses PHP 8.6 as its reference runtime. The
+[property convention](property-oriented-apis.md) applies to the whole `Kaly\`
+public API. Sibling packages adopt it on their own schedule.
 
 ## Confirmed application contracts
 

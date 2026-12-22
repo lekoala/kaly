@@ -53,6 +53,18 @@ class AppAssetSourcesTest extends TestCase
         return $base . '/vendor/audit/assets';
     }
 
+    /**
+     * Discovered directories mix both separators on Windows.
+     *
+     * @param array<string,string> $expected
+     * @param array<string,string> $actual
+     */
+    private function assertSameDirectories(array $expected, array $actual): void
+    {
+        $normalize = static fn(string $dir): string => str_replace(DIRECTORY_SEPARATOR, '/', $dir);
+        $this->assertSame(array_map($normalize, $expected), array_map($normalize, $actual));
+    }
+
     private function seedModuleWithCustomAssetSources(string $base): void
     {
         Fs::putFile($base . '/modules/Admin/config.php', <<<'PHP'
@@ -75,7 +87,7 @@ class AppAssetSourcesTest extends TestCase
         $this->seedApp($this->base);
         $app = App::create($this->base, false)->boot();
         try {
-            $this->assertSame(
+            $this->assertSameDirectories(
                 [
                     'app' => $this->base . '/assets',
                     'admin' => $this->base . '/modules/Admin/assets',
@@ -94,7 +106,7 @@ class AppAssetSourcesTest extends TestCase
 
         try {
             $sources = $app->container()->get(AssetSources::class);
-            $this->assertSame(
+            $this->assertSameDirectories(
                 [
                     'app' => $this->base . '/assets',
                     'admin' => $this->base . '/modules/Admin/assets',
@@ -199,8 +211,10 @@ class AppAssetSourcesTest extends TestCase
             $this->assertFalse($oneSources->has('audit'));
             $this->assertTrue($twoSources->has('audit'));
             $this->assertFalse($twoSources->has('editor'));
-            $this->assertSame($oneBase . '/assets', $oneSources->get('app'));
-            $this->assertSame($twoBase . '/assets', $twoSources->get('app'));
+            $this->assertSameDirectories(['one' => $oneBase . '/assets', 'two' => $twoBase . '/assets'], [
+                'one' => $oneSources->get('app'),
+                'two' => $twoSources->get('app'),
+            ]);
         } finally {
             $one->shutdown();
             $two->shutdown();
@@ -215,7 +229,9 @@ class AppAssetSourcesTest extends TestCase
             ->boot();
 
         try {
-            $this->assertSame($this->base . '/modules/Admin/assets', $app->container()->get(AssetSources::class)->get('admin'));
+            $this->assertSameDirectories(['admin' => $this->base . '/modules/Admin/assets'], [
+                'admin' => $app->container()->get(AssetSources::class)->get('admin'),
+            ]);
         } finally {
             $app->shutdown();
         }

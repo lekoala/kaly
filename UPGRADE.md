@@ -12,6 +12,11 @@ is the reference runtime for development, tooling and CI; PHP 8.4 remains the
 compatibility floor. This release is the single migration window for the public
 value objects and services below.
 
+Reading state and performing an operation used to look identical: `$ctx->auth()`
+returned a value while `$ctx->session()` started a session. Properties now expose
+information and methods express operations. This changes nearly every consumer, so
+it happens before 1.0 rather than in a later major.
+
 ### `HttpContext`
 
 `HttpContext` no longer exposes trivial accessor methods. It exposes properties:
@@ -74,12 +79,13 @@ nullable for templates. Exceptions implementing `HasValidationResult` keep their
 | `$app->middleware()` | `$app->middleware` |
 | `$app->paths()` | `$app->paths` |
 
-`isDebug()`, `isBooted()` and `getLocales()` remain methods: a boolean question
-stays an `is*()` or `has*()` method, and the fluent `debug()` and `locales()`
-setters keep their names. The migrated APIs avoid exposing a property and a
-method with the same name; `RouteDefinition` keeps its fluent `name()`,
-`defaults()` and `priority()` declaration setters alongside the fields they
-configure.
+`isDebug()` and `isBooted()` remain methods: a boolean question stays an `is*()`
+or `has*()` method, and the fluent `debug()` and `locales()` setters keep their
+names. `getLocales()` is now `@internal`; see [framework
+plumbing](#framework-plumbing-becomes-internal). The migrated APIs avoid
+exposing a property and a method with the same name; `RouteDefinition` keeps its
+fluent `name()`, `defaults()` and `priority()` declaration setters alongside the
+fields they configure.
 
 ### Routing, translation, test and utility values
 
@@ -133,6 +139,9 @@ extend `HttpException`, `NotFoundException` or `ForbiddenException`.
 `NotFoundException` and `ForbiddenException` remain open semantic bases for
 application-specific 404 and 403 exceptions.
 
+The seal is checked by static analysis (`kaly-mago`), not by PHP: an existing
+subclass keeps running, but is no longer supported.
+
 `RouteGenerationException` is final. `AbstractController::$request` is protected
 readonly: subclasses read it and pass the request to `parent::__construct()`,
 but cannot replace it.
@@ -150,12 +159,13 @@ failures; for a resolver miss, throw `RouteNotFoundException` itself or return
 ### Framework plumbing becomes internal
 
 `RequestDispatcher`, `RenderEnvironment`, `Runner`, `Psr17Discovery`,
-`LatteNamespacedLoader`, `Twig\KalyExtension`, `DebugPage`, `NullAssets` and the
-`RouteDefinition::paths()`/`pathFor()` helpers are now `@internal` and excluded
-from the public API snapshot. They remain callable, but are not extension
-points: use `App`, `Registry`, `ViewResponder`, the renderer contracts,
-`DebugPageInterface`, `AssetsInterface` and `RouteDefinition`'s public route
-fields instead.
+`LatteNamespacedLoader`, `Twig\KalyExtension`, `DebugPage`, `NullAssets`, the
+`RouteDefinition::paths()`/`pathFor()` helpers and `App::getLocales()` are now
+`@internal` and excluded from the public API snapshot. They remain callable, but
+are not extension points: use `App`, `Registry`, `ViewResponder`, the renderer
+contracts, `DebugPageInterface`, `AssetsInterface` and `RouteDefinition`'s
+public route fields instead. An application that needs its configured locales at
+runtime reads `LocaleResolver::$allowedLocales`.
 
 ## 0.21 dependency updates
 

@@ -86,12 +86,25 @@ final class AssetSources
         }
         $dir = Fs::dir($dir);
         if (array_key_exists($namespace, $sources)) {
-            if ($sources[$namespace] === $dir) {
+            if (self::isSameDirectory($sources[$namespace], $dir)) {
                 return $sources;
             }
             throw new Ex("Asset namespace '@{$namespace}' is already registered with a different directory");
         }
         $sources[$namespace] = $dir;
         return $sources;
+    }
+
+    /**
+     * Compare two normalized directories lexically. Both separators are
+     * equivalent on Windows; elsewhere a backslash is part of a filename.
+     */
+    private static function isSameDirectory(string $a, string $b): bool
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $a = str_replace('\\', '/', $a);
+            $b = str_replace('\\', '/', $b);
+        }
+        return $a === $b;
     }
 }
