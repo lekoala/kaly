@@ -326,6 +326,8 @@ final class App implements RequestHandlerInterface
     /**
      * The application locales, the first one is the default.
      *
+     * @internal Configuration read back by the framework test suite
+     *
      * @return list<string>
      */
     public function getLocales(): array

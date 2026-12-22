@@ -42,8 +42,8 @@
   `RenderEnvironment`, `Runner`, `Psr17Discovery`, `LatteNamespacedLoader` and
   `Twig\KalyExtension` leave the stable public API surface without runtime
   behavior changes. The default `DebugPage` implementation, the `NullAssets`
-  fallback and the `RouteDefinition::paths()`/`pathFor()` introspection helpers
-  are also `@internal`; applications replace the defaults through their
+  fallback, the `RouteDefinition::paths()`/`pathFor()` introspection helpers and
+  `App::getLocales()` are also `@internal`; applications replace the defaults through their
   interfaces and read route declarations from the public route fields.
 - Add `Router::describe()` for a serializable inspection snapshot of module
   mounts, namespaces, module middlewares, effective resolver order, explicit
