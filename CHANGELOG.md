@@ -59,6 +59,9 @@
   snapshot. `Router` now owns the `RouterDescriptionData` and nested aliases
   used by `Router::describe()`, and `Routes::group()`/`ErrorHandler::handle()`
   document their callback signatures.
+- Fix `AssetSources` on Windows: registering the same directory twice with
+  different separators (`/` and `\`) is now idempotent instead of being
+  rejected as a different directory.
 
 ## 0.21.0 - 2026-12-17
 
