@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.22.0 - 2026-12-29
 
 - **Breaking:** require PHP `^8.4` and expose public state through native
   properties across the library. `HttpContext` exposes stored `request`,
@@ -43,22 +43,26 @@
   `Twig\KalyExtension` leave the stable public API surface without runtime
   behavior changes. The default `DebugPage` implementation, the `NullAssets`
   fallback, the `RouteDefinition::paths()`/`pathFor()` introspection helpers and
-  `App::getLocales()` are also `@internal`; applications replace the defaults through their
-  interfaces and read route declarations from the public route fields.
+  `App::getLocales()` are also `@internal`; applications replace the defaults
+  through their interfaces and read route declarations from the public route
+  fields.
 - Add `Router::describe()` for a serializable inspection snapshot of module
   mounts, namespaces, module middlewares, effective resolver order, explicit
   route tables and claims — each localized claim filtered to the routes actually
   accessible under its prefix — without resolving or executing custom resolvers.
-  Add `Router::compile()` for explicit,
-  idempotent route-table compilation in diagnostics and CI. Compilation remains
-  lazy during normal request handling. With the framework default router, the
-  container also exposes `Router::class` as an alias of the same instance; an
+  Add `Router::compile()` for explicit, idempotent route-table compilation in
+  diagnostics and CI. Compilation remains lazy during normal request handling.
+  With the framework default router, the container also exposes `Router::class`
+  as an alias of the same instance; an
   application-owned `Router::class` service or configuration always wins. See the
   [routing inspection recipe](docs/recipes/routing-inspection.md).
 - Record callback signatures and public PHPDoc type aliases in the public API
   snapshot. `Router` now owns the `RouterDescriptionData` and nested aliases
   used by `Router::describe()`, and `Routes::group()`/`ErrorHandler::handle()`
   document their callback signatures.
+- Document `--classmap-authoritative` as a measured production Composer
+  setting, including its boot and first-request savings and the need to declare
+  module namespaces in the root autoload configuration.
 - Fix `AssetSources` on Windows: registering the same directory twice with
   different separators (`/` and `\`) is now idempotent instead of being
   rejected as a different directory.
