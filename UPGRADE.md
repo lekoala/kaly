@@ -4,7 +4,7 @@ Kaly is `0.x`: breaking changes are made deliberately, in favor of a smaller and
 sharper API, rather than piled up behind aliases. Each section lists what changed and
 how to migrate.
 
-## Unreleased: PHP 8.4 minimum and property-oriented public APIs
+## 0.22: PHP 8.4 minimum and property-oriented public APIs
 
 Kaly now requires PHP `^8.4` and uses property hooks and asymmetric visibility for
 the state that used to be exposed only through trivial accessor methods. PHP 8.6
